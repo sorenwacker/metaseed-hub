@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from metaseed_hub import dataset_origin
 from metaseed_hub.access import (
     get_dataset_for_editor,
     get_dataset_for_user,
@@ -255,6 +256,7 @@ async def create_dataset(
             spec_id=spec_id,
             spec_draft_id=spec_draft_id,
             data=data,
+            origin=dataset_origin.API,
         )
     except dataset_repository.DuplicateDatasetNameError as refused:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(refused)) from refused

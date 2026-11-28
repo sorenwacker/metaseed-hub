@@ -17,6 +17,7 @@
     {# Entities tab: what is in the dataset, before any entity is selected.
        Each row opens the same form the sidebar tree does. #}
     <section class="overview-tab-content active" id="tab-overview" data-testid="entity-overview">
+        {% include "partials/dataset_origin.html" %}
         {% if overview.rows %}
         <ul class="entity-overview-counts">
             {% for entity_type, count in overview.counts %}

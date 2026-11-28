@@ -29,6 +29,7 @@ from starlette.concurrency import run_in_threadpool
 
 from metaseed_hub import notifications
 from metaseed_hub.access import live_user
+from metaseed_hub.dataset_origin import repository_origin
 from metaseed_hub.models import ImportJob
 from metaseed_hub.repositories.datasets import DuplicateDatasetNameError, create_dataset
 from metaseed_hub.ui.helpers.dataset_state import (
@@ -153,6 +154,7 @@ async def _create(
     name: str,
     client: MetaseedClient,
     user: TokenUser,
+    origin: dict[str, Any],
 ) -> Dataset:
     creator = await live_user(session, user)
     dataset = await create_dataset(
@@ -162,6 +164,7 @@ async def _create(
         profile=client.profile,
         version=client.version,
         creator_id=creator.id if creator else None,
+        origin=origin,
     )
     state = await ensure_dataset_facade_for_write(dataset, session)
     state.profile = client.profile
@@ -201,9 +204,10 @@ async def import_record(
         return Outcome(identifier, "empty")
 
     title = record_title(client, identifier)
+    origin = repository_origin(client, profile, identifier)
     for name in dict.fromkeys((title, f"{title} ({identifier})")):
         try:
-            dataset = await _create(session, tenant_id, name, client, user)
+            dataset = await _create(session, tenant_id, name, client, user, origin)
         except DuplicateDatasetNameError:
             continue
         return Outcome(identifier, "imported", dataset=dataset)

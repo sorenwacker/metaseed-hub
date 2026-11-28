@@ -65,6 +65,9 @@ class Dataset(TimestampMixin, SoftDeleteMixin, Base):
     data: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, default=dict, server_default="{}"
     )
+    #: Where the dataset came from, built by :mod:`metaseed_hub.dataset_origin`;
+    #: None for datasets created before origins were recorded.
+    origin: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
 
     # Relationships
     tenant: Mapped["Tenant"] = relationship("Tenant", back_populates="datasets")

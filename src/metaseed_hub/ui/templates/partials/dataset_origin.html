@@ -1,0 +1,36 @@
+{# Where the dataset came from: docs/datasets/publishing.md, "Imported datasets".
+   Datasets created before origins were recorded show nothing. #}
+{% set origin = dataset.origin %}
+{% if origin %}
+<dl class="dataset-origin" data-testid="dataset-origin">
+    <dt>Origin</dt>
+    <dd>
+        {% if origin.kind == "repository" %}
+        Imported from {{ origin.repository }}
+        {% if origin.record_url %}<a href="{{ origin.record_url }}" target="_blank" rel="noopener">{{ origin.identifier }}</a>{% else %}{{ origin.identifier }}{% endif %}
+        {% if origin|retrieved_on %}on {{ origin|retrieved_on }}{% endif %}
+        {% elif origin.kind == "file" %}
+        Imported from the file {{ origin.file_name }}
+        {% elif origin.kind == "example" %}
+        The worked example of {{ origin.profile }} {{ origin.version }}
+        {% elif origin.kind == "release" %}
+        A copy of release {{ origin.release_number }} of {{ origin.dataset_name }} ({{ origin.content_hash[:19] }})
+        {% elif origin.kind == "api" %}
+        Created through the REST API or by an agent
+        {% else %}
+        Created empty
+        {% endif %}
+    </dd>
+    {% if origin.kind in ("repository", "release") %}
+    <dt>License</dt>
+    <dd data-testid="dataset-origin-license">
+        {% if origin.license %}
+        <a href="{{ origin.license|license_url }}" target="_blank" rel="noopener">{{ origin.license }}</a>
+        <span class="form-help">attached at import; releases of this dataset carry it</span>
+        {% else %}
+        None attached at import
+        {% endif %}
+    </dd>
+    {% endif %}
+</dl>
+{% endif %}

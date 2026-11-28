@@ -14,6 +14,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, FileSystemLoader
+from metaseed.dcat import spdx_license_uri
 from metaseed.logging import OneLineFormatter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from metaseed_hub.audience import audience_label
 from metaseed_hub.collaborations import unanswered
 from metaseed_hub.database import get_session
+from metaseed_hub.dataset_origin import retrieved_on
 from metaseed_hub.models import SpecDraft
 from metaseed_hub.sharing import accessible_ids, granting_urns, resource_for
 from metaseed_hub.ui.dataset_list import (
@@ -287,6 +289,9 @@ def create_hub_app() -> FastAPI:
     # name when that is the same name, differently cased.
     templates.env.filters["spec_label"] = spec_label
     templates.env.filters["audience_label"] = audience_label
+    templates.env.filters["retrieved_on"] = retrieved_on
+    # An SPDX identifier is linked to its spdx.org page; a terms URL to itself.
+    templates.env.filters["license_url"] = spdx_license_uri
 
     # Initialize templates for route modules
     init_dataset_templates(templates)

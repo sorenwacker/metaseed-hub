@@ -31,6 +31,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from metaseed.agent.mcp.server import SPEC_BUILDING_INSTRUCTIONS
 from sqlalchemy import select
 
+from metaseed_hub import dataset_origin
 from metaseed_hub.audience import visible_specs
 from metaseed_hub.auth import verify_token as verify_oidc_token
 from metaseed_hub.database import db
@@ -621,6 +622,7 @@ def create_mcp_server(name: str = "metaseed-hub") -> FastMCP:
                     version=version,
                     creator_id=user.id,
                     spec_id=spec_id,
+                    origin=dataset_origin.API,
                 )
             except dataset_repository.DuplicateDatasetNameError as refused:
                 raise ValueError(str(refused)) from refused
