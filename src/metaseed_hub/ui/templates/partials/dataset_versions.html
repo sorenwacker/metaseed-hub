@@ -8,12 +8,16 @@
     <span class="timeline-event-kind">
         {%- if event.kind == "created" %}Created
         {%- elif event.kind == "published" %}Published release {{ d.release_number }}
+        {%- elif event.kind == "audience_changed" %}Audience of release {{ d.release_number }} changed
+        {%- elif event.kind == "unpublished" %}Unpublished release {{ d.release_number }}
         {%- endif %}</span>
     <span class="version-time">{{ event.created_at.strftime('%b %d, %H:%M') }}</span>
     {% if event.actor %}<span class="version-author">{{ event.actor.display_name or event.actor.email }}</span>{% endif %}
     <span>
         {%- if event.kind == "created" %}{{ origin_text(d.origin) }}
         {%- elif event.kind == "published" %}to {{ d.audience_urn|audience_label }}: <a href="/hub/releases/{{ d.release_id }}">open the release</a>
+        {%- elif event.kind == "audience_changed" %}from {{ d["from"]|audience_label }} to {{ d.to|audience_label }}: <a href="/hub/releases/{{ d.release_id }}">open the release</a>
+        {%- elif event.kind == "unpublished" %}{{ d.reason }}: <a href="/hub/releases/{{ d.release_id }}">open the release</a>
         {%- endif %}</span>
 </div>
 {% endmacro %}

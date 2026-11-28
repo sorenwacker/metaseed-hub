@@ -25,6 +25,7 @@ from metaseed_hub.models import (
     SpecDraftMember,
     SpecStatus,
 )
+from metaseed_hub.releases import DatasetHasReleasesError, refuse_deletion_with_releases
 from metaseed_hub.repositories.datasets import DuplicateDatasetNameError, create_dataset
 from metaseed_hub.ui.dependencies import (
     CurrentUser,
@@ -680,6 +681,15 @@ async def dataset_delete(
         response = Response(status_code=200)
         response.headers["HX-Trigger"] = (
             '{"showToast": {"message": "Dataset not found or access denied", "type": "error"}}'
+        )
+        return response
+
+    try:
+        await refuse_deletion_with_releases(session, dataset.id)
+    except DatasetHasReleasesError as refused:
+        response = Response(status_code=200)
+        response.headers["HX-Trigger"] = json.dumps(
+            {"showToast": {"message": str(refused), "type": "error"}}
         )
         return response
 

@@ -20,12 +20,17 @@ from metaseed_hub.models import Dataset, DatasetRelease
 from metaseed_hub.releases import (
     PublicationRefusedError,
     audience_size,
+    change_audience,
     citation,
+    may_manage,
     publish,
     release_for_viewer,
+    release_origin,
     short_hash,
+    unpublish,
     visible_releases,
 )
+from metaseed_hub.repositories.datasets import DuplicateDatasetNameError, create_dataset
 from metaseed_hub.sharing import account_owner
 from metaseed_hub.ui.dependencies import CurrentUser, DbSession, ensure_tenant_and_user
 from metaseed_hub.ui.render import render_template
@@ -151,7 +156,8 @@ async def release_page(
     release = await release_for_viewer(session, release_id, db_user.id)
     if release is None:
         raise HTTPException(status_code=404, detail="No such release")
-    await session.refresh(release, ["created_by"])
+    await session.refresh(release, ["created_by", "withdrawn_by"])
+    manages = release.withdrawn_at is None and await may_manage(session, release, db_user.id)
     return render_template(
         request,
         "release.html",
@@ -159,6 +165,8 @@ async def release_page(
             "user": user,
             "nav_active": "home",
             "release": release,
+            "manages": manages,
+            "audiences": await collaborations_of(session, db_user.id) if manages else [],
             "citation": citation(release),
             "short_hash": short_hash(release),
             "release_link": str(request.url),
@@ -174,3 +182,125 @@ async def published_groups(session: DbSession, user_id: str) -> list[dict[str, A
     for release in await visible_releases(session, user_id):
         groups.setdefault(release.dataset_id, []).append(release)
     return [{"latest": rs[0], "earlier": rs[1:]} for rs in groups.values()]
+
+
+def _refusal(message: str) -> HTMLResponse:
+    return HTMLResponse(
+        f"<div class='notification error' data-testid='release-refused'>{escape(message)}</div>",
+        status_code=400,
+    )
+
+
+def _redirect(url: str) -> HTMLResponse:
+    response = HTMLResponse(status_code=200)
+    response.headers["HX-Redirect"] = url
+    return response
+
+
+async def _managed_release(session: DbSession, release_id: str, user_id: str) -> DatasetRelease:
+    """The live release ``user_id`` may manage; 404 or 403 otherwise."""
+    release = await release_for_viewer(session, release_id, user_id)
+    if release is None or release.withdrawn_at is not None:
+        raise HTTPException(status_code=404, detail="No such release")
+    if not await may_manage(session, release, user_id):
+        raise HTTPException(status_code=403, detail="Only its author and the dataset's owners")
+    return release
+
+
+@router.post("/releases/{release_id}/copy", response_class=HTMLResponse)
+async def copy_release(
+    request: Request,
+    release_id: str,
+    session: DbSession,
+    user: CurrentUser,
+    name: Annotated[str, Form()],
+) -> Response:
+    """Create a dataset in the caller's account from a release."""
+    from metaseed_hub.ui.helpers.dataset_state import (
+        load_payload_for_write,
+        lock_dataset_for_write,
+        save_dataset_state,
+    )
+
+    try:
+        validate_csrf_or_error(request)
+    except Exception:
+        return csrf_error_response()
+    tenant, db_user = await ensure_tenant_and_user(session, user)
+    release = await release_for_viewer(session, release_id, db_user.id)
+    if release is None or release.withdrawn_at is not None:
+        raise HTTPException(status_code=404, detail="No such release")
+    source = await session.get(Dataset, release.dataset_id)
+    try:
+        dataset = await create_dataset(
+            session,
+            tenant_id=tenant.id,
+            name=name.strip(),
+            profile=release.profile,
+            version=release.version,
+            creator_id=db_user.id,
+            spec_id=source.spec_id if source is not None else None,
+            origin=release_origin(release),
+        )
+    except DuplicateDatasetNameError:
+        return _refusal("You already have a dataset with that name. Choose another name.")
+    await lock_dataset_for_write(session, dataset)
+    state = await load_payload_for_write(dataset, release.data, session)
+    await save_dataset_state(session, dataset, state, user)
+    await session.commit()
+    return _redirect(f"/hub/datasets/{dataset.id}")
+
+
+@router.post("/releases/{release_id}/audience", response_class=HTMLResponse)
+async def change_release_audience(
+    request: Request,
+    release_id: str,
+    session: DbSession,
+    user: CurrentUser,
+    audience_urn: Annotated[str, Form()] = "",
+    personal_data_checked: Annotated[str | None, Form()] = None,
+) -> Response:
+    """Widen or narrow who sees a release."""
+    try:
+        validate_csrf_or_error(request)
+    except Exception:
+        return csrf_error_response()
+    _tenant, db_user = await ensure_tenant_and_user(session, user)
+    release = await _managed_release(session, release_id, db_user.id)
+    try:
+        await change_audience(
+            session,
+            release,
+            actor_id=db_user.id,
+            audience_urn=audience_urn,
+            personal_data_checked=personal_data_checked is not None,
+        )
+    except PublicationRefusedError as refused:
+        await session.rollback()
+        return _refusal(str(refused))
+    await session.commit()
+    return _redirect(f"/hub/releases/{release.id}")
+
+
+@router.post("/releases/{release_id}/unpublish", response_class=HTMLResponse)
+async def unpublish_release(
+    request: Request,
+    release_id: str,
+    session: DbSession,
+    user: CurrentUser,
+    reason: Annotated[str, Form()] = "",
+) -> Response:
+    """Withdraw a release; its page then says when, by whom and why."""
+    try:
+        validate_csrf_or_error(request)
+    except Exception:
+        return csrf_error_response()
+    _tenant, db_user = await ensure_tenant_and_user(session, user)
+    release = await _managed_release(session, release_id, db_user.id)
+    try:
+        await unpublish(session, release, actor_id=db_user.id, reason=reason)
+    except PublicationRefusedError as refused:
+        await session.rollback()
+        return _refusal(str(refused))
+    await session.commit()
+    return _redirect(f"/hub/releases/{release.id}")

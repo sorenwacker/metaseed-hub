@@ -20,6 +20,7 @@ from metaseed_hub.access import (
 from metaseed_hub.auth import TokenUser, get_current_user
 from metaseed_hub.database import get_session
 from metaseed_hub.models import Dataset
+from metaseed_hub.releases import DatasetHasReleasesError, refuse_deletion_with_releases
 from metaseed_hub.repositories import datasets as dataset_repository
 from metaseed_hub.specifications import UnknownProfileError, resolve_specification
 
@@ -353,5 +354,9 @@ async def delete_dataset(
         HTTPException: If dataset not found.
     """
     dataset = await _shared(require_dataset_owner, dataset_id, session, _user)
+    try:
+        await refuse_deletion_with_releases(session, dataset.id)
+    except DatasetHasReleasesError as refused:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(refused)) from refused
     dataset.soft_delete()
     await session.commit()

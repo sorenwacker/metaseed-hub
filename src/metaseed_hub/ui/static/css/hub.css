@@ -8315,3 +8315,24 @@ td.row-actions .btn-icon {
     gap: var(--space-sm);
     align-items: baseline;
 }
+.release-withdrawn {
+    padding: var(--space-md);
+    border: 2px solid var(--clr-danger, #b00020);
+    margin-bottom: var(--space-lg);
+}
+.release-actions {
+    margin-bottom: var(--space-lg);
+}
+.release-action-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-md);
+    max-width: 640px;
+}
+.published-copy {
+    display: inline;
+}
+.published-copy-result:empty {
+    display: none;
+}

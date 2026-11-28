@@ -12,6 +12,12 @@
                 <span class="profile-badge">{{ r.profile }} {{ r.version }}</span>
                 <span class="audience-badge">{{ r.audience_urn|audience_label }}</span>
                 <span class="form-help">{{ r.created_at.strftime('%y%m%d') }} · {{ r.creators|map(attribute='name')|join(', ') }} · {{ r.license }}</span>
+                <a href="/hub/releases/{{ r.id }}" class="btn btn-sm">View</a>
+                <form class="published-copy" hx-post="/hub/releases/{{ r.id }}/copy" hx-target="next .published-copy-result" hx-swap="innerHTML">
+                    <input type="hidden" name="name" value="{{ r.name }} (release {{ r.release_number }})">
+                    <button type="submit" class="btn btn-sm" title="Copy into a new dataset in your account">Copy</button>
+                </form>
+                <span class="published-copy-result"></span>
             </div>
             {% if group.earlier %}
             <details>

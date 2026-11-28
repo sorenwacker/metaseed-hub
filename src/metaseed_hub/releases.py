@@ -313,4 +313,145 @@ def citation(release: DatasetRelease) -> str:
     origin = release.origin or {}
     if origin.get("kind") == "repository":
         text += f" Derived from {origin.get('repository')} {origin.get('identifier')}."
+    elif origin.get("kind") == "release":
+        text += (
+            f" Derived from {origin.get('dataset_name')}, release {origin.get('release_number')}"
+            f" ({str(origin.get('content_hash'))[:19]})."
+        )
     return text
+
+
+async def may_manage(session: AsyncSession, release: DatasetRelease, user_id: str) -> bool:
+    """Whether ``user_id`` may change the release's audience or withdraw it.
+
+    Its author and the owners of its dataset may.
+    """
+    from metaseed_hub.sharing import Role, resource_for, role_of
+
+    if release.created_by_id == user_id:
+        return True
+    return (
+        await role_of(session, resource_for("dataset"), release.dataset_id, user_id) is Role.OWNER
+    )
+
+
+def _widens(old: str | None, new: str | None) -> bool:
+    """Whether moving the audience from ``old`` to ``new`` reaches anyone new."""
+    return old is not EVERYONE and new != old
+
+
+async def change_audience(
+    session: AsyncSession,
+    release: DatasetRelease,
+    *,
+    actor_id: str,
+    audience_urn: str | None,
+    personal_data_checked: bool,
+) -> None:
+    """Move a live release to another audience, without committing.
+
+    The caller has established that ``actor_id`` may manage it.
+
+    Raises:
+        PublicationRefusedError: When the audience was not changed.
+    """
+    from metaseed_hub.models import Dataset
+
+    try:
+        audience = await audience_for_publisher(session, actor_id, audience_urn)
+    except NotInCollaborationError as refused:
+        raise PublicationRefusedError(str(refused)) from refused
+    if _widens(release.audience_urn, audience) and not personal_data_checked:
+        raise PublicationRefusedError(
+            "Confirm that the release contains no personal data its new audience should not see."
+        )
+    dataset = await session.get(Dataset, release.dataset_id)
+    if dataset is not None:
+        await _require_readable_specification(session, dataset, audience)
+    previous = release.audience_urn
+    release.audience_urn = audience
+    await record_event(
+        session,
+        release.dataset_id,
+        "audience_changed",
+        actor_id,
+        {
+            "release_id": release.id,
+            "release_number": release.release_number,
+            "from": previous,
+            "to": audience,
+        },
+    )
+
+
+async def unpublish(
+    session: AsyncSession, release: DatasetRelease, *, actor_id: str, reason: str
+) -> None:
+    """Withdraw a release, keeping its record, without committing.
+
+    The caller has established that ``actor_id`` may manage it.
+
+    Raises:
+        PublicationRefusedError: When no reason is given.
+    """
+    from datetime import UTC, datetime
+
+    reason = reason.strip()
+    if not reason:
+        raise PublicationRefusedError(
+            "Say why the release is withdrawn; its audience is shown the reason."
+        )
+    release.withdrawn_at = datetime.now(UTC)
+    release.withdrawn_by_id = actor_id
+    release.withdrawal_reason = reason
+    await record_event(
+        session,
+        release.dataset_id,
+        "unpublished",
+        actor_id,
+        {"release_id": release.id, "release_number": release.release_number, "reason": reason},
+    )
+
+
+def release_origin(release: DatasetRelease) -> dict[str, Any]:
+    """The origin of a dataset copied from ``release``."""
+    return {
+        "kind": "release",
+        "release_id": release.id,
+        "dataset_name": release.name,
+        "release_number": release.release_number,
+        "content_hash": release.content_hash,
+        "license": release.license,
+    }
+
+
+async def live_release_numbers(session: AsyncSession, dataset_id: str) -> list[int]:
+    """The numbers of the dataset's releases that are still published."""
+    result = await session.execute(
+        select(DatasetRelease.release_number)
+        .where(DatasetRelease.dataset_id == dataset_id, DatasetRelease.withdrawn_at.is_(None))
+        .order_by(DatasetRelease.release_number)
+    )
+    return list(result.scalars().all())
+
+
+class DatasetHasReleasesError(Exception):
+    """A dataset with a published release was not deleted."""
+
+
+async def refuse_deletion_with_releases(session: AsyncSession, dataset_id: str) -> None:
+    """Refuse to delete a dataset while any of its releases is published.
+
+    A release without its working dataset would have nobody left who may
+    withdraw it. Every delete path calls this: the web interface, the REST
+    API and the MCP tool.
+
+    Raises:
+        DatasetHasReleasesError: Naming the releases to unpublish first.
+    """
+    numbers = await live_release_numbers(session, dataset_id)
+    if numbers:
+        named = ", ".join(f"release {n}" for n in numbers)
+        raise DatasetHasReleasesError(
+            f"This dataset has published releases ({named}). Unpublish them before deleting it."
+        )

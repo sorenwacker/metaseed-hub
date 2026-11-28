@@ -34,12 +34,63 @@
         <p>A frozen copy of the dataset, published {{ release.created_at.strftime('%y%m%d') }}. It cannot be edited.</p>
     </header>
 
+    {% if release.withdrawn_at %}
+    <section class="release-withdrawn" data-testid="release-withdrawn">
+        <h2>Withdrawn</h2>
+        <p>This release was withdrawn on {{ release.withdrawn_at.strftime('%y%m%d') }}{% if release.withdrawn_by %} by {{ release.withdrawn_by.display_name or release.withdrawn_by.email }}{% endif %}. Its data is no longer available.</p>
+        <p><strong>Reason:</strong> {{ release.withdrawal_reason }}</p>
+    </section>
+    {% endif %}
+
     <section class="release-citation-box">
         <h2>Citation</h2>
         <p><span data-testid="release-citation">{{ citation }}</span> <a href="{{ release_link }}">{{ release_link }}</a></p>
         <button type="button" class="btn btn-sm" data-testid="copy-citation" data-copy="{{ citation }} {{ release_link }}">Copy</button>
         <button type="button" class="btn btn-sm" data-testid="copy-release-link" data-copy="{{ release_link }}">Copy link</button>
     </section>
+
+    {% if not release.withdrawn_at %}
+    <section class="release-actions">
+        <h2>Reuse</h2>
+        <form class="release-action-form" data-testid="copy-release"
+              hx-post="/hub/releases/{{ release.id }}/copy" hx-target="#copy-result" hx-swap="innerHTML">
+            <label for="copy-name">Copy into a new dataset in your account, named</label>
+            <input type="text" id="copy-name" name="name" class="form-input" value="{{ release.name }} (release {{ release.release_number }})" required>
+            <button type="submit" class="btn btn-sm">Copy</button>
+            <div id="copy-result"></div>
+        </form>
+    </section>
+    {% endif %}
+
+    {% if manages %}
+    <section class="release-actions">
+        <h2>Manage this release</h2>
+        <form class="release-action-form" data-testid="change-audience"
+              hx-post="/hub/releases/{{ release.id }}/audience" hx-target="#audience-result" hx-swap="innerHTML">
+            <label for="change-audience-select">Audience</label>
+            <select id="change-audience-select" name="audience_urn" class="form-input">
+                {% for c in audiences %}
+                <option value="{{ c.urn }}"{% if c.urn == release.audience_urn %} selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+                <option value=""{% if release.audience_urn is none %} selected{% endif %}>Everyone</option>
+            </select>
+            <label class="publish-confirm">
+                <input type="checkbox" name="personal_data_checked">
+                When widening: I have checked that this release contains no personal data its new audience should not see.
+            </label>
+            <button type="submit" class="btn btn-sm">Change audience</button>
+            <div id="audience-result"></div>
+        </form>
+        <form class="release-action-form" data-testid="unpublish-release"
+              hx-post="/hub/releases/{{ release.id }}/unpublish" hx-target="#unpublish-result" hx-swap="innerHTML"
+              hx-confirm="Unpublish release {{ release.release_number }}? Its data and comments are removed for everyone; the page keeps saying why.">
+            <label for="unpublish-reason">Reason, shown to the audience</label>
+            <input type="text" id="unpublish-reason" name="reason" class="form-input" required>
+            <button type="submit" class="btn btn-sm btn-danger">Unpublish</button>
+            <div id="unpublish-result"></div>
+        </form>
+    </section>
+    {% endif %}
 
     <section>
         <h2>What this release records</h2>
@@ -62,9 +113,11 @@
         </dl>
     </section>
 
+    {% if not release.withdrawn_at %}
     <section>
         <h2>Entities</h2>
         {{ entity_list(entities) }}
     </section>
+    {% endif %}
 </div>
 {% endblock %}
