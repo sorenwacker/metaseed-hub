@@ -7,6 +7,8 @@ Kinds and their ``detail``:
 
 - ``created``: ``origin``, the dataset's origin as created
   (see :mod:`metaseed_hub.dataset_origin`).
+- ``published``: ``release_id``, ``release_number`` and ``audience_urn``
+  of the release (see :mod:`metaseed_hub.releases`).
 """
 
 from __future__ import annotations

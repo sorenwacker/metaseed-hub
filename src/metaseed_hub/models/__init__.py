@@ -29,6 +29,7 @@ from .import_jobs import ImportJob
 from .mixins import SoftDeleteMixin, TimestampMixin
 from .notifications import Notification
 from .operations import ApiToken, ErrorEvent, SeekConnection
+from .releases import DatasetRelease
 from .specs import (
     Spec,
     SpecDraft,
@@ -48,6 +49,7 @@ __all__ = [
     "DatasetCollaborationGrant",
     "DatasetEvent",
     "DatasetMember",
+    "DatasetRelease",
     "DatasetVersion",
     "ErrorEvent",
     "GroupMembership",

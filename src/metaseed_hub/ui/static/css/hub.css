@@ -8250,3 +8250,68 @@ td.row-actions .btn-icon {
 .timeline-event-kind {
     font-weight: 600;
 }
+
+/* Dataset releases: the Publish dialog, the release page and the list of
+   published datasets. docs/datasets/publishing.md */
+.publish-dataset-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+.publish-creators {
+    border: 1px solid var(--clr-border, #ccc);
+    padding: var(--space-sm);
+}
+.publish-creator {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-xs);
+}
+.publish-confirm {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: flex-start;
+}
+.release-page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: var(--space-lg);
+}
+.release-citation-box {
+    padding: var(--space-md);
+    border: 1px solid var(--clr-border, #ccc);
+    margin-bottom: var(--space-lg);
+}
+.release-record,
+.release-fields {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-xs) var(--space-md);
+}
+.release-record dt,
+.release-fields dt {
+    font-weight: 600;
+}
+.release-record dd,
+.release-fields dd {
+    margin: 0;
+}
+.release-entities {
+    list-style: none;
+    padding-left: var(--space-md);
+}
+.published-list {
+    list-style: none;
+    padding: 0;
+}
+.published-entry {
+    padding: var(--space-sm) 0;
+    border-bottom: 1px solid var(--clr-border, #ccc);
+}
+.published-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    align-items: baseline;
+}

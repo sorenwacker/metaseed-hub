@@ -4,10 +4,17 @@
 {% from "partials/origin_macros.html" import origin_text %}
 {% macro event_item(event) %}
 <div class="timeline-event" data-testid="timeline-event">
-    <span class="timeline-event-kind">{% if event.kind == "created" %}Created{% endif %}</span>
+    {% set d = event.detail %}
+    <span class="timeline-event-kind">
+        {%- if event.kind == "created" %}Created
+        {%- elif event.kind == "published" %}Published release {{ d.release_number }}
+        {%- endif %}</span>
     <span class="version-time">{{ event.created_at.strftime('%b %d, %H:%M') }}</span>
     {% if event.actor %}<span class="version-author">{{ event.actor.display_name or event.actor.email }}</span>{% endif %}
-    <span>{% if event.kind == "created" %}{{ origin_text(event.detail.origin) }}{% endif %}</span>
+    <span>
+        {%- if event.kind == "created" %}{{ origin_text(d.origin) }}
+        {%- elif event.kind == "published" %}to {{ d.audience_urn|audience_label }}: <a href="/hub/releases/{{ d.release_id }}">open the release</a>
+        {%- endif %}</span>
 </div>
 {% endmacro %}
 

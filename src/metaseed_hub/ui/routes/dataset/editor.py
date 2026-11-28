@@ -7,6 +7,7 @@ from fastapi import File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from metaseed import SkippedNode
 
+from metaseed_hub.auth import TokenUser
 from metaseed_hub.features import feature_of_action, granted
 from metaseed_hub.models import (
     Dataset,
@@ -89,6 +90,34 @@ def _script_safe_json(document: str) -> str:
     negotiated responses are served as RDF, not HTML, and need none of this.
     """
     return document.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+
+
+async def _publish_context(
+    session: DbSession, dataset: Any, user: TokenUser, state: Any
+) -> dict[str, Any] | None:
+    """What the Publish dialog offers, or None for anyone but an owner."""
+    from metaseed import MetaseedClient
+    from metaseed.dcat.export import build_card
+
+    from metaseed_hub.sharing import Role, resource_for, role_of
+    from metaseed_hub.ui.dependencies import ensure_tenant_and_user
+    from metaseed_hub.ui.routes.releases import publish_dialog_context
+
+    _tenant, db_user = await ensure_tenant_and_user(session, user)
+    if await role_of(session, resource_for("dataset"), dataset.id, db_user.id) is not Role.OWNER:
+        return None
+    try:
+        card = build_card(MetaseedClient.from_facade(state.get_or_create_facade()))
+    except Exception:  # a card failure must not take the page down
+        logger.exception("DCAT card for %s failed", dataset.id)
+        card = None
+    return await publish_dialog_context(
+        session,
+        dataset,
+        db_user.id,
+        db_user.display_name or user.name or "",
+        card.license if card is not None else None,
+    )
 
 
 def _dcat_documents(state: Any, identifier: str) -> dict[str, str] | None:
@@ -181,6 +210,7 @@ async def dataset_editor(
             "user": user,
             "dataset": dataset,
             "tenant": tenant,
+            "publish": await _publish_context(session, dataset, user, ctx["state"]),
             "state": ctx["state"],
             "root_types": root_types,
             "tree_data": ctx["tree_data"],

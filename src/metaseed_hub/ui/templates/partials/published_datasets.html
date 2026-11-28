@@ -1,0 +1,32 @@
+{# Releases visible to the viewer: docs/datasets/publishing.md, "Finding releases". #}
+<section class="home-section" data-testid="published-datasets">
+    <h2>Published Datasets</h2>
+    {% if published %}
+    <ul class="published-list">
+        {% for group in published %}
+        {% set r = group.latest %}
+        <li class="published-entry">
+            <div class="published-head">
+                <a href="/hub/releases/{{ r.id }}">{{ r.name }}</a>
+                <span>release {{ r.release_number }}</span>
+                <span class="profile-badge">{{ r.profile }} {{ r.version }}</span>
+                <span class="audience-badge">{{ r.audience_urn|audience_label }}</span>
+                <span class="form-help">{{ r.created_at.strftime('%y%m%d') }} · {{ r.creators|map(attribute='name')|join(', ') }} · {{ r.license }}</span>
+            </div>
+            {% if group.earlier %}
+            <details>
+                <summary>{{ group.earlier|length }} earlier {{ 'release' if group.earlier|length == 1 else 'releases' }}</summary>
+                <ul>
+                    {% for e in group.earlier %}
+                    <li><a href="/hub/releases/{{ e.id }}">release {{ e.release_number }}</a> <span class="form-help">{{ e.created_at.strftime('%y%m%d') }}</span></li>
+                    {% endfor %}
+                </ul>
+            </details>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p class="form-help">No dataset releases have been published to you yet.</p>
+    {% endif %}
+</section>

@@ -26,20 +26,23 @@ if TYPE_CHECKING:
 EVERYONE: str | None = None
 
 
-def visible_to(urns: Iterable[str]) -> Any:
-    """The condition selecting specifications ``urns`` may see.
+def visible_to(urns: Iterable[str], column: Any = None) -> Any:
+    """The condition selecting what ``urns`` may see.
 
     Args:
         urns: Every URN the person is entitled to, both their groups and the
             collaborations those sit in.
+        column: The audience column to test; a specification's when omitted. A
+            dataset release passes its own, under the same rule.
 
     Returns:
-        A SQLAlchemy condition, for adding to any query over :class:`Spec`.
+        A SQLAlchemy condition, for adding to a query over the column's table.
     """
+    audience = Spec.audience_urn if column is None else column
     wanted = list(urns)
     if not wanted:
-        return Spec.audience_urn.is_(None)
-    return or_(Spec.audience_urn.is_(None), Spec.audience_urn.in_(wanted))
+        return audience.is_(None)
+    return or_(audience.is_(None), audience.in_(wanted))
 
 
 async def visible_specs(session: AsyncSession, user_id: str | None) -> Any:
@@ -68,3 +71,49 @@ def audience_label(urn: str | None) -> str:
     from metaseed_hub.collaborations import grant_label
 
     return grant_label(urn)
+
+
+async def audience_for_publisher(
+    session: AsyncSession, user_id: str, chosen: str | None
+) -> str | None:
+    """The audience to store, once the publisher is known to be in it.
+
+    Shared by specifications and dataset releases, so the two cannot disagree
+    about what an empty choice means or who may address a collaboration.
+
+    Args:
+        session: Database session.
+        user_id: The person publishing.
+        chosen: What the form sent: a collaboration URN, or empty for everyone.
+
+    Returns:
+        The URN to store, or :data:`~metaseed_hub.audience.EVERYONE`.
+
+    Raises:
+        metaseed_hub.collaborations.NotInCollaborationError: If ``chosen`` is
+            one of a collaboration's groups, which a release is never
+            addressed to, or a collaboration the publisher's recorded
+            membership does not put them in.
+    """
+    if not chosen:
+        return EVERYONE
+    from metaseed_hub.collaborations import (
+        NotInCollaborationError,
+        collaboration_urns_of,
+        short_name,
+    )
+    from metaseed_hub.entitlements import parse_group
+
+    parsed = parse_group(chosen)
+    if parsed is not None and parsed.group is not None:
+        raise NotInCollaborationError(
+            chosen,
+            reason=(
+                f"{short_name(chosen)} is a group. A specification or a dataset "
+                "release is published to a collaboration or to the whole hub; "
+                "share it with a group instead."
+            ),
+        )
+    if chosen not in await collaboration_urns_of(session, user_id):
+        raise NotInCollaborationError(chosen)
+    return chosen

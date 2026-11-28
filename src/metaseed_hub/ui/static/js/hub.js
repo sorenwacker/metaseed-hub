@@ -573,3 +573,15 @@ document.addEventListener('change', function (e) {
         describeOntologyTerms(e.target);
     }
 });
+
+// A button with data-copy puts its value on the clipboard (a release's
+// citation and link), and says so on the button for a moment.
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-copy]');
+    if (!button || !navigator.clipboard) return;
+    navigator.clipboard.writeText(button.dataset.copy).then(function () {
+        const label = button.textContent;
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = label; }, 1500);
+    });
+});

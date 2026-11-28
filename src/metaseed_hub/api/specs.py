@@ -287,8 +287,8 @@ async def _publish(
             them in ``audience``; publishing to a group one cannot see is
             refused here as it is in the browser.
     """
+    from metaseed_hub.audience import audience_for_publisher
     from metaseed_hub.collaborations import NotInCollaborationError
-    from metaseed_hub.ui.spec_builder.publishing import audience_for_publisher
 
     try:
         audience = await audience_for_publisher(session, caller.id, audience)

@@ -62,6 +62,7 @@ from metaseed_hub.ui.routes import (
     notifications_router,
     ontology_router,
     people_router,
+    releases_router,
     repository_import_router,
     seek_router,
     sharing_router,
@@ -73,6 +74,7 @@ from metaseed_hub.ui.routes.auth import (
     REFRESH_TOKEN_MAX_AGE,
     refresh_access_token,
 )
+from metaseed_hub.ui.routes.releases import published_groups
 from metaseed_hub.ui.services.dataset_listing import datasets_visible_to
 from metaseed_hub.ui.spec_builder import create_spec_builder_router
 from metaseed_hub.ui.spec_builder_helpers import spec_label
@@ -328,6 +330,7 @@ def create_hub_app() -> FastAPI:
     app.include_router(sharing_router)
     app.include_router(people_router)
     app.include_router(notifications_router)
+    app.include_router(releases_router)
 
     # Add spec builder routes
     spec_builder_router = create_spec_builder_router(templates)
@@ -416,6 +419,7 @@ def create_hub_app() -> FastAPI:
             "nav_active": "home",
             # Asked here, where a signed-in person lands, until answered.
             "unanswered": await unanswered(session, db_user.id),
+            "published": await published_groups(session, db_user.id),
         }
         # A search or a filter arrives from the page itself and wants only the
         # list back; a plain visit wants the page.
