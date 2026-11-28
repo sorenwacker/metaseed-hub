@@ -20,8 +20,8 @@ from .comments import (
     Comment,
     CommentReaction,
     ReactionType,
-    SpecComment,
-    SpecCommentReaction,
+    ThreadComment,
+    ThreadCommentReaction,
 )
 from .datasets import Dataset, DatasetEvent, DatasetMember, DatasetVersion
 from .identity import Tenant, User, UserFeature
@@ -60,8 +60,8 @@ __all__ = [
     "SoftDeleteMixin",
     "Spec",
     "SpecCollaborationGrant",
-    "SpecComment",
-    "SpecCommentReaction",
+    "ThreadComment",
+    "ThreadCommentReaction",
     "SpecDraft",
     "SpecDraftCollaborationGrant",
     "SpecDraftMember",

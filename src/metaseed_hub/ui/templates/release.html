@@ -166,6 +166,26 @@
         <h2>Entities</h2>
         {{ entity_list(entities) }}
     </section>
+
+    <section class="release-comments">
+        <h2>Comments</h2>
+        {# Everyone who can see this release can discuss it; the thread belongs
+           to this release and is not carried into the next one or a copy. #}
+        <div id="spec-comments-list"
+             hx-get="/hub/releases/{{ release.id }}/comments"
+             hx-trigger="load"
+             hx-swap="innerHTML">
+            Loading comments...
+        </div>
+        <form class="comment-add-form" data-testid="release-comment-form"
+              hx-post="/hub/releases/{{ release.id }}/comments"
+              hx-target="#spec-comments-list"
+              hx-swap="innerHTML"
+              data-after-request-reset>
+            <textarea name="content" placeholder="Add a comment..." class="form-input" rows="2" required></textarea>
+            <button type="submit" class="btn btn-sm btn-primary">Post</button>
+        </form>
+    </section>
     {% endif %}
 </div>
 {% endblock %}

@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from metaseed_hub import notifications
 from metaseed_hub.auth import TokenUser
 from metaseed_hub.main import create_app
-from metaseed_hub.models import Comment, Notification, SpecComment, SpecDraft
+from metaseed_hub.models import Comment, Notification, SpecDraft, ThreadComment
 from metaseed_hub.sharing import (
     Role,
     add_member,
@@ -301,7 +301,7 @@ class TestComments:
 
         (entry,) = await _for(session, owner)
         assert (entry.kind, entry.resource_kind) == (notifications.Kind.COMMENT, "draft")
-        assert (await session.execute(select(SpecComment))).scalar_one().content == "looks right"
+        assert (await session.execute(select(ThreadComment))).scalar_one().content == "looks right"
 
 
 class TestTheList:

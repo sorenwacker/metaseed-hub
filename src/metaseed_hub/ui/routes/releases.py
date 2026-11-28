@@ -37,10 +37,17 @@ from metaseed_hub.releases import (
 )
 from metaseed_hub.repositories.datasets import DuplicateDatasetNameError, create_dataset
 from metaseed_hub.sharing import account_owner
+from metaseed_hub.ui.comment_threads import (
+    Thread,
+    add_comment,
+    delete_comment,
+    react_to_comment,
+    thread_html,
+)
 from metaseed_hub.ui.dependencies import CurrentUser, DbSession, ensure_tenant_and_user
 from metaseed_hub.ui.helpers.dataset_diff import detailed_diff
 from metaseed_hub.ui.helpers.text import safe_filename
-from metaseed_hub.ui.render import render_template
+from metaseed_hub.ui.render import get_templates, render_template
 from metaseed_hub.ui.security import csrf_error_response, validate_csrf_or_error
 from metaseed_hub.ui.services.adapter_export import (
     adapter_export_options,
@@ -524,3 +531,86 @@ async def release_graph_data(release_id: str, session: DbSession, user: CurrentU
 
     release = await _readable_release(session, release_id, user)
     return JSONResponse(content=build_graph(release_client(release).facade))
+
+
+async def _release_thread(session: DbSession, release_id: str, user: Any) -> tuple[Thread, str]:
+    """The comment thread of a live release the caller may read, and their id."""
+    from metaseed_hub.models import ThreadComment
+    from metaseed_hub.notifications import release_comment_posted
+
+    _tenant, db_user = await ensure_tenant_and_user(session, user)
+    release = await release_for_viewer(session, release_id, db_user.id)
+    if release is None or release.withdrawn_at is not None:
+        raise HTTPException(status_code=404, detail="No such release")
+
+    async def notify(session: Any, actor_id: str, parent_author_id: str | None) -> None:
+        await release_comment_posted(
+            session, release, actor_id=actor_id, parent_author_id=parent_author_id
+        )
+
+    thread = Thread(
+        ThreadComment.dataset_release_id,
+        release.id,
+        f"/hub/releases/{release.id}",
+        notify,
+        get_templates(),
+    )
+    return thread, db_user.id
+
+
+@router.get("/releases/{release_id}/comments", response_class=HTMLResponse)
+async def release_comments(
+    request: Request, release_id: str, session: DbSession, user: CurrentUser
+) -> Response:
+    """The release's comments."""
+    thread, user_id = await _release_thread(session, release_id, user)
+    return await thread_html(request, thread, session, user_id)
+
+
+@router.post("/releases/{release_id}/comments", response_class=HTMLResponse)
+async def add_release_comment(
+    request: Request,
+    release_id: str,
+    session: DbSession,
+    user: CurrentUser,
+    content: Annotated[str, Form()],
+    parent_id: Annotated[str | None, Form()] = None,
+) -> Response:
+    """Comment on a release, or reply to a comment on it."""
+    try:
+        validate_csrf_or_error(request)
+    except Exception:
+        return csrf_error_response()
+    thread, user_id = await _release_thread(session, release_id, user)
+    return await add_comment(request, thread, session, user_id, content, parent_id)
+
+
+@router.delete("/releases/{release_id}/comments/{comment_id}", response_class=HTMLResponse)
+async def delete_release_comment(
+    request: Request, release_id: str, comment_id: str, session: DbSession, user: CurrentUser
+) -> Response:
+    """Delete a comment on a release; only its author can."""
+    try:
+        validate_csrf_or_error(request)
+    except Exception:
+        return csrf_error_response()
+    thread, user_id = await _release_thread(session, release_id, user)
+    return await delete_comment(request, thread, session, user_id, comment_id)
+
+
+@router.post("/releases/{release_id}/comments/{comment_id}/react", response_class=HTMLResponse)
+async def react_to_release_comment(
+    request: Request,
+    release_id: str,
+    comment_id: str,
+    session: DbSession,
+    user: CurrentUser,
+    reaction: Annotated[str, Form()],
+) -> Response:
+    """Like or dislike a comment on a release, or take it back."""
+    try:
+        validate_csrf_or_error(request)
+    except Exception:
+        return csrf_error_response()
+    thread, user_id = await _release_thread(session, release_id, user)
+    return await react_to_comment(request, thread, session, user_id, comment_id, reaction)

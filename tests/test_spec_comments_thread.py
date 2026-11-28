@@ -18,7 +18,7 @@ from fastapi.templating import Jinja2Templates
 from metaseed.specs.schema import ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from metaseed_hub.models import SpecComment
+from metaseed_hub.models import ThreadComment
 from metaseed_hub.ui.spec_builder.routes import comment_routes
 from metaseed_hub.ui.spec_builder.routes.comment_routes import register_comment_routes
 from metaseed_hub.ui.spec_builder.state import SpecBuilderState
@@ -60,16 +60,16 @@ async def test_a_reply_to_a_reply_renders(session: AsyncSession) -> None:
     )
     session.add(draft)
     await session.flush()
-    root = SpecComment(spec_draft_id=draft.id, user_id=user.id, content="root remark")
+    root = ThreadComment(spec_draft_id=draft.id, user_id=user.id, content="root remark")
     session.add(root)
     await session.flush()
-    reply = SpecComment(
+    reply = ThreadComment(
         spec_draft_id=draft.id, user_id=user.id, content="first reply", parent_id=root.id
     )
     session.add(reply)
     await session.flush()
     session.add(
-        SpecComment(
+        ThreadComment(
             spec_draft_id=draft.id, user_id=user.id, content="reply to reply", parent_id=reply.id
         )
     )
@@ -122,5 +122,5 @@ async def test_a_reply_to_a_missing_parent_is_refused_not_rehomed(session: Async
     )
 
     assert response.status_code == 404
-    stored = (await session.execute(select(SpecComment))).scalars().all()
+    stored = (await session.execute(select(ThreadComment))).scalars().all()
     assert stored == [], "nothing was posted in its place"

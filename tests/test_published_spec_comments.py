@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.collaborations import record_memberships
-from metaseed_hub.models import Notification, SpecComment, Tenant
+from metaseed_hub.models import Notification, Tenant, ThreadComment
 from metaseed_hub.ui.spec_builder.routes.comment_routes import register_comment_routes
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
 from metaseed_hub.ui.spec_builder.state import SpecBuilderState
@@ -79,7 +79,7 @@ async def test_a_reader_comments_and_the_publisher_is_told(session: AsyncSession
 
     assert response.status_code == 200
     assert "Why is the date optional?" in response.body.decode()
-    stored = (await session.execute(select(SpecComment))).scalars().one()
+    stored = (await session.execute(select(ThreadComment))).scalars().one()
     assert (stored.spec_id, stored.spec_draft_id) == (spec.id, None)
     told = (await session.execute(select(Notification))).scalars().all()
     assert [(n.user_id, n.kind, n.resource_kind, n.resource_id) for n in told] == [
@@ -109,7 +109,7 @@ async def test_someone_outside_the_audience_cannot_read_or_write(session: AsyncS
         )
 
     assert refused_read.value.status_code == refused_write.value.status_code == 404
-    assert (await session.execute(select(SpecComment))).scalars().all() == []
+    assert (await session.execute(select(ThreadComment))).scalars().all() == []
 
 
 async def test_a_member_of_the_audience_may_comment(session: AsyncSession) -> None:
@@ -155,7 +155,7 @@ async def test_a_reply_cannot_attach_to_a_draft_comment(session: AsyncSession) -
     )
     session.add(draft)
     await session.flush()
-    draft_comment = SpecComment(spec_draft_id=draft.id, user_id=publisher.id, content="private")
+    draft_comment = ThreadComment(spec_draft_id=draft.id, user_id=publisher.id, content="private")
     session.add(draft_comment)
     await session.commit()
 
@@ -170,7 +170,7 @@ async def test_a_reply_cannot_attach_to_a_draft_comment(session: AsyncSession) -
 
     assert response.status_code == 404
     assert (
-        await session.execute(select(SpecComment).where(SpecComment.spec_id == spec.id))
+        await session.execute(select(ThreadComment).where(ThreadComment.spec_id == spec.id))
     ).scalars().all() == []
 
 

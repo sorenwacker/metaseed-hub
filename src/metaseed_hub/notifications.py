@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import delete, func, select, update
 
-from metaseed_hub.models import ErrorEvent, Notification, User
+from metaseed_hub.models import DatasetRelease, ErrorEvent, Notification, User
 from metaseed_hub.sharing import Role
 
 if TYPE_CHECKING:
@@ -66,6 +66,7 @@ _WITHOUT_ACTOR = frozenset({Kind.IMPORT_FINISHED, Kind.SERVER_ERROR})
 
 _WORDS = {
     "dataset": "dataset",
+    "release": "dataset release",
     "draft": "specification draft",
     "spec": "specification",
     "import": "import",
@@ -74,6 +75,7 @@ _WORDS = {
 
 _URLS = {
     "dataset": "/hub/datasets/{id}",
+    "release": "/hub/releases/{id}",
     "draft": "/hub/spec-builder/{id}",
     "spec": "/hub/spec-builder/spec/{id}",
     "import": "/hub/datasets/new#repository",
@@ -86,7 +88,26 @@ def _title(resource_kind: str, thing: Any) -> str:
     if thing is None:
         return ""
     name = str(thing.name)
+    if resource_kind == "release":
+        return f"{name}, release {thing.release_number}"
     return name if resource_kind == "dataset" else f"{name} {thing.version}"
+
+
+@dataclass(frozen=True)
+class NotifiedItem:
+    """A kind of item an entry can name that is not shared through memberships.
+
+    A dataset release is reached by its audience, not by roles, so it is no
+    :class:`~metaseed_hub.sharing.SharedResource`; an entry needs only its
+    word and its model.
+    """
+
+    kind: str
+    model: type[Any]
+
+
+#: Dataset releases, as entries name them.
+RELEASE = NotifiedItem("release", DatasetRelease)
 
 
 async def record(
@@ -95,7 +116,7 @@ async def record(
     user_id: str,
     actor_id: str,
     kind: Kind,
-    resource: SharedResource,
+    resource: SharedResource | NotifiedItem,
     resource_id: str,
     detail: str | None = None,
 ) -> None:
@@ -209,7 +230,7 @@ async def error_recorded(session: AsyncSession, event: ErrorEvent) -> None:
 
 async def collaboration_reached(
     session: AsyncSession,
-    resource: SharedResource,
+    resource: SharedResource | NotifiedItem,
     resource_id: str,
     *,
     actor_id: str,
@@ -373,3 +394,37 @@ async def open_list(session: AsyncSession, user_id: str) -> list[Entry]:
     )
     await session.commit()
     return entries
+
+
+async def release_comment_posted(
+    session: AsyncSession,
+    release: DatasetRelease,
+    *,
+    actor_id: str,
+    parent_author_id: str | None,
+) -> None:
+    """Tell a release's author of a comment, and the author replied to of the reply.
+
+    One entry per person: an author who wrote the comment replied to gets the
+    reply, which says more.
+    """
+    told: set[str] = set()
+    if parent_author_id is not None:
+        await record(
+            session,
+            user_id=parent_author_id,
+            actor_id=actor_id,
+            kind=Kind.REPLY,
+            resource=RELEASE,
+            resource_id=release.id,
+        )
+        told.add(str(parent_author_id))
+    if release.created_by_id and str(release.created_by_id) not in told:
+        await record(
+            session,
+            user_id=release.created_by_id,
+            actor_id=actor_id,
+            kind=Kind.COMMENT,
+            resource=RELEASE,
+            resource_id=release.id,
+        )

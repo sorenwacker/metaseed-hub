@@ -42,9 +42,9 @@ from metaseed_hub.models import (
     CommentReaction,
     DatasetMember,
     Role,
-    SpecComment,
-    SpecCommentReaction,
     Tenant,
+    ThreadComment,
+    ThreadCommentReaction,
     User,
 )
 from metaseed_hub.ui import dependencies as deps_module
@@ -206,7 +206,7 @@ async def test_delete_spec_comment_denies_without_draft_access(
     draft = make_spec_draft(tenant=owner_tenant, user=owner)
     session.add(draft)
     await session.flush()
-    comment = SpecComment(spec_draft_id=draft.id, user_id=owner.id, content="hi")
+    comment = ThreadComment(spec_draft_id=draft.id, user_id=owner.id, content="hi")
     session.add(comment)
     intruder_tenant = make_tenant(slug="intruder")
     session.add(intruder_tenant)
@@ -226,7 +226,7 @@ async def test_delete_spec_comment_denies_without_draft_access(
             user_ctx=(intruder.id, intruder_tenant.id),
         )
     assert exc_info.value.status_code == 403
-    assert await session.get(SpecComment, comment.id) is not None
+    assert await session.get(ThreadComment, comment.id) is not None
 
 
 @pytest.mark.asyncio
@@ -242,7 +242,7 @@ async def test_delete_spec_comment_scoped_to_url_draft(session: AsyncSession) ->
     draft_b = make_spec_draft(tenant=tenant, user=owner, name="B")
     session.add_all([draft_a, draft_b])
     await session.flush()
-    comment = SpecComment(spec_draft_id=draft_b.id, user_id=owner.id, content="hi")
+    comment = ThreadComment(spec_draft_id=draft_b.id, user_id=owner.id, content="hi")
     session.add(comment)
     await session.commit()
 
@@ -255,7 +255,7 @@ async def test_delete_spec_comment_scoped_to_url_draft(session: AsyncSession) ->
         session=session,
         user_ctx=(owner.id, tenant.id),
     )
-    assert await session.get(SpecComment, comment.id) is not None
+    assert await session.get(ThreadComment, comment.id) is not None
 
 
 # --- 2026-06-22 follow-ups: H4 / H6 / M8 ------------------------------------
@@ -324,7 +324,7 @@ async def test_react_to_spec_comment_scoped_to_url_draft(session: AsyncSession) 
     draft_b = make_spec_draft(tenant=tenant, user=owner, name="B")
     session.add_all([draft_a, draft_b])
     await session.flush()
-    comment = SpecComment(spec_draft_id=draft_b.id, user_id=owner.id, content="hi")
+    comment = ThreadComment(spec_draft_id=draft_b.id, user_id=owner.id, content="hi")
     session.add(comment)
     await session.commit()
 
@@ -340,6 +340,6 @@ async def test_react_to_spec_comment_scoped_to_url_draft(session: AsyncSession) 
 
     assert response.status_code == 404
     result = await session.execute(
-        select(SpecCommentReaction).where(SpecCommentReaction.comment_id == comment.id)
+        select(ThreadCommentReaction).where(ThreadCommentReaction.comment_id == comment.id)
     )
     assert result.first() is None

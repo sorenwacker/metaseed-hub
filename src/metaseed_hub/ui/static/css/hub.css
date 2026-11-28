@@ -8336,3 +8336,6 @@ td.row-actions .btn-icon {
 .published-copy-result:empty {
     display: none;
 }
+.release-comments {
+    margin-top: var(--space-lg);
+}

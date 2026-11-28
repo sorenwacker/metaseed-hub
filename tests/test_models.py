@@ -264,10 +264,10 @@ class TestReactionEnumPersistence:
 
     def test_spec_comment_reaction_enum_matches_comment_reaction(self) -> None:
         """Both reaction columns are configured identically."""
-        from metaseed_hub.models import CommentReaction, SpecCommentReaction
+        from metaseed_hub.models import CommentReaction, ThreadCommentReaction
 
         comment_type = CommentReaction.__table__.c.reaction.type
-        spec_type = SpecCommentReaction.__table__.c.reaction.type
+        spec_type = ThreadCommentReaction.__table__.c.reaction.type
         assert list(spec_type.enums) == list(comment_type.enums)
         assert spec_type.name == comment_type.name
 
@@ -317,7 +317,7 @@ class TestCommentThreadDeletion:
     async def test_deleting_a_spec_comment_removes_its_replies(self, session: AsyncSession) -> None:
         from sqlalchemy import select
 
-        from metaseed_hub.models import SpecComment
+        from metaseed_hub.models import ThreadComment
 
         from .factories import make_spec_draft
 
@@ -330,11 +330,11 @@ class TestCommentThreadDeletion:
         draft = make_spec_draft(tenant=tenant, user=user)
         session.add(draft)
         await session.flush()
-        parent = SpecComment(spec_draft_id=draft.id, user_id=user.id, content="root")
+        parent = ThreadComment(spec_draft_id=draft.id, user_id=user.id, content="root")
         session.add(parent)
         await session.flush()
         session.add(
-            SpecComment(
+            ThreadComment(
                 spec_draft_id=draft.id, user_id=user.id, parent_id=parent.id, content="reply"
             )
         )
@@ -344,5 +344,5 @@ class TestCommentThreadDeletion:
         await session.flush()
         session.expire_all()
 
-        remaining = (await session.execute(select(SpecComment))).scalars().all()
+        remaining = (await session.execute(select(ThreadComment))).scalars().all()
         assert remaining == []

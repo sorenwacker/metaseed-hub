@@ -248,6 +248,10 @@ async def publish(
         actor_id,
         {"release_id": release.id, "release_number": number, "audience_urn": audience},
     )
+    if audience is not None:  # a collaboration; EVERYONE tells nobody
+        from metaseed_hub.notifications import RELEASE, collaboration_reached
+
+        await collaboration_reached(session, RELEASE, release.id, actor_id=actor_id, urn=audience)
     return release
 
 
