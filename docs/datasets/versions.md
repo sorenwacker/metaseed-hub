@@ -20,21 +20,20 @@ Any version can be given a **name** and an optional note, for example *Submitted
 
 ### Events
 
-The timeline also records what happened to the dataset without changing its content. Each event names who caused it and when.
+The timeline also records what happened to the dataset without changing its content, in time order among the editing sessions. Each event names who caused it and when. **Named only** shows named versions and no events.
 
 | Event | Recorded when |
 |-------|---------------|
-| **Created** | The dataset is created, with its origin: empty, from a file (its name), from a repository (the accession), or from a [published release](publishing.md#copying-a-release) (dataset, release number and content hash) |
-| **Shared** / **Access removed** | A person or a collaboration is given a role, has it changed, or loses it |
-| **Exported** | The dataset is downloaded in a format (ISA-JSON, Excel, YAML, a repository format) or pushed to SEEK |
-| **Restored** | A version is restored; the new version it creates names the version it restored |
+| **Created** | The dataset is created, with its [origin](publishing.md#imported-datasets): a repository record, a file, a profile example, a copied release, created empty, or created through the REST API or by an agent |
 | **Published** / **Audience changed** / **Unpublished** | A [release](publishing.md) is published from the dataset, its audience is changed, or it is withdrawn; the event names the release and its audience |
+
+Datasets created before events were recorded have no **Created** event. Sharing, exporting and restoring are not recorded as events.
 
 Events are kept for as long as the dataset is. They are visible to everyone who can see the dataset.
 
 ### Which specification a version was saved under
 
-Each version records the specification the dataset was bound to when it was saved: its name, version and content hash. The timeline shows it when it differs from the previous version's, so a change caused by a new specification can be told apart from an edit. Versions saved before this was recorded show no specification.
+Each version records the specification the dataset was bound to when it was saved: its name and version. The timeline shows it when it differs from the previous version's, so a change caused by a new specification can be told apart from an edit. Versions saved before this was recorded show no specification.
 
 ## Comparing versions
 
@@ -42,7 +41,7 @@ Click **Diff** on a version or a session to see the field-level changes it intro
 
 ## Restoring a version
 
-Click **Restore** on a version to return the dataset to that state. Restoring does not erase later history: it creates a new version whose contents match the chosen one, recorded with a **Restored** event that names the version, so the restore itself is reversible. The restored contents are saved the way any save is, checked against the dataset's current specification, so a version recorded under an older specification is reported by validation like any other data.
+Click **Restore** on a version to return the dataset to that state. Restoring does not erase later history: it creates a new version whose contents match the chosen one, so the restore itself is reversible. The restored contents are saved the way any save is, checked against the dataset's current specification, so a version recorded under an older specification is reported by validation like any other data.
 
 ## Soft delete
 
