@@ -100,7 +100,7 @@ A release page embeds the release's description as a DCAT record, the way a [dat
 | Release number | `dcat:version` |
 | Previous release | `dcat:previousVersion` |
 | Working dataset | `dct:isVersionOf` |
-| Content hash | `spdx:checksum` on the distribution |
+| Content hash | `spdx:checksum` of the canonical JSON distribution |
 | Origin | `dct:source` and `prov:wasDerivedFrom` |
 | Specification | `dct:conformsTo` |
 | Creators | `dct:creator` |
@@ -134,9 +134,9 @@ Publishing, changing the audience and unpublishing are recorded as events in the
 - a notice when a newer release of the same dataset is visible to you, linking to it;
 - **Changes since release 2**: the entities and fields added, removed or changed relative to the previous release that is still published, in the same form as a [version diff](versions.md#comparing-versions); the first release shows none;
 - its entities, each entity's fields, and the [Graph view](graph.md);
-- **Export** in YAML and the other formats the dataset's profile offers (see [Exporting](import-export.md#exporting)).
+- **Export** in YAML and the other formats the dataset's profile offers (see [Exporting](import-export.md#exporting)), and **Canonical JSON**: the exact bytes the content hash is computed over, so anyone holding the file can check it against the hash with `sha256sum`.
 
-An export of a release names the release: the YAML file begins with a comment block giving the dataset name, release number, content hash, license and release link, and the Excel workbook carries the same on its first sheet. Formats a repository defines, such as ISA-JSON or ENA XML, are exported exactly as the format prescribes, without these additions.
+An export of a release names the release: the YAML file begins with a comment block giving the dataset name, release number, content hash, license and release link, and the Excel workbook carries the same on a first sheet named *Release*, which a file import skips like the *Instructions* sheet. Formats a repository defines, such as ISA-JSON or ENA XML, are exported exactly as the format prescribes, without these additions.
 
 A release has a **Comments** tab that works like a dataset's (see [Comments](../collaboration.md#comments)). Comments belong to one release: the next release starts with none, and copying a release does not carry them over.
 
