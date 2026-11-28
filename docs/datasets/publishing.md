@@ -164,7 +164,7 @@ Content identical to a withdrawn release can be published again; it gets the nex
 
 ## Deleting a dataset that has releases
 
-A dataset with a release still published cannot be deleted. **Delete** says so and names the releases; unpublish them first. A release without its working dataset would have nobody left who may withdraw it.
+A dataset with a release still published cannot be deleted. **Delete** says so and names the releases; unpublish them first. Deleting through the REST API or the MCP tools is refused the same way. A release without its working dataset would have nobody left who may withdraw it.
 
 ## Notifications
 
