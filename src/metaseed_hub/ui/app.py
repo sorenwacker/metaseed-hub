@@ -92,6 +92,23 @@ TEMPLATES_DIR = UI_DIR / "templates"
 STATIC_DIR = UI_DIR / "static"
 
 
+def register_filters(templates: Jinja2Templates) -> None:
+    """Register the hub's template filters.
+
+    One function for the application and the test suite's template loader, so a
+    template that renders in the app renders in a test.
+    """
+    templates.env.filters["escape_pattern"] = escape_pattern_hyphen
+    templates.env.filters["humanize"] = humanize_field_name
+    # A profile's slug alone reads as a typo ("jerm"); show its display
+    # name when that is the same name, differently cased.
+    templates.env.filters["spec_label"] = spec_label
+    templates.env.filters["audience_label"] = audience_label
+    templates.env.filters["retrieved_on"] = retrieved_on
+    # An SPDX identifier is linked to its spdx.org page; a terms URL to itself.
+    templates.env.filters["license_url"] = spdx_license_uri
+
+
 async def _granted_labels(session: AsyncSession, user_id: str) -> dict[str, str]:
     """Resource id to the collaboration name that reaches it, for the cards.
 
@@ -282,16 +299,7 @@ def create_hub_app() -> FastAPI:
         ]
     )
 
-    # Register template filters
-    templates.env.filters["escape_pattern"] = escape_pattern_hyphen
-    templates.env.filters["humanize"] = humanize_field_name
-    # A profile's slug alone reads as a typo ("jerm"); show its display
-    # name when that is the same name, differently cased.
-    templates.env.filters["spec_label"] = spec_label
-    templates.env.filters["audience_label"] = audience_label
-    templates.env.filters["retrieved_on"] = retrieved_on
-    # An SPDX identifier is linked to its spdx.org page; a terms URL to itself.
-    templates.env.filters["license_url"] = spdx_license_uri
+    register_filters(templates)
 
     # Initialize templates for route modules
     init_dataset_templates(templates)

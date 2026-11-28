@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from metaseed_hub.dataset_events import record_event
 from metaseed_hub.models import Dataset
 from metaseed_hub.sharing import record_creator, resource_for
 
@@ -93,6 +94,7 @@ async def create_dataset(
     session.add(dataset)
     await _flush_or_refuse(session, tenant_id, name)
     await record_creator(session, resource_for("dataset"), dataset, creator_id)
+    await record_event(session, dataset.id, "created", creator_id, {"origin": origin})
     return dataset
 
 

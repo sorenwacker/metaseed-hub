@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
+from metaseed_hub.dataset_events import events_of
 from metaseed_hub.models import (
     DatasetVersion,
 )
@@ -193,18 +194,32 @@ async def get_dataset_versions(
             "is_current": version.data == dataset.data,
         }
 
+    # Events sit among the sessions in time order, a session placed by its
+    # latest save, so the timeline reads as one history.
+    entries: list[dict[str, Any]] = [
+        {
+            "kind": "session",
+            "at": s.last.created_at,
+            "session": s,
+            "items": [items[v.id] for v in s.versions],
+        }
+        for s in editing_sessions(versions)
+    ]
+    entries += [
+        {"kind": "event", "at": e.created_at, "event": e}
+        for e in await events_of(session, dataset_id)
+    ]
+    entries.sort(key=lambda entry: entry["at"], reverse=True)
+
     return render_template(
         request=request,
         name="partials/dataset_versions.html",
         context={
             "dataset_id": dataset_id,
             "named": named,
-            "has_versions": bool(versions),
+            "has_entries": bool(entries),
             "named_items": [items[v.id] for v in versions if v.name],
-            "sessions": [
-                {"session": s, "items": [items[v.id] for v in s.versions]}
-                for s in editing_sessions(versions)
-            ],
+            "entries": entries,
         },
     )
 

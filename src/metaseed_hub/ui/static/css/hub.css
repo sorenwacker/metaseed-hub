@@ -8236,3 +8236,17 @@ td.row-actions .btn-icon {
 .dataset-origin dd {
     margin: 0;
 }
+
+/* An event in the dataset timeline, between editing sessions. */
+.timeline-event {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    align-items: baseline;
+    padding: var(--space-sm) var(--space-md);
+    border-left: 3px solid var(--clr-border, #ccc);
+    margin: var(--space-xs) 0;
+}
+.timeline-event-kind {
+    font-weight: 600;
+}

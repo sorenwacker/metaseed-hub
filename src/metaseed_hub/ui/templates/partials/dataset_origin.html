@@ -1,26 +1,11 @@
 {# Where the dataset came from: docs/datasets/publishing.md, "Imported datasets".
    Datasets created before origins were recorded show nothing. #}
+{% from "partials/origin_macros.html" import origin_text %}
 {% set origin = dataset.origin %}
 {% if origin %}
 <dl class="dataset-origin" data-testid="dataset-origin">
     <dt>Origin</dt>
-    <dd>
-        {% if origin.kind == "repository" %}
-        Imported from {{ origin.repository }}
-        {% if origin.record_url %}<a href="{{ origin.record_url }}" target="_blank" rel="noopener">{{ origin.identifier }}</a>{% else %}{{ origin.identifier }}{% endif %}
-        {% if origin|retrieved_on %}on {{ origin|retrieved_on }}{% endif %}
-        {% elif origin.kind == "file" %}
-        Imported from the file {{ origin.file_name }}
-        {% elif origin.kind == "example" %}
-        The worked example of {{ origin.profile }} {{ origin.version }}
-        {% elif origin.kind == "release" %}
-        A copy of release {{ origin.release_number }} of {{ origin.dataset_name }} ({{ origin.content_hash[:19] }})
-        {% elif origin.kind == "api" %}
-        Created through the REST API or by an agent
-        {% else %}
-        Created empty
-        {% endif %}
-    </dd>
+    <dd>{{ origin_text(origin) }}</dd>
     {% if origin.kind in ("repository", "release") %}
     <dt>License</dt>
     <dd data-testid="dataset-origin-license">

@@ -23,7 +23,7 @@ from .comments import (
     SpecComment,
     SpecCommentReaction,
 )
-from .datasets import Dataset, DatasetMember, DatasetVersion
+from .datasets import Dataset, DatasetEvent, DatasetMember, DatasetVersion
 from .identity import Tenant, User, UserFeature
 from .import_jobs import ImportJob
 from .mixins import SoftDeleteMixin, TimestampMixin
@@ -46,6 +46,7 @@ __all__ = [
     "CommentReaction",
     "Dataset",
     "DatasetCollaborationGrant",
+    "DatasetEvent",
     "DatasetMember",
     "DatasetVersion",
     "ErrorEvent",

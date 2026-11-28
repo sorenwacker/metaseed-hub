@@ -1,6 +1,16 @@
 {# The dataset timeline: saves grouped into editing sessions, named versions
    marked, and the specification each version was saved under. Swapped into
    #versions-list. See docs/datasets/versions.md, *The timeline*. #}
+{% from "partials/origin_macros.html" import origin_text %}
+{% macro event_item(event) %}
+<div class="timeline-event" data-testid="timeline-event">
+    <span class="timeline-event-kind">{% if event.kind == "created" %}Created{% endif %}</span>
+    <span class="version-time">{{ event.created_at.strftime('%b %d, %H:%M') }}</span>
+    {% if event.actor %}<span class="version-author">{{ event.actor.display_name or event.actor.email }}</span>{% endif %}
+    <span>{% if event.kind == "created" %}{{ origin_text(event.detail.origin) }}{% endif %}</span>
+</div>
+{% endmacro %}
+
 {% macro version_item(item) %}
 {% set version = item.version %}
 {% set diff = item.diff %}
@@ -72,7 +82,7 @@
 </div>
 {% endmacro %}
 
-{% if has_versions %}
+{% if has_entries %}
 <div class="timeline-filter" role="group" aria-label="Show">
     <button type="button" class="btn btn-sm {{ 'btn-ghost' if named else 'btn-secondary' }}"
             hx-get="/hub/datasets/{{ dataset_id }}/versions" hx-target="#versions-list" hx-swap="innerHTML">All saves</button>
@@ -85,7 +95,8 @@
         <p class="empty-state-inline">No named versions yet. Use <strong>Name</strong> on a version to mark it, for example when you submit the dataset.</p>
         {% endfor %}
     {% else %}
-        {% for entry in sessions %}
+        {% for entry in entries %}
+        {% if entry.kind == "event" %}{{ event_item(entry.event) }}{% else %}
         {% set s = entry.session %}
         <details class="timeline-session" data-testid="timeline-session" {% if loop.first %}open{% endif %}>
             <summary>
@@ -96,6 +107,7 @@
             </summary>
             {% for item in entry["items"] %}{{ version_item(item) }}{% endfor %}
         </details>
+        {% endif %}
         {% endfor %}
     {% endif %}
 </div>

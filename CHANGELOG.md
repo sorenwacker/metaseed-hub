@@ -5,8 +5,12 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- The History tab shows a **Created** event with the dataset's origin, among the editing sessions in time order. **Named only** leaves events out.
 - Every dataset records where it came from, shown at the top of its **Entities** tab: the repository record it was imported from with a link, the retrieval date and the license metaseed attached at import (the record's own, else the repository's terms, such as the INSDC policy for ENA); the file it was imported from; the profile example; or that it was created empty, through the REST API or by an agent. Datasets created earlier show nothing. Needs metaseed 0.75.0.
 - The History tab of a dataset groups saves into editing sessions: saves by one person no more than 30 minutes apart form one row with their count and time span. A version can be given a name and a note (editors and the owner), and **Named only** lists those. Each new version records the specification name and version it was saved under.
+
+### Fixed
+- The History documentation described Shared, Exported and Restored events and a content hash on each version that the hub never recorded; it now describes what is recorded.
 
 ## [0.85.0] - 261127
 
