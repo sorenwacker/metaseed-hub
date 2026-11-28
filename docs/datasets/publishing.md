@@ -16,6 +16,7 @@ Click **Publish** in the dataset sidebar. Only an owner of the dataset can publi
 
 Publishing is refused, and nothing is written, when:
 
+- **The dataset has no entities.** There is nothing to release.
 - **Validation reports errors.** A release is a state other people read and build on, so it must validate against its specification. Fix what **Validate** reports and publish again.
 - **The audience could not open the specification.** A release is only readable together with the specification it follows. A dataset on a built-in profile or on a specification published to **Everyone** can be published to any audience; a dataset on a specification published to a collaboration can be published to that collaboration only; a dataset on a draft specification cannot be published until the specification is.
 - **The same content is already published.** A release whose content hash equals that of a release still published from this dataset is refused, and the message names that release. To show it to a different audience, [change its audience](#changing-the-audience) instead.
