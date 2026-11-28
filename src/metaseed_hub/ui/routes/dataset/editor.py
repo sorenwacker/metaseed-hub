@@ -36,6 +36,7 @@ from metaseed_hub.ui.helpers.validation_report import validation_issues
 from metaseed_hub.ui.render import render_template
 from metaseed_hub.ui.routes.seek import spec_supports_seek
 from metaseed_hub.ui.security import csrf_error_response, validate_csrf_or_error
+from metaseed_hub.ui.services.adapter_export import adapter_export_options
 from metaseed_hub.ui.services.seek_connection import connection_for_user
 
 from ._router import router
@@ -219,7 +220,7 @@ async def dataset_editor(
             "seek_supported": "seek" in granted(request)
             and spec_supports_seek(await dataset_profile_spec(session, dataset)),
             "connection": await connection_for_user(session, user),
-            "export_options": _adapter_export_options(dataset.profile, granted(request)),
+            "export_options": adapter_export_options(dataset.profile, granted(request)),
             # Offered only while the dataset is empty: the importer replaces the
             # whole tree, so it is a way to start, not a way to merge.
             "import_option": (
@@ -576,14 +577,20 @@ async def dataset_graph(
     # Verify user has access to this dataset
     dataset = await get_dataset_for_user(dataset_id, session, user)
 
+    data_url = f"/hub/datasets/{dataset.id}/api/graph"
     return render_template(
         request=request,
         name="graph.html",
         context={
             "user": user,
-            "dataset": dataset,
-            "node_id": node_id,
             "nav_active": "home",
+            "graph": {
+                "title": dataset.name,
+                "badge": f"{dataset.profile} {dataset.version}",
+                "back_url": f"/hub/datasets/{dataset.id}",
+                "back_label": "Back to Dataset",
+                "data_url": f"{data_url}?node_id={node_id}" if node_id else data_url,
+            },
         },
     )
 
@@ -732,14 +739,6 @@ async def dataset_export_yaml(
     )
 
 
-def _not_granted(feature: str | None) -> str:
-    """What to tell a person who has not switched a feature on."""
-    return (
-        f"The {feature or 'requested'} integration is off; "
-        "switch it on under Integrations on your profile page."
-    )
-
-
 def _source_import_option(profile: str, features: set[str]) -> dict[str, str] | None:
     """The import control a profile offers, from metaseed's registry, or None.
 
@@ -761,23 +760,6 @@ def _source_import_option(profile: str, features: set[str]) -> dict[str, str] | 
     }
 
 
-def _adapter_export_options(profile: str, features: set[str]) -> list[dict[str, str]]:
-    """[{key, label}] adapter exports offered for a profile, from the registry,
-    kept to those whose feature the person has switched on.
-
-    The registry says what exists; the groups say who may use it. (A hub table
-    of grants sat here once and hid every export, because nothing wrote to
-    it; the groups are SRAM's, and their admins write them.)
-    """
-    from metaseed import adapters
-
-    return [
-        {"key": action.key, "label": action.label}
-        for action in adapters.actions_for_profile(profile, kind="export")
-        if feature_of_action(action.key) in features
-    ]
-
-
 @router.get("/{dataset_id}/export/adapter/{fmt}")
 async def dataset_export_adapter(
     request: Request,
@@ -786,75 +768,19 @@ async def dataset_export_adapter(
     session: DbSession,
     user: CurrentUser,
 ) -> Response:
-    """Export the dataset via a metaseed integration adapter, as a zip of files.
+    """Export the dataset via a metaseed integration adapter, as a zip of files."""
+    from metaseed import MetaseedClient
 
-    Formats are declared in metaseed's adapter registry; a new exporter appears
-    here by declaring itself upstream, not by editing this route.
-    """
-    import zipfile
-    from io import BytesIO
+    from metaseed_hub.ui.services.adapter_export import adapter_zip, export_action, require_offered
 
-    from fastapi.responses import StreamingResponse
-    from metaseed import MetaseedClient, adapters
-
-    action = adapters.find_action(fmt)
-    if action is None or action.kind != "export":
-        raise HTTPException(status_code=404, detail=f"Unknown export format: {fmt}")
-    if feature_of_action(fmt) not in granted(request):
-        raise HTTPException(status_code=403, detail=_not_granted(feature_of_action(fmt)))
-
+    action = export_action(request, fmt)
     dataset = await get_dataset_for_user(dataset_id, session, user)
-
-    # Gate on the same predicate that renders the buttons, so a hand-typed format
-    # cannot run an exporter against a profile it was never meant for.
-    if action not in adapters.actions_for_profile(dataset.profile, kind="export"):
-        raise HTTPException(
-            status_code=404,
-            detail=f"{fmt} export is not available for the {dataset.profile} profile.",
-        )
-
+    require_offered(action, fmt, dataset.profile)
     state = await ensure_dataset_facade(dataset, session)
     # from_facade, not __new__ plus a private attribute — the same fork the
     # metaseed review retired from metaseed's own routes.
     client = MetaseedClient.from_facade(state.get_or_create_facade())
-
-    try:
-        export_fn = action.resolve()
-    except ModuleNotFoundError as exc:  # optional extra not installed
-        raise HTTPException(
-            status_code=400,
-            detail=f"{fmt} export requires the matching metaseed extra.",
-        ) from exc
-    except (ImportError, AttributeError) as exc:
-        raise HTTPException(status_code=500, detail=f"{fmt} export is misconfigured.") from exc
-
-    try:
-        files: dict[str, str] = export_fn(client)
-    except Exception as exc:  # a plugin failure degrades to an error, not a 500 stack
-        raise HTTPException(status_code=500, detail=f"{fmt} export failed: {exc}") from exc
-
-    if not files:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Nothing to export for {fmt}: the dataset is empty or does "
-            f"not match this format's expected structure.",
-        )
-
-    buffer = BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-        for name, content in files.items():
-            # Never let an exporter-supplied name escape the archive root.
-            from pathlib import PurePosixPath
-
-            archive.writestr(PurePosixPath(name).name, content)
-    buffer.seek(0)
-
-    stem = safe_filename(dataset.name, fallback="dataset")
-    return StreamingResponse(
-        buffer,
-        media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{stem}-{fmt}.zip"'},
-    )
+    return adapter_zip(action, fmt, client, safe_filename(dataset.name, fallback="dataset"))
 
 
 @router.post("/{dataset_id}/import")

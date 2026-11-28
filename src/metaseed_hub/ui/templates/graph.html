@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Graph View - {{ dataset.name }} - Metaseed Hub{% endblock %}
+{% block title %}Graph View - {{ graph.title }} - Metaseed Hub{% endblock %}
 
 {% block head %}
 <script src="/hub/hub-static/js/vis-network.min.js"></script>
@@ -9,7 +9,7 @@
 {% block nav %}
 <a href="/hub/" class="nav-item">Datasets</a>
 <span class="nav-sep">/</span>
-<a href="/hub/datasets/{{ dataset.id }}" class="nav-item">{{ dataset.name }}</a>
+<a href="{{ graph.back_url }}" class="nav-item">{{ graph.title }}</a>
 <span class="nav-sep">/</span>
 <span class="nav-item active">Graph</span>
 {% endblock %}
@@ -18,8 +18,8 @@
 <div class="graph-page">
     <div class="graph-header">
         <div class="graph-info">
-            <h1>{{ dataset.name }} - Entity Graph</h1>
-            <span class="profile-badge">{{ dataset.profile }} {{ dataset.version }}</span>
+            <h1>{{ graph.title }} - Entity Graph</h1>
+            <span class="profile-badge">{{ graph.badge }}</span>
         </div>
         <div class="graph-controls">
             <label class="graph-control-label">
@@ -33,7 +33,7 @@
             <button id="graph-layout-btn" class="btn btn-sm" onclick="toggleGraphLayout()">Hierarchical</button>
             <button id="graph-physics-btn" class="btn btn-sm" onclick="toggleGraphPhysics()" data-testid="btn-graph-physics" title="Freeze or resume the force simulation">Stop Physics</button>
             <button class="btn btn-sm" onclick="fitGraph()">Fit</button>
-            <a href="/hub/datasets/{{ dataset.id }}" class="btn">Back to Dataset</a>
+            <a href="{{ graph.back_url }}" class="btn">{{ graph.back_label }}</a>
         </div>
     </div>
     <div class="graph-body">
@@ -49,9 +49,9 @@
 {# The drawing lives in metaseed, which ships the graph this page needs: the
    legend with per-entity-type counts, click-a-type-to-hide, and the layout and
    physics controls. The hub used to inline a lesser copy of it. All this page
-   owns now is which dataset's data to fetch. #}
+   owns now is whose data to fetch: a dataset's or a release's. #}
 <script>
-    window.METASEED_GRAPH_URL = '/hub/datasets/{{ dataset.id }}/api/graph{% if node_id %}?node_id={{ node_id }}{% endif %}';
+    window.METASEED_GRAPH_URL = '{{ graph.data_url }}';
 </script>
 <script src="/hub/static/js/graph.js"></script>
 {% endblock %}

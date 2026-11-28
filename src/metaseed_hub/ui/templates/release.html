@@ -28,11 +28,17 @@
 
 {% block content %}
 {% from "partials/origin_macros.html" import origin_text %}
+{# The catalogue record: docs/datasets/publishing.md, "Catalogue record". #}
+<script type="application/ld+json">{{ dcat_jsonld | safe }}</script>
 <div class="release-page" data-testid="release-page">
     <header class="page-header">
         <h1>{{ release.name }}, release {{ release.release_number }}</h1>
         <p>A frozen copy of the dataset, published {{ release.created_at.strftime('%y%m%d') }}. It cannot be edited.</p>
     </header>
+
+    {% if newer %}
+    <p class="notification" data-testid="newer-release">A newer release of this dataset exists: <a href="/hub/releases/{{ newer.id }}">release {{ newer.release_number }}</a>.</p>
+    {% endif %}
 
     {% if release.withdrawn_at %}
     <section class="release-withdrawn" data-testid="release-withdrawn">
@@ -114,6 +120,48 @@
     </section>
 
     {% if not release.withdrawn_at %}
+    {% if changes %}
+    <section data-testid="release-changes">
+        <h2>Changes since release {{ previous.release_number }}</h2>
+        <div class="diff-changes">
+            {% for change in changes %}
+            <div class="diff-entity diff-{{ change.type }}">
+                <div class="diff-entity-header">
+                    <span class="diff-badge diff-{{ 'add' if change.type == 'added' else ('remove' if change.type == 'removed' else 'modify') }}">{{ change.type|capitalize }}</span>
+                    <span class="diff-entity-type">{{ change.entity_type }}</span>
+                    <span class="diff-entity-label">{{ change.label }}</span>
+                </div>
+                {% if change.fields %}
+                <div class="diff-fields">
+                    {% for field in change.fields %}
+                    <div class="diff-field">
+                        <span class="diff-field-name">{{ field.field }}:</span>
+                        {% if field.old is not none %}<span class="diff-old">{{ field.old }}</span>{% endif %}
+                        {% if field.old is not none and field.new is not none %}<span class="diff-arrow">&rarr;</span>{% endif %}
+                        {% if field.new is not none %}<span class="diff-new">{{ field.new }}</span>{% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section>
+        <h2>Export</h2>
+        <div class="sidebar-actions-row">
+            <a href="/hub/releases/{{ release.id }}/export/yaml" class="btn btn-sm" download>YAML</a>
+            <a href="/hub/releases/{{ release.id }}/export" class="btn btn-sm" download>Excel</a>
+            <a href="/hub/releases/{{ release.id }}/export/canonical.json" class="btn btn-sm" download title="The bytes the content hash is computed over">Canonical JSON</a>
+            {% for opt in export_options %}
+            <a href="/hub/releases/{{ release.id }}/export/adapter/{{ opt.key }}" class="btn btn-sm" download>{{ opt.label }}</a>
+            {% endfor %}
+            <a href="/hub/releases/{{ release.id }}/graph" class="btn btn-sm">Graph</a>
+        </div>
+    </section>
+
     <section>
         <h2>Entities</h2>
         {{ entity_list(entities) }}

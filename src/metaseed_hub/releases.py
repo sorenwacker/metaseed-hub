@@ -45,24 +45,27 @@ def _canonical_nodes(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
-def content_hash(data: dict[str, Any]) -> str:
-    """The ``sha256:`` digest identifying a release's content.
+def canonical_json(data: dict[str, Any]) -> bytes:
+    """The release's entity tree as canonical JSON, the bytes its hash is taken over.
 
-    Computed over the entity tree as canonical JSON: sorted keys, no
-    insignificant whitespace, UTF-8, with the identifiers and labels the hub
-    assigns to nodes left out, so the same entities with the same values have
-    the same hash whoever published them and when.
+    Sorted keys, no insignificant whitespace, UTF-8, with the identifiers and
+    labels the hub assigns to nodes left out, so the same entities with the
+    same values give the same bytes whoever published them and when.
 
     Args:
         data: A stored dataset payload, ``{profile, version, tree}``.
     """
-    canonical = json.dumps(
+    return json.dumps(
         _canonical_nodes(data.get("tree") or []),
         sort_keys=True,
         separators=(",", ":"),
         ensure_ascii=False,
-    )
-    return "sha256:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    ).encode("utf-8")
+
+
+def content_hash(data: dict[str, Any]) -> str:
+    """The ``sha256:`` digest identifying a release's content: of :func:`canonical_json`."""
+    return "sha256:" + hashlib.sha256(canonical_json(data)).hexdigest()
 
 
 def _creators(creators: list[dict[str, str]]) -> list[dict[str, str]]:
@@ -455,3 +458,46 @@ async def refuse_deletion_with_releases(session: AsyncSession, dataset_id: str) 
         raise DatasetHasReleasesError(
             f"This dataset has published releases ({named}). Unpublish them before deleting it."
         )
+
+
+async def previous_release(session: AsyncSession, release: DatasetRelease) -> DatasetRelease | None:
+    """The latest still-published release of the same dataset before this one."""
+    return (
+        await session.execute(
+            select(DatasetRelease)
+            .where(
+                DatasetRelease.dataset_id == release.dataset_id,
+                DatasetRelease.release_number < release.release_number,
+                DatasetRelease.withdrawn_at.is_(None),
+            )
+            .order_by(DatasetRelease.release_number.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
+async def newer_release(
+    session: AsyncSession, release: DatasetRelease, user_id: str
+) -> DatasetRelease | None:
+    """The newest release of the same dataset after this one that ``user_id`` may see."""
+    candidates = await session.execute(
+        select(DatasetRelease)
+        .where(
+            DatasetRelease.dataset_id == release.dataset_id,
+            DatasetRelease.release_number > release.release_number,
+            DatasetRelease.withdrawn_at.is_(None),
+            visible_to(await _entitled(session, user_id), DatasetRelease.audience_urn),
+        )
+        .order_by(DatasetRelease.release_number.desc())
+        .limit(1)
+    )
+    return candidates.scalar_one_or_none()
+
+
+def release_client(release: DatasetRelease) -> Any:
+    """A client holding the release's entities under the specification it kept."""
+    from metaseed import MetaseedClient
+
+    client = MetaseedClient.from_spec(release.spec_data)
+    client.load(release.data)
+    return client
