@@ -36,7 +36,7 @@ The release's license is also stated in its [catalogue record](#catalogue-record
 
 ## Imported datasets
 
-A dataset records where it came from when it is created, and the dataset overview shows it:
+A dataset records where it came from when it is created, and the dataset overview shows it. An empty dataset later filled from a repository or from its profile's worked example takes that origin, because the fill replaces the whole dataset; importing a file into a dataset that already has an origin adds entities and leaves the origin as it was.
 
 | Origin | Recorded |
 |---|---|
@@ -44,7 +44,8 @@ A dataset records where it came from when it is created, and the dataset overvie
 | A file | The file name |
 | A profile's worked example | The profile and version |
 | A copied release | The dataset name, release number, content hash and license of the release |
-| Empty | Nothing further |
+| Created empty in the web interface | Nothing further |
+| Created through the REST API or by an agent | Nothing further: the client does not say where its data came from, so a dataset pushed from a local metaseed installation does not carry the origin of a local import |
 
 Datasets created before origins were recorded show no origin and publish as **Any other dataset** above.
 
@@ -106,7 +107,7 @@ A release page embeds the release's description as a DCAT record, the way a [dat
 | Published | `dct:issued` |
 | Withdrawn | `adms:status` withdrawn |
 
-The record is validated against the DCAT-AP SHACL shapes that metaseed tests its DCAT export with. DCAT says what a release is; SHACL checks that the record says it completely.
+The record is built with metaseed's `build_published_dataset`, and metaseed's test suite checks records built that way, including a withdrawn one, against the DCAT-AP SHACL shapes. DCAT says what a release is; SHACL checks that the record says it completely.
 
 ## Who can see it
 
