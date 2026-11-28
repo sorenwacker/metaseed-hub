@@ -89,7 +89,7 @@ A release cannot be edited. Later edits to the working dataset do not reach it.
 
 ### Content hash
 
-The hash is the SHA-256 digest of the release's entities serialized as canonical JSON: object keys sorted, no insignificant whitespace, UTF-8, with the identifiers the hub assigns to entities internally and every timestamp left out. Two releases holding the same entities with the same field values therefore have the same hash, whenever and by whomever they were published. The hash covers the data only; the specification has its own [content hash](../spec-builder/publishing.md#content-hash).
+The hash is the SHA-256 digest of the release's entities serialized as canonical JSON: object keys sorted, no insignificant whitespace, UTF-8, with the identifiers and labels the hub assigns to entities internally left out; field values, dates entered in fields included, are content and are hashed. Two releases holding the same entities with the same field values therefore have the same hash, whenever and by whomever they were published. The hash covers the data only; the specification has its own [content hash](../spec-builder/publishing.md#content-hash).
 
 ### Catalogue record
 
