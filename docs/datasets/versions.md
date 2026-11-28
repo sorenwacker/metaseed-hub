@@ -24,10 +24,11 @@ The timeline also records what happened to the dataset without changing its cont
 
 | Event | Recorded when |
 |-------|---------------|
-| **Created** | The dataset is created, with its origin: empty, from a file (its name), or from a repository (the accession) |
+| **Created** | The dataset is created, with its origin: empty, from a file (its name), from a repository (the accession), or from a [published release](publishing.md#copying-a-release) (dataset, release number and content hash) |
 | **Shared** / **Access removed** | A person or a collaboration is given a role, has it changed, or loses it |
 | **Exported** | The dataset is downloaded in a format (ISA-JSON, Excel, YAML, a repository format) or pushed to SEEK |
 | **Restored** | A version is restored; the new version it creates names the version it restored |
+| **Published** / **Audience changed** / **Unpublished** | A [release](publishing.md) is published from the dataset, its audience is changed, or it is withdrawn; the event names the release and its audience |
 
 Events are kept for as long as the dataset is. They are visible to everyone who can see the dataset.
 

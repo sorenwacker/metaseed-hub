@@ -1,0 +1,173 @@
+# Publishing a dataset
+
+Publishing makes a frozen copy of a dataset, a **release**, readable by a whole [collaboration](../collaboration.md#collaborations) or by every user of the hub. It works like [publishing a specification](../spec-builder/publishing.md), with one difference: the dataset itself is not consumed. You keep editing it, and publish again when the next state is ready.
+
+Sharing and publishing answer different questions. [Sharing](../collaboration.md#sharing-and-roles) gives named people or a collaboration a role on the working dataset, so they can edit it with you. Publishing gives an audience a fixed state of it to read, cite and copy, while the working dataset stays private.
+
+## Publishing
+
+Click **Publish** in the dataset sidebar. Only an owner of the dataset can publish it. The dialog asks for:
+
+- **Audience** — a collaboration you are in, or **Everyone**. As for specifications, the list offers the collaborations your identity provider reported at your last sign-in; a collaboration's individual groups are not offered.
+- **Creators** — the people to credit in the release's citation, each with a name and an optional ORCID iD. The list starts with the name on your [profile](../getting-started.md#your-profile).
+- **License** — the terms under which the audience may reuse the release; fixed for an imported dataset, see [License](#license).
+- **Release note** — optional free text, for example what changed since the previous release.
+- **Confirmation** — the dialog states how many people the audience reaches, for example *CropXR: 14 members* or *Everyone: 230 users*, and publishing requires ticking *I have checked that this release contains no personal data its audience should not see*. Contact names and addresses are common in metadata, and a release cannot be recalled from people who have copied it.
+
+Publishing is refused, and nothing is written, when:
+
+- **Validation reports errors.** A release is a state other people read and build on, so it must validate against its specification. Fix what **Validate** reports and publish again.
+- **The audience could not open the specification.** A release is only readable together with the specification it follows. A dataset on a built-in profile or on a specification published to **Everyone** can be published to any audience; a dataset on a specification published to a collaboration can be published to that collaboration only; a dataset on a draft specification cannot be published until the specification is.
+- **The same content is already published.** A release whose content hash equals that of a release still published from this dataset is refused, and the message names that release. To show it to a different audience, [change its audience](#changing-the-audience) instead.
+
+## License
+
+A release states one license: an [SPDX](https://spdx.org/licenses/) identifier such as `CC-BY-4.0` or `CC0-1.0`, or, where the terms are not an SPDX license, a link to the terms. Without one, the audience has no stated right to reuse what they read.
+
+| Dataset | License of a release |
+|---|---|
+| Imported from a public repository, with a license attached at import | That license, fixed |
+| A copy of a release | The license of the release it was copied from, fixed |
+| Imported from a repository whose importer attached none | Chosen by the publisher, starting from `CC-BY-4.0` |
+| Any other dataset whose data names a license in a field of its profile | That license, which the publisher can change |
+| Any other dataset | Chosen by the publisher, starting from `CC-BY-4.0` |
+
+The release's license is also stated in its [catalogue record](#catalogue-record).
+
+## Imported datasets
+
+A dataset records where it came from when it is created, and the dataset overview shows it:
+
+| Origin | Recorded |
+|---|---|
+| A public repository | The repository, the identifier, a link to the record, the license, and when it was retrieved |
+| A file | The file name |
+| A profile's worked example | The profile and version |
+| A copied release | The dataset name, release number, content hash and license of the release |
+| Empty | Nothing further |
+
+Datasets created before origins were recorded show no origin and publish as **Any other dataset** above.
+
+### The license attached at import
+
+Data in a public repository is already published under that repository's terms, so an import attaches them automatically; nobody chooses a license for it. Each repository's importer decides which:
+
+1. **The license the record names**, where the repository records one per dataset.
+2. Otherwise **the repository's own terms**, which the importer declares once for every record it imports. ENA, for example, attaches no license per record: its data is distributed under the [INSDC policy](https://www.insdc.org/policy/), and an ENA import attaches a link to that policy.
+3. Otherwise **none**. An importer that reads from servers anyone can run, such as a BrAPI server, has no terms to declare; a dataset imported through it without a license in its records publishes as one whose importer attached none.
+
+The license is shown in the dataset overview from the moment of import, and is not editable there, because it states what the source granted, not what the hub dataset's owners decide.
+
+### Releasing an imported dataset
+
+For a dataset imported from a public repository, the people who submitted the record are its creators. A release of it therefore:
+
+- names the source record on the release page and in its citation, as *Derived from ENA PRJEB1234*, linking the record;
+- carries the license attached at import, which the publisher cannot change;
+- lists as **Creators** the people who curated the hub dataset, not the original submitters, who are credited through the source record.
+
+## What a release records
+
+| Field | Meaning |
+|---|---|
+| Release number | 1, 2, 3, … in order of publication within the dataset. A number is never reused, also when a release is unpublished. |
+| Content hash | A `sha256:` digest of the release's data; see [Content hash](#content-hash). The number orders releases; the hash identifies the content. The first twelve digits appear on the release. |
+| Dataset version | The version of the working dataset the release was taken from, for example `v12` (see [Versions and history](versions.md)). |
+| Specification | The name, version and content hash of the specification the release validated against. The release keeps a copy of it, so it opens and reads the same way after that specification changes or is withdrawn. |
+| Origin | Where the dataset came from; see [Imported datasets](#imported-datasets). |
+| Audience | A collaboration, or **Everyone**. |
+| Creators | The people credited in the citation. |
+| License | See [License](#license). |
+| Author | Whoever published it. |
+| Account owner | The person whose account the dataset lives in. |
+| Release note | What the publisher wrote, if anything. |
+| Published | The date and time of publication. |
+
+A release cannot be edited. Later edits to the working dataset do not reach it.
+
+### Content hash
+
+The hash is the SHA-256 digest of the release's entities serialized as canonical JSON: object keys sorted, no insignificant whitespace, UTF-8, with the identifiers the hub assigns to entities internally and every timestamp left out. Two releases holding the same entities with the same field values therefore have the same hash, whenever and by whomever they were published. The hash covers the data only; the specification has its own [content hash](../spec-builder/publishing.md#content-hash).
+
+### Catalogue record
+
+A release page embeds the release's description as a DCAT record, the way a [dataset page](index.md#fair-exposure) does, so the fields above are machine-readable and not only shown:
+
+| Release field | DCAT term |
+|---|---|
+| Release number | `dcat:version` |
+| Previous release | `dcat:previousVersion` |
+| Working dataset | `dct:isVersionOf` |
+| Content hash | `spdx:checksum` on the distribution |
+| Origin | `dct:source` and `prov:wasDerivedFrom` |
+| Specification | `dct:conformsTo` |
+| Creators | `dct:creator` |
+| License | `dct:license` |
+| Published | `dct:issued` |
+| Withdrawn | `adms:status` withdrawn |
+
+The record is validated against the DCAT-AP SHACL shapes that metaseed tests its DCAT export with. DCAT says what a release is; SHACL checks that the record says it completely.
+
+## Who can see it
+
+| Audience | Who sees it |
+|---|---|
+| **A collaboration** | Every member of that SRAM collaboration |
+| **Everyone** | Every user signed in to this hub |
+
+**Everyone** means signed-in users of the hub, not the public internet; a release has no anonymous access. Members of the audience see the release under **Published Datasets** on the Datasets page. Everyone else does not see it at all. As for specifications, the audience is read from the membership recorded at each person's last sign-in, so someone who has left a collaboration loses sight of its releases without anyone acting.
+
+## Finding releases
+
+The **Published Datasets** section below the dataset list on the **Datasets** page lists every release you can see, one entry per dataset showing its latest release; expanding an entry lists the earlier ones. Each release shows its number, date, creators, profile and version, license, and an audience badge, with **View** and **Copy**.
+
+Publishing, changing the audience and unpublishing are recorded as events in the working dataset's [timeline](versions.md#events), each linking to the release.
+
+## Viewing a release
+
+**View** opens the release read-only. The page shows:
+
+- everything listed in [What a release records](#what-a-release-records);
+- a **citation** with a **Copy** button, in the form *Creators (year). Dataset name, release 3 (sha256:4f1c2a9e07b3). Metaseed Hub.*, followed by *Derived from …* for an imported dataset; the release page's own link completes it, and **Copy link** copies that link, which stays the same for as long as the release exists;
+- a notice when a newer release of the same dataset is visible to you, linking to it;
+- **Changes since release 2**: the entities and fields added, removed or changed relative to the previous release that is still published, in the same form as a [version diff](versions.md#comparing-versions); the first release shows none;
+- its entities, each entity's fields, and the [Graph view](graph.md);
+- **Export** in YAML and the other formats the dataset's profile offers (see [Exporting](import-export.md#exporting)).
+
+An export of a release names the release: the YAML file begins with a comment block giving the dataset name, release number, content hash, license and release link, and the Excel workbook carries the same on its first sheet. Formats a repository defines, such as ISA-JSON or ENA XML, are exported exactly as the format prescribes, without these additions.
+
+A release has a **Comments** tab that works like a dataset's (see [Comments](../collaboration.md#comments)). Comments belong to one release: the next release starts with none, and copying a release does not carry them over.
+
+## Copying a release
+
+**Copy** creates a new dataset in your account from the release. You name it, as when creating any dataset, and the [name rules](index.md#creating-a-dataset) apply. The copy is bound to the specification the release follows, is yours to edit, and is not linked to the original afterwards: neither later releases nor an unpublish reach it. Its origin is the release, including the release's license, which the copy keeps: reuse does not change the terms the data was given under. A release published from the copy carries that license and names the original release as its source, as an import names its record.
+
+## Changing the audience
+
+A release shows **Change audience** to its author and to the owners of its dataset. Widening (from a collaboration to **Everyone**) and narrowing (from **Everyone** to a collaboration) are both allowed, within the same specification rule as publishing, and widening asks for the personal-data confirmation again. Narrowing does not retract anything already copied: someone who copied the release while they could see it keeps their copy. Treat the audience as who may find the release from now on, not as a secret.
+
+## Unpublishing
+
+**Unpublish** withdraws a release. Its author and the owners of its dataset can unpublish it, and must give a reason, which is shown to the audience.
+
+Unpublishing:
+
+- Removes the release from **Published Datasets** and removes its data, exports and comments for everyone.
+- Keeps its link working for the audience it had: the page then shows that the release was withdrawn, when, by whom and why, together with its citation, so a reference to it does not end in an error.
+- Leaves the working dataset as it is; it was never changed by publishing.
+- Leaves copies made from the release as they are.
+- Does not delete the release permanently, so an administrator can still account for what was published and when it was withdrawn.
+
+Content identical to a withdrawn release can be published again; it gets the next release number.
+
+## Deleting a dataset that has releases
+
+A dataset with a release still published cannot be deleted. **Delete** says so and names the releases; unpublish them first. A release without its working dataset would have nobody left who may withdraw it.
+
+## Notifications
+
+Publishing a release to a collaboration notifies its members, and a comment on a release notifies its author, as described in [Notifications](../collaboration.md#notifications). Publishing to **Everyone** produces no notification.
+
+## Interfaces
+
+Publishing, viewing, copying and unpublishing a release are available in the web interface only. The REST API and the MCP tools do not list or return releases.

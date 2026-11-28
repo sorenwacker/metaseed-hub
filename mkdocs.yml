@@ -57,6 +57,7 @@ nav:
     - Overview: datasets/index.md
     - Editing entities: datasets/entities.md
     - Versions and history: datasets/versions.md
+    - Publishing: datasets/publishing.md
     - Importing and exporting: datasets/import-export.md
     - Pushing to SEEK: datasets/seek.md
     - Graph view: datasets/graph.md
