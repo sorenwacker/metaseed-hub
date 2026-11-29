@@ -22,8 +22,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.auth import TokenUser
+from metaseed_hub.browser_session import SESSION_COOKIE
 from metaseed_hub.main import create_app
-from metaseed_hub.ui.dependencies import ACCESS_TOKEN_COOKIE
 from metaseed_hub.ui.routes.auth import NEXT_COOKIE, REFRESH_TOKEN_COOKIE, RefreshResult
 from tests.conftest import _test_database_url
 from tests.factories import make_dataset, make_tenant, make_user
@@ -57,13 +57,13 @@ async def dataset(session: AsyncSession):
 
 
 def _expired_client() -> TestClient:
-    """A client whose access token no longer verifies and cannot be refreshed.
+    """A client whose session no longer reads and cannot be renewed.
 
     Never entered as a context manager: that runs the application lifespan,
     which connects the configured database over the test one.
     """
     client = TestClient(create_app())
-    client.cookies.set(ACCESS_TOKEN_COOKIE, "expired.jwt.token")
+    client.cookies.set(SESSION_COOKIE, "an-expired-or-altered-session")
     return client
 
 
@@ -309,7 +309,10 @@ async def test_a_completed_sign_in_lands_on_the_refused_page(app_db) -> None:
             AsyncMock(return_value=_fake_oidc_config()),
         ),
         patch("metaseed_hub.ui.routes.auth.httpx.AsyncClient", _Client),
-        patch("metaseed_hub.auth.verify_token", AsyncMock(return_value=_user())),
+        patch(
+            "metaseed_hub.auth.OIDCAuth.userinfo",
+            AsyncMock(return_value={"sub": "kc-1", "email": "u@example.org", "name": "U"}),
+        ),
     ):
         client = _client()
         client.cookies.set("metaseed_oauth_state", "state-1")
@@ -361,7 +364,7 @@ async def test_a_refused_refresh_clears_the_session(dataset, app_db) -> None:
         response = client.get(f"/hub/datasets/{dataset.id}", follow_redirects=False)
 
     cleared = [h for h in response.headers.get_list("set-cookie") if "Max-Age=0" in h]
-    assert any(ACCESS_TOKEN_COOKIE in h for h in cleared), response.headers.get_list("set-cookie")
+    assert any(SESSION_COOKIE in h for h in cleared), response.headers.get_list("set-cookie")
     assert any(REFRESH_TOKEN_COOKIE in h for h in cleared)
 
 

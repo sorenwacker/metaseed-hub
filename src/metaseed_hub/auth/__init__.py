@@ -58,7 +58,11 @@ class TokenUser:
         return self.sub
 
 
-def _entitlement_list(payload: dict[str, Any]) -> list[str]:
+class UserinfoError(Exception):
+    """The provider's userinfo endpoint gave no claims."""
+
+
+def entitlement_list(payload: dict[str, Any]) -> list[str]:
     """``eduperson_entitlement`` as a list, whatever shape the IdP sent.
 
     A single-valued claim arrives as a bare string rather than a list, and an
@@ -185,12 +189,40 @@ class OIDCAuth:
             )
         return rsa_key
 
+    async def userinfo(self, token: str) -> dict[str, Any]:
+        """The claims the provider's userinfo endpoint releases for ``token``.
+
+        Raises:
+            UserinfoError: When the provider names no endpoint, cannot be
+                reached, or does not answer 200 with a JSON object.
+        """
+        config = await self.get_oidc_config()
+        endpoint = config.get("userinfo_endpoint")
+        if not endpoint:
+            raise UserinfoError("the provider names no userinfo endpoint")
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.get(
+                    endpoint, headers={"Authorization": f"Bearer {token}"}, timeout=10.0
+                )
+        except (httpx.HTTPError, OSError) as exc:
+            raise UserinfoError(f"userinfo not reachable: {exc}") from exc
+        if response.status_code != 200:
+            raise UserinfoError(f"userinfo answered {response.status_code}")
+        try:
+            claims = response.json()
+        except ValueError as exc:
+            raise UserinfoError("userinfo did not answer with JSON") from exc
+        if not isinstance(claims, dict):
+            raise UserinfoError("userinfo did not answer with claims")
+        return claims
+
     async def _userinfo_entitlements(self, token: str) -> list[str]:
         """Entitlements from the userinfo endpoint, cached for the token's life.
 
         Returns an empty list rather than raising when the endpoint is
         unreachable: entitlements gate optional features, and a hiccup there
-        must not turn into a failed login.
+        must not turn into a failed request.
         """
         import hashlib
         import time
@@ -199,24 +231,10 @@ class OIDCAuth:
         cached = self._userinfo_cache.get(key)
         if cached and cached[0] > time.monotonic():
             return cached[1]
-
         try:
-            config = await self.get_oidc_config()
-            endpoint = config.get("userinfo_endpoint")
-            if not endpoint:
-                return []
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    endpoint,
-                    headers={"Authorization": f"Bearer {token}"},
-                    timeout=5.0,
-                )
-            if response.status_code != 200:
-                return []
-            entitlements = _entitlement_list(response.json())
-        except Exception:
+            entitlements = entitlement_list(await self.userinfo(token))
+        except (UserinfoError, HTTPException):
             return []
-
         # Bounded cache: userinfo is one network call per unseen token, and a
         # token is presented on every request for its whole lifetime.
         if len(self._userinfo_cache) > 512:
@@ -264,7 +282,7 @@ class OIDCAuth:
             # issuer, and admin checks inherited the ambiguity.
             roles = payload.get("realm_access", {}).get("roles", [])
 
-            entitlements = _entitlement_list(payload)
+            entitlements = entitlement_list(payload)
             if not entitlements:
                 # SRAM does not put eduperson_entitlement in the access token —
                 # only the userinfo endpoint carries the full claims. Falling
@@ -365,6 +383,8 @@ async def verify_token(token: str) -> TokenUser:
 __all__ = [
     "OIDCAuth",
     "TokenUser",
+    "UserinfoError",
+    "entitlement_list",
     "get_current_user",
     "get_oidc_auth",
     "verify_token",

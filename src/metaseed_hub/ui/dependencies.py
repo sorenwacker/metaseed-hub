@@ -27,7 +27,8 @@ from metaseed_hub.access import (
 from metaseed_hub.access import (
     verify_tenant_access as verify_tenant_access,
 )
-from metaseed_hub.auth import TokenUser, verify_token
+from metaseed_hub.auth import TokenUser
+from metaseed_hub.browser_session import SESSION_COOKIE, decode_session
 from metaseed_hub.collaborations import refresh_memberships
 from metaseed_hub.database import get_session
 from metaseed_hub.models import Dataset, Tenant, User
@@ -41,11 +42,6 @@ if TYPE_CHECKING:
     from metaseed_hub.ui.metaseed_ui import AppState
 
 logger = logging.getLogger("metaseed_hub")
-
-# Single source of truth for the access token cookie name; cookie writers
-# (ui.routes.auth, ui.app) import it from here so reads and writes cannot
-# silently diverge.
-ACCESS_TOKEN_COOKIE = "metaseed_access_token"
 
 
 LOGIN_PATH = "/hub/auth/login"
@@ -92,23 +88,17 @@ class DuplicateAccountEmailError(Exception):
 
 
 async def get_current_user_from_cookie(request: Request) -> TokenUser | None:
-    """Extract and verify user from access token cookie.
+    """The person the browser session names, or None without a live session.
 
-    Checks for a refreshed token in request.state first (set by middleware),
-    then falls back to the cookie value.
-
-    Returns None if no token or invalid token.
+    A session the middleware renewed during this request is in
+    ``request.state``; otherwise the cookie is read. See
+    docs/developer/architecture.md, *Sessions and expiry*.
     """
-    # Check for refreshed token from middleware
-    token = getattr(request.state, "refreshed_access_token", None)
-    if not token:
-        token = request.cookies.get(ACCESS_TOKEN_COOKIE)
-    if not token:
-        return None
-    try:
-        return await verify_token(token)
-    except Exception:
-        return None
+    renewed = getattr(request.state, "renewed_user", None)
+    if isinstance(renewed, TokenUser):
+        return renewed
+    value = request.cookies.get(SESSION_COOKIE)
+    return decode_session(value) if value else None
 
 
 async def require_user(request: Request) -> TokenUser:

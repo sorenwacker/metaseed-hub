@@ -185,15 +185,17 @@ class TestAuthCallbackTokenExchange:
         assert response.headers["location"] == "/hub/?error=token_exchange_failed"
 
 
-def test_access_token_cookie_is_single_sourced() -> None:
-    """The cookie name used by writers is the one defined in ui.dependencies.
+def test_the_session_cookie_is_single_sourced() -> None:
+    """Readers and writers of the session cookie share one constant.
 
-    Cookie reads (dependencies) and writes (routes.auth, app middleware) must
-    share one constant so they cannot silently diverge.
+    The reader (ui.dependencies) and the writers (routes.auth, which the
+    middleware calls) must not silently diverge.
     """
+    from metaseed_hub import browser_session
     from metaseed_hub.ui import dependencies
 
-    assert auth_routes.ACCESS_TOKEN_COOKIE is dependencies.ACCESS_TOKEN_COOKIE
+    assert auth_routes.SESSION_COOKIE is browser_session.SESSION_COOKIE
+    assert dependencies.SESSION_COOKIE is browser_session.SESSION_COOKIE
 
 
 class TestLogout:
@@ -208,7 +210,7 @@ class TestLogout:
     @staticmethod
     def _cookies_cleared(response: Any) -> bool:
         cleared = [h for h in response.headers.getlist("set-cookie") if "max-age=0" in h.lower()]
-        return any(auth_routes.ACCESS_TOKEN_COOKIE in h for h in cleared) and any(
+        return any(auth_routes.SESSION_COOKIE in h for h in cleared) and any(
             auth_routes.REFRESH_TOKEN_COOKIE in h for h in cleared
         )
 
