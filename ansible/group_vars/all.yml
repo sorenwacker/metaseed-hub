@@ -49,17 +49,17 @@ container_update_schedule: "*-*-* 04:15:00"
 os_reboot_time: "07:30"
 
 # OIDC (SURF SRAM)
-oidc_url: https://proxy.sram.surf.nl
+oidc_url: https://connect.surfconext.nl
 oidc_realm: ""
 oidc_client_id: APP-CC24314E-7800-4E8F-8E8D-C8730A89B0BF
-# eduperson_entitlement releases SRAM group memberships (admin access);
-# offline_access is required for SRAM to return a refresh token.
-oidc_scope: "openid email profile eduperson_entitlement offline_access"
+# EngineBlock releases the attributes the SRAM service is configured for
+# (groups included) on "openid" alone, and refuses unknown scopes.
+oidc_scope: "openid"
 # The claim that keys accounts. `sub` behind the eduTEAMS proxy; `voperson_id`
 # behind SURFconext EngineBlock, together with oidc_url
 # https://connect.surfconext.nl, oidc_scope "openid" and the new client secret
 # (docs/administration.md, Sign-in provider).
-oidc_user_id_claim: sub
+oidc_user_id_claim: voperson_id
 
 # Application URL
 app_url: https://metaseed.ewi.tudelft.nl
