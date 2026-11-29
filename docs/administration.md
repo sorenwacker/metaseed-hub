@@ -113,6 +113,28 @@ The repository integrations are importing from and exporting to ENA, PRIDE, BrAP
 
 An integration that is off is not shown: the repository's button on the **From a repository** tab, the import field of an empty dataset, the export button on a dataset, the **SEEK** entry in the header and everything under it. The server refuses the same requests with 403 and names the profile page, so a typed address does not get round the switch. A change takes effect on the next request.
 
+## Sign-in provider
+
+The hub signs people in through an OpenID Connect provider named by four settings: `OIDC_ISSUER` (the discovery document is read from `<issuer>/.well-known/openid-configuration`), `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and `OIDC_SCOPE`, plus `OIDC_USER_ID_CLAIM`, the claim that identifies a person (`sub` unless set). An account is keyed by the value of that claim, so changing the claim, or moving to a provider that sends other values in it, leaves every existing person facing a new, empty account unless the values match.
+
+The hosted hub signs in through SRAM. SRAM is replacing its eduTEAMS proxy with SURFconext EngineBlock; the proxy stops accepting sign-ins on 270115. Behind EngineBlock the settings are:
+
+| Setting | eduTEAMS proxy | SURFconext EngineBlock |
+|---|---|---|
+| `OIDC_ISSUER` | `https://proxy.sram.surf.nl` | `https://connect.surfconext.nl` |
+| `OIDC_SCOPE` | `openid email profile eduperson_entitlement offline_access` | `openid`; EngineBlock releases the attributes the SRAM service is configured for, and refuses a sign-in that asks for scopes it does not know |
+| `OIDC_USER_ID_CLAIM` | `sub` | `voperson_id`, the SRAM user identifier; EngineBlock's `sub` is a different value |
+| `OIDC_CLIENT_SECRET` | the old secret | a new secret generated in SRAM |
+
+Moving the hosted hub, in this order:
+
+1. **Check the identifiers.** The hub matches SRAM application tokens to accounts by the SRAM user identifier, which suggests the proxy's `sub`, the stored account key, already is that identifier. Confirm it on the production database before switching: every `users.keycloak_id` should have the form `<hex>@sram.surf.nl`. If any does not, stop: those accounts need a mapping before the switch.
+2. **In SRAM** (Metaseed Hub service, **Details & settings**): enable OpenID Connect for the new connection, set the redirect URL to `https://metaseed.ewi.tudelft.nl/hub/auth/callback` exactly, generate a new client secret and store it in the Ansible vault, and note the client ID.
+3. **Deploy** with the settings in the right-hand column, through Ansible, and sign in once to confirm the account, its datasets and its collaborations are the ones from before.
+4. **Confirm the migration in SRAM** for the service.
+
+SRAM application tokens are checked by SRAM's introspection endpoint, which does not change.
+
 ## Collaboration membership
 
 The hub records each user's SRAM group membership at sign-in and trusts that record for `MEMBERSHIP_MAX_AGE_DAYS` (30 by default). A record older than that grants no access through a [collaboration grant](collaboration.md#collaborations) and lists nobody on **Collaborations** until the person signs in again. Lower it where membership changes often; raise it where people sign in rarely and rely on access tokens.
