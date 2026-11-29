@@ -120,7 +120,7 @@ class TestTheCatalogueRecord:
         assert "http://purl.org/dc/terms/license" in record or "dct:license" in record
         assert "spdx.org/licenses/CC-BY-4.0" in record
         assert f"/hub/releases/{first.id}" in record  # dcat:previousVersion
-        assert "Ada Example" in record  # dct:creator
+        assert "Ada Example" in record  # dct:creator: in the hub, the curators
         assert second.content_hash.removeprefix("sha256:") in record  # spdx:checksum
         assert "http://purl.org/adms/status/Completed" in record
 
@@ -147,3 +147,26 @@ class TestTheGraph:
         release_page = get_page(f"/hub/releases/{first.id}", owner.token).text
         assert f'href="/hub/releases/{first.id}/graph"' in release_page
         assert f'href="/hub/releases/{first.id}/export/yaml"' in release_page
+
+
+class TestCuratorsInTheRecord:
+    async def test_an_imported_release_names_its_curators_as_contributors(
+        self, session, app_db
+    ) -> None:
+        owner = await person(session)
+        origin = {
+            "kind": "repository",
+            "repository": "ENA",
+            "identifier": "PRJEB1234",
+            "record_url": "https://www.ebi.ac.uk/ena/browser/view/PRJEB1234",
+            "license": "https://www.insdc.org/policy/",
+            "retrieved_at": "2026-11-28T09:30:00+00:00",
+            "creators": [{"name": "Example Sequencing Centre", "orcid": ""}],
+        }
+        dataset = await dataset_of(session, owner, origin=origin)
+        release = await publish_release(session, dataset, owner)
+
+        text = json.dumps(_jsonld(get_page(f"/hub/releases/{release.id}", owner.token).text))
+
+        assert "http://purl.org/dc/terms/contributor" in text or "dct:contributor" in text
+        assert "Example Sequencing Centre" in text and "Ada Example" in text

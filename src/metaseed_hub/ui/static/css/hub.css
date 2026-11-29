@@ -8258,13 +8258,13 @@ td.row-actions .btn-icon {
     flex-direction: column;
     gap: var(--space-sm);
 }
-.publish-creators {
+.publish-curators {
     border: 1px solid var(--clr-border, #ccc);
     padding: var(--space-sm);
 }
-.publish-creator {
+.publish-curator {
     display: grid;
-    grid-template-columns: 1fr 1fr 2rem;
+    grid-template-columns: 1fr 1fr auto;
     gap: var(--space-xs);
     margin-bottom: var(--space-xs);
 }
@@ -8338,4 +8338,11 @@ td.row-actions .btn-icon {
 }
 .release-comments {
     margin-top: var(--space-lg);
+}
+.publish-curator-moves {
+    display: inline-flex;
+    gap: 2px;
+}
+.publish-fixed-creators {
+    margin: 0;
 }

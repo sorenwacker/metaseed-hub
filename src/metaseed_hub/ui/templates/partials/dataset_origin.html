@@ -7,6 +7,10 @@
     <dt>Origin</dt>
     <dd>{{ origin_text(origin) }}</dd>
     {% if origin.kind in ("repository", "release") %}
+    {% if origin.creators %}
+    <dt>Creators</dt>
+    <dd data-testid="dataset-origin-creators">{{ origin.creators|map(attribute='name')|join(', ') }}</dd>
+    {% endif %}
     <dt>License</dt>
     <dd data-testid="dataset-origin-license">
         {% if origin.license %}

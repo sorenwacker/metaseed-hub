@@ -81,7 +81,8 @@ class TestPublishing:
         assert release.spec_name == "ena" and release.spec_version == "1.0"
         assert release.spec_data and release.spec_hash.startswith("sha256:")
         assert release.license == "CC-BY-4.0"
-        assert release.creators == ME
+        assert release.creators == ME, "in the hub, the curators are the creators"
+        assert release.curators == ME
         assert release.audience_urn is None
         assert release.created_by_id == owner.id
         assert release.release_note == "First cut"
@@ -116,6 +117,43 @@ class TestPublishing:
         await set_title(session, dataset, owner, "Sand cores")
 
         assert (await publish_release(session, dataset, owner)).release_number == 2
+
+    async def test_an_import_is_cited_by_its_source_and_curated_by_the_publisher(
+        self, session
+    ) -> None:
+        owner = await person(session)
+        centre = [{"name": "Example Sequencing Centre", "orcid": ""}]
+        origin = {
+            "kind": "repository",
+            "repository": "ENA",
+            "identifier": "PRJEB1234",
+            "record_url": None,
+            "license": INSDC,
+            "retrieved_at": "2026-11-28T09:30:00+00:00",
+            "creators": centre,
+        }
+        dataset = await dataset_of(session, owner, origin=origin)
+
+        release = await publish_release(session, dataset, owner)
+
+        assert release.creators == centre
+        assert release.curators == ME
+
+    async def test_a_record_that_names_nobody_is_cited_by_its_repository(self, session) -> None:
+        owner = await person(session)
+        origin = {
+            "kind": "repository",
+            "repository": "ENA",
+            "identifier": "PRJEB1234",
+            "record_url": None,
+            "license": INSDC,
+            "retrieved_at": "2026-11-28T09:30:00+00:00",
+        }
+        dataset = await dataset_of(session, owner, origin=origin)
+
+        release = await publish_release(session, dataset, owner)
+
+        assert release.creators == [{"name": "ENA", "orcid": ""}]
 
     async def test_an_import_keeps_the_license_its_origin_fixes(self, session) -> None:
         owner = await person(session)
@@ -226,11 +264,11 @@ class TestRefusals:
             session, dataset, owner, personal_data_checked=False
         )
 
-    async def test_no_creator(self, session) -> None:
+    async def test_no_curator(self, session) -> None:
         owner = await person(session)
         dataset = await dataset_of(session, owner)
-        assert "creator" in await self._refused(
-            session, dataset, owner, creators=[{"name": " ", "orcid": ""}]
+        assert "curator" in await self._refused(
+            session, dataset, owner, curators=[{"name": " ", "orcid": ""}]
         )
 
     async def test_a_license_nobody_can_resolve(self, session) -> None:
@@ -299,23 +337,43 @@ class TestThePublishControl:
         assert f'value="{CROPXR}"' in dialog
         assert "cropxr: 2 members" in dialog
         assert 'name="personal_data_checked"' in dialog
-        assert 'value="Test User"' in dialog  # the publisher's own name, as the first creator
+        assert 'value="Test User"' in dialog  # the publisher's own name, as the first curator
+        assert "Curators" in dialog
         rows, template = dialog.split("<template", 1)
-        assert rows.count('name="creator_name"') == 1, "one row to start, not a fixed number"
-        assert 'name="creator_name"' in template, "rows are added from a template"
-        assert 'data-testid="add-creator"' in dialog
+        assert rows.count('name="curator_name"') == 1, "one row to start, not a fixed number"
+        assert 'name="curator_name"' in template, "rows are added from a template"
+        assert 'data-testid="add-curator"' in dialog
+        assert "data-move-curator-up" in template and "data-move-curator-down" in template
 
-    async def test_every_creator_given_is_kept_in_order(self, session, app_db) -> None:
+    async def test_an_import_shows_whom_it_is_cited_by(self, session, app_db) -> None:
+        owner = await person(session)
+        origin = {
+            "kind": "repository",
+            "repository": "ENA",
+            "identifier": "PRJEB1234",
+            "record_url": None,
+            "license": INSDC,
+            "retrieved_at": "2026-11-28T09:30:00+00:00",
+            "creators": [{"name": "Example Sequencing Centre", "orcid": ""}],
+        }
+        dataset = await dataset_of(session, owner, origin=origin)
+
+        html = get_page(f"/hub/datasets/{dataset.id}", owner.token).text
+
+        fixed = html[html.index('data-testid="publish-fixed-creators"') :][:400]
+        assert "Example Sequencing Centre" in fixed
+
+    async def test_every_curator_given_is_kept_in_order(self, session, app_db) -> None:
         owner = await person(session)
         dataset = await dataset_of(session, owner)
-        names = [f"Creator {n} Example" for n in range(1, 8)]
+        names = [f"Curator {n} Example" for n in range(1, 8)]
 
         post_form(
             f"/hub/datasets/{dataset.id}/publish",
             owner.token,
             {
-                "creator_name": names,
-                "creator_orcid": [""] * len(names),
+                "curator_name": names,
+                "curator_orcid": [""] * len(names),
                 "license_choice": "CC-BY-4.0",
                 "personal_data_checked": "on",
             },
@@ -326,7 +384,7 @@ class TestThePublishControl:
                 select(DatasetRelease).where(DatasetRelease.dataset_id == dataset.id)
             )
         ).scalar_one()
-        assert [c["name"] for c in release.creators] == names
+        assert [c["name"] for c in release.curators] == names
 
     async def test_publishing_from_the_dialog_opens_the_release(self, session, app_db) -> None:
         owner = await person(session)
@@ -336,8 +394,8 @@ class TestThePublishControl:
             owner.token,
             {
                 "audience_urn": "",
-                "creator_name": ["Ada Example", ""],
-                "creator_orcid": ["", ""],
+                "curator_name": ["Ada Example", ""],
+                "curator_orcid": ["", ""],
                 "license_choice": "CC-BY-4.0",
                 "release_note": "",
                 "personal_data_checked": "on",
@@ -369,7 +427,7 @@ class TestThePublishControl:
         response = post_form(
             f"/hub/datasets/{dataset.id}/publish",
             editor.token,
-            {"creator_name": "Ada", "license_choice": "CC-BY-4.0", "personal_data_checked": "on"},
+            {"curator_name": "Ada", "license_choice": "CC-BY-4.0", "personal_data_checked": "on"},
         )
 
         assert response.status_code == 403
@@ -385,13 +443,14 @@ class TestTheReleasePage:
             "record_url": "https://www.ebi.ac.uk/ena/browser/view/PRJEB1234",
             "license": INSDC,
             "retrieved_at": "2026-11-28T09:30:00+00:00",
+            "creators": [{"name": "Example Sequencing Centre", "orcid": ""}],
         }
         dataset = await dataset_of(session, owner, origin=origin)
         release = await publish_release(
             session,
             dataset,
             owner,
-            creators=[
+            curators=[
                 {"name": "Ada Example", "orcid": "0000-0000-0000-0000"},
                 {"name": "Ben Example", "orcid": ""},
             ],
@@ -404,10 +463,10 @@ class TestTheReleasePage:
         year = release.created_at.strftime("%Y")
         short = release.content_hash[:19]
         expected = (
-            f"Ada Example, Ben Example ({year}). {dataset.name}, release 1 ({short}). Metaseed Hub."
+            f"Example Sequencing Centre ({year}). {dataset.name}, release 1 ({short}). "
+            "Derived from ENA PRJEB1234. Curated by Ada Example, Ben Example. Metaseed Hub."
         )
-        assert expected in citation
-        assert "Derived from ENA PRJEB1234" in citation
+        assert expected in citation, citation
         assert f'href="{INSDC}"' in html
         assert "https://orcid.org/0000-0000-0000-0000" in html
         assert "Soil cores" in html  # the entities, read-only

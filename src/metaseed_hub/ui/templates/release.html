@@ -8,6 +8,10 @@
 <span class="nav-item active">{{ release.name }}, release {{ release.release_number }}</span>
 {% endblock %}
 
+{% macro people(list) -%}
+{% for p in list %}{{ p.name }}{% if p.orcid %} (<a href="https://orcid.org/{{ p.orcid }}" target="_blank" rel="noopener">https://orcid.org/{{ p.orcid }}</a>){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
+{%- endmacro %}
+
 {% macro entity_list(nodes) %}
 <ul class="release-entities">
     {% for node in nodes %}
@@ -108,9 +112,9 @@
             <dt>Origin</dt><dd>{{ origin_text(release.origin) }}</dd>
             <dt>Audience</dt><dd><span class="audience-badge">{{ release.audience_urn|audience_label }}</span></dd>
             <dt>Creators</dt>
-            <dd>
-                {% for creator in release.creators %}{{ creator.name }}{% if creator.orcid %} (<a href="https://orcid.org/{{ creator.orcid }}" target="_blank" rel="noopener">https://orcid.org/{{ creator.orcid }}</a>){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
-            </dd>
+            <dd>{{ people(release.creators) }}</dd>
+            <dt>Curators</dt>
+            <dd>{{ people(release.curators) }}</dd>
             <dt>License</dt><dd><a href="{{ release.license|license_url }}" target="_blank" rel="noopener">{{ release.license }}</a></dd>
             <dt>Author</dt><dd>{% if release.created_by %}<a href="mailto:{{ release.created_by.email }}">{{ release.created_by.display_name or release.created_by.email }}</a>{% else %}Unknown{% endif %}</dd>
             <dt>Account owner</dt><dd>{% if account_owner %}<a href="mailto:{{ account_owner.email }}">{{ account_owner.display_name or account_owner.email }}</a>{% else %}Unknown{% endif %}</dd>

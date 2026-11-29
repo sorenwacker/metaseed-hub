@@ -15,7 +15,7 @@ from starlette.responses import Response
 from metaseed_hub.access import require_dataset_owner
 from metaseed_hub.audience import EVERYONE
 from metaseed_hub.collaborations import collaborations_of
-from metaseed_hub.dataset_origin import license_of
+from metaseed_hub.dataset_origin import creators_of, license_of
 from metaseed_hub.features import granted
 from metaseed_hub.models import Dataset, DatasetRelease
 from metaseed_hub.releases import (
@@ -71,7 +71,7 @@ async def publish_dialog_context(
         session: Database session.
         dataset: The dataset to publish.
         user_id: The owner opening the dialog.
-        display_name: Their name, the first creator offered.
+        display_name: Their name, the first curator offered.
         card_license: The license the dataset's own data names, if any.
     """
     audiences = [
@@ -85,6 +85,7 @@ async def publish_dialog_context(
         "audiences": audiences,
         "everyone_label": f"Everyone: {await audience_size(session, EVERYONE)} users",
         "fixed_license": license_of(dataset.origin),
+        "fixed_creators": creators_of(dataset.origin),
         "default_license": card_license or DEFAULT_LICENSE,
         "publisher_name": display_name,
     }
@@ -97,8 +98,8 @@ async def publish_dataset(
     session: DbSession,
     user: CurrentUser,
     audience_urn: Annotated[str, Form()] = "",
-    creator_name: Annotated[list[str] | None, Form()] = None,
-    creator_orcid: Annotated[list[str] | None, Form()] = None,
+    curator_name: Annotated[list[str] | None, Form()] = None,
+    curator_orcid: Annotated[list[str] | None, Form()] = None,
     license_choice: Annotated[str, Form()] = "",
     release_note: Annotated[str, Form()] = "",
     personal_data_checked: Annotated[str | None, Form()] = None,
@@ -111,15 +112,15 @@ async def publish_dataset(
     dataset = await require_dataset_owner(dataset_id, session, user)
     _tenant, db_user = await ensure_tenant_and_user(session, user)
 
-    names = creator_name or []
-    orcids = (creator_orcid or []) + [""] * len(names)
+    names = curator_name or []
+    orcids = (curator_orcid or []) + [""] * len(names)
     try:
         release = await publish(
             session,
             dataset,
             actor_id=db_user.id,
             audience_urn=audience_urn,
-            creators=[{"name": n, "orcid": o} for n, o in zip(names, orcids, strict=False)],
+            curators=[{"name": n, "orcid": o} for n, o in zip(names, orcids, strict=False)],
             license_choice=license_choice,
             note=release_note,
             personal_data_checked=personal_data_checked is not None,
@@ -342,6 +343,15 @@ def _release_url(request: Request, release: DatasetRelease) -> str:
     return str(request.url_for("release_page", release_id=release.id))
 
 
+def _agents(people: list[dict[str, str]]) -> list[Any]:
+    from metaseed.dcat import DcatAgent
+
+    return [
+        DcatAgent(name=p["name"], uri=f"https://orcid.org/{p['orcid']}" if p.get("orcid") else None)
+        for p in people
+    ]
+
+
 def release_record(
     request: Request, release: DatasetRelease, previous: DatasetRelease | None
 ) -> str:
@@ -350,7 +360,6 @@ def release_record(
     See docs/datasets/publishing.md, *Catalogue record*.
     """
     from metaseed.dcat import (
-        DcatAgent,
         DcatChecksum,
         DcatDataset,
         DcatDistribution,
@@ -391,12 +400,12 @@ def release_record(
             version=str(release.release_number),
             previous_version=_release_url(request, previous) if previous else None,
             is_version_of=str(request.url_for("dataset_editor", dataset_id=release.dataset_id)),
-            creators=[
-                DcatAgent(
-                    name=c["name"], uri=f"https://orcid.org/{c['orcid']}" if c["orcid"] else None
-                )
-                for c in release.creators
-            ],
+            creators=_agents(release.creators),
+            # Curators are contributors where someone else created the data;
+            # in the hub they are the creators already.
+            contributors=_agents(release.curators)
+            if creators_of(release.origin) is not None
+            else [],
             status="withdrawn" if release.withdrawn_at else "completed",
             issued=release.created_at.isoformat(),
             source=[source] if source else [],

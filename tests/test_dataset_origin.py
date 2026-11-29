@@ -15,7 +15,7 @@ from uuid import uuid4
 from fastapi import UploadFile
 from fastapi.testclient import TestClient
 from metaseed import MetaseedClient
-from metaseed.provenance import INSDC_POLICY, ImportOrigin
+from metaseed.provenance import INSDC_POLICY, Creator, ImportOrigin
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,6 +41,7 @@ _ENA = ImportOrigin(
     record_url="https://www.ebi.ac.uk/ena/browser/view/PRJEB1234",
     license=INSDC_POLICY,
     retrieved_at=_RETRIEVED,
+    creators=(Creator("Example Sequencing Centre"),),
 )
 
 
@@ -204,6 +205,7 @@ class TestTheOverviewShowsIt:
         assert 'href="https://www.ebi.ac.uk/ena/browser/view/PRJEB1234"' in origin
         assert ">PRJEB1234</a>" in origin
         assert f'href="{INSDC_POLICY}"' in origin
+        assert "Example Sequencing Centre" in origin
         assert "261128" in origin
 
     async def test_a_file_import_names_the_file(self, session, app_db) -> None:

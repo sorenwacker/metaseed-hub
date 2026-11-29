@@ -18,7 +18,7 @@ from sqlalchemy import func, select
 from metaseed_hub.audience import EVERYONE, audience_for_publisher, audience_label, visible_to
 from metaseed_hub.collaborations import NotInCollaborationError
 from metaseed_hub.dataset_events import record_event
-from metaseed_hub.dataset_origin import license_of
+from metaseed_hub.dataset_origin import creators_of, license_of
 from metaseed_hub.models import DatasetRelease, DatasetVersion, Spec, User
 
 if TYPE_CHECKING:
@@ -68,14 +68,14 @@ def content_hash(data: dict[str, Any]) -> str:
     return "sha256:" + hashlib.sha256(canonical_json(data)).hexdigest()
 
 
-def _creators(creators: list[dict[str, str]]) -> list[dict[str, str]]:
-    """The creators given, blanks dropped, ORCID iDs reduced to their digits."""
+def _curators(curators: list[dict[str, str]]) -> list[dict[str, str]]:
+    """The curators given, blanks dropped, ORCID iDs reduced to their digits."""
     kept: list[dict[str, str]] = []
-    for creator in creators:
-        name = (creator.get("name") or "").strip()
+    for curator in curators:
+        name = (curator.get("name") or "").strip()
         if not name:
             continue
-        orcid = (creator.get("orcid") or "").strip()
+        orcid = (curator.get("orcid") or "").strip()
         match = _ORCID.match(orcid)
         if orcid and match is None:
             raise PublicationRefusedError(
@@ -83,9 +83,7 @@ def _creators(creators: list[dict[str, str]]) -> list[dict[str, str]]:
             )
         kept.append({"name": name, "orcid": match.group(1) if match else ""})
     if not kept:
-        raise PublicationRefusedError(
-            "Name at least one creator to credit in the release's citation."
-        )
+        raise PublicationRefusedError("Name at least one curator: who prepared this release.")
     return kept
 
 
@@ -143,7 +141,7 @@ async def publish(
     *,
     actor_id: str,
     audience_urn: str | None,
-    creators: list[dict[str, str]],
+    curators: list[dict[str, str]],
     license_choice: str | None,
     note: str | None,
     personal_data_checked: bool,
@@ -157,7 +155,7 @@ async def publish(
         dataset: The dataset to release.
         actor_id: The person publishing.
         audience_urn: A collaboration URN, or empty for everyone.
-        creators: ``name`` and optional ``orcid`` of each person to credit.
+        curators: ``name`` and optional ``orcid`` of each person who prepared it.
         license_choice: The license the publisher chose; ignored when the
             dataset's origin fixes one.
         note: The release note, if any.
@@ -175,7 +173,7 @@ async def publish(
         raise PublicationRefusedError(
             "Confirm that the release contains no personal data its audience should not see."
         )
-    credited = _creators(creators)
+    credited = _curators(curators)
     if not (dataset.data or {}).get("tree"):
         raise PublicationRefusedError(
             "This dataset has no entities, so there is nothing to release."
@@ -234,7 +232,9 @@ async def publish(
         spec_data=spec.model_dump(mode="json"),
         origin=dataset.origin,
         audience_urn=audience,
-        creators=credited,
+        # Nobody becomes an author of someone else's data by publishing it.
+        creators=creators_of(dataset.origin) or credited,
+        curators=credited,
         license=license_text,
         release_note=(note or "").strip() or None,
         created_by_id=actor_id,
@@ -309,13 +309,14 @@ def short_hash(release: DatasetRelease) -> str:
 def citation(release: DatasetRelease) -> str:
     """The release's citation, without its link.
 
-    *Creators (year). Dataset name, release N (sha256:…). Metaseed Hub.*,
-    followed by *Derived from …* for an imported dataset.
+    *Creators (year). Dataset name, release N (sha256:…). Metaseed Hub.*; for
+    an imported dataset or a copy, *Derived from …* and *Curated by …* follow
+    the hash.
     """
     names = ", ".join(c["name"] for c in release.creators)
     text = (
         f"{names} ({release.created_at:%Y}). {release.name}, release {release.release_number} "
-        f"({short_hash(release)}). Metaseed Hub."
+        f"({short_hash(release)})."
     )
     origin = release.origin or {}
     if origin.get("kind") == "repository":
@@ -325,7 +326,9 @@ def citation(release: DatasetRelease) -> str:
             f" Derived from {origin.get('dataset_name')}, release {origin.get('release_number')}"
             f" ({str(origin.get('content_hash'))[:19]})."
         )
-    return text
+    if creators_of(origin) is not None:
+        text += " Curated by " + ", ".join(c["name"] for c in release.curators) + "."
+    return text + " Metaseed Hub."
 
 
 async def may_manage(session: AsyncSession, release: DatasetRelease, user_id: str) -> bool:
@@ -429,6 +432,7 @@ def release_origin(release: DatasetRelease) -> dict[str, Any]:
         "release_number": release.release_number,
         "content_hash": release.content_hash,
         "license": release.license,
+        "creators": release.creators,
     }
 
 

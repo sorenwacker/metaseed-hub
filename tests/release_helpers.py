@@ -103,7 +103,7 @@ async def publish_release(
 ) -> DatasetRelease:
     options: dict[str, Any] = {
         "audience_urn": None,
-        "creators": ME,
+        "curators": ME,
         "license_choice": "CC-BY-4.0",
         "note": None,
         "personal_data_checked": True,

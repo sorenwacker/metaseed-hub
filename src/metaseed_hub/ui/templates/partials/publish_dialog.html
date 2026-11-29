@@ -19,25 +19,39 @@
             <option value="">{{ publish.everyone_label }}</option>
         </select>
 
-        <fieldset class="publish-creators">
-            <legend>Creators, in citation order</legend>
-            <div class="publish-creator-list">
-                <div class="publish-creator" data-testid="publish-creator">
-                    <input type="text" name="creator_name" class="form-input" aria-label="Creator name"
+        {% if publish.fixed_creators %}
+        <p class="publish-fixed-creators" data-testid="publish-fixed-creators">
+            <strong>Cited as:</strong> {{ publish.fixed_creators|map(attribute='name')|join(', ') }}.
+            <span class="form-help">The source's creators, recorded at import; you are credited as curator.</span>
+        </p>
+        {% endif %}
+        <fieldset class="publish-curators">
+            <legend>Curators, who prepared this release{% if not publish.fixed_creators %}; cited in this order{% endif %}</legend>
+            <div class="publish-curator-list">
+                <div class="publish-curator" data-testid="publish-curator">
+                    <input type="text" name="curator_name" class="form-input" aria-label="Curator name"
                            placeholder="Name" value="{{ publish.publisher_name }}">
-                    <input type="text" name="creator_orcid" class="form-input" aria-label="ORCID iD" placeholder="ORCID iD (optional)">
+                    <input type="text" name="curator_orcid" class="form-input" aria-label="ORCID iD" placeholder="ORCID iD (optional)">
+                    <span class="publish-curator-moves">
+                        <button type="button" class="btn btn-sm btn-ghost" data-move-curator-up title="Move up">&uarr;</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-move-curator-down title="Move down">&darr;</button>
+                    </span>
                 </div>
             </div>
             {# Rows are added from this template, as many as the release needs;
                its inputs are inert, so the template itself is never submitted. #}
-            <template class="publish-creator-template">
-                <div class="publish-creator" data-testid="publish-creator">
-                    <input type="text" name="creator_name" class="form-input" aria-label="Creator name" placeholder="Name">
-                    <input type="text" name="creator_orcid" class="form-input" aria-label="ORCID iD" placeholder="ORCID iD (optional)">
-                    <button type="button" class="btn btn-sm btn-ghost" data-remove-creator title="Remove this creator">&times;</button>
+            <template class="publish-curator-template">
+                <div class="publish-curator" data-testid="publish-curator">
+                    <input type="text" name="curator_name" class="form-input" aria-label="Curator name" placeholder="Name">
+                    <input type="text" name="curator_orcid" class="form-input" aria-label="ORCID iD" placeholder="ORCID iD (optional)">
+                    <span class="publish-curator-moves">
+                        <button type="button" class="btn btn-sm btn-ghost" data-move-curator-up title="Move up">&uarr;</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-move-curator-down title="Move down">&darr;</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-remove-curator title="Remove this curator">&times;</button>
+                    </span>
                 </div>
             </template>
-            <button type="button" class="btn btn-sm" data-add-creator data-testid="add-creator">+ Add creator</button>
+            <button type="button" class="btn btn-sm" data-add-curator data-testid="add-curator">+ Add curator</button>
         </fieldset>
 
         <label for="publish-license">License</label>

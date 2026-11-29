@@ -72,6 +72,7 @@ class TestCopying:
             "release_number": 1,
             "content_hash": release.content_hash,
             "license": INSDC,
+            "creators": release.creators,
         }
         created = await _events(session, copy.id, "created")
         assert created[0].detail["origin"]["kind"] == "release"
@@ -89,9 +90,17 @@ class TestCopying:
         ).scalar_one()
         await set_title(session, copy, reuser, "Soil cores, cleaned")
 
-        second = await publish_release(session, copy, reuser, license_choice="CC0-1.0")
+        second = await publish_release(
+            session,
+            copy,
+            reuser,
+            license_choice="CC0-1.0",
+            curators=[{"name": "Reuser Example", "orcid": ""}],
+        )
 
         assert second.license == INSDC
+        assert second.creators == release.creators, "a copy is cited by the original's creators"
+        assert second.curators == [{"name": "Reuser Example", "orcid": ""}]
         html = get_page(f"/hub/releases/{second.id}", reuser.token).text
         assert f"Derived from {dataset.name}, release 1 ({release.content_hash[:19]})" in html
 

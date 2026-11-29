@@ -64,7 +64,12 @@ class DatasetRelease(TimestampMixin, Base):
     #: NULL for every user of the hub, else a collaboration URN; read through
     #: metaseed_hub.audience like a specification's.
     audience_urn: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    #: Who is cited: the source's creators for an import or a copy, else the curators.
     creators: Mapped[list[dict[str, str]]] = mapped_column(JSONB, nullable=False)
+    #: Who prepared the release, named by the publisher.
+    curators: Mapped[list[dict[str, str]]] = mapped_column(
+        JSONB, nullable=False, default=list, server_default="[]"
+    )
     #: An SPDX identifier or a terms URL.
     license: Mapped[str] = mapped_column(String(512), nullable=False)
     release_note: Mapped[str | None] = mapped_column(Text, nullable=True)

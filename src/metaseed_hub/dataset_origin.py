@@ -60,6 +60,24 @@ def license_of(origin: dict[str, Any] | None) -> str | None:
     return str(value) if value else None
 
 
+def creators_of(origin: dict[str, Any] | None) -> list[dict[str, str]] | None:
+    """Whom an origin fixes as the creators of every release, or None when it fixes none.
+
+    An import is cited by the creators its record credits, or by its repository
+    when the record names nobody; a copy by the creators of the release copied.
+    """
+    if not origin or origin.get("kind") not in {"repository", "release"}:
+        return None
+    creators = [
+        {"name": str(c["name"]), "orcid": str(c.get("orcid") or "")}
+        for c in origin.get("creators") or []
+        if c.get("name")
+    ]
+    if not creators and origin.get("kind") == "repository":
+        creators = [{"name": str(origin.get("repository") or ""), "orcid": ""}]
+    return creators
+
+
 def retrieved_on(origin: dict[str, Any]) -> str:
     """The retrieval date of a repository origin, as YYMMDD."""
     try:

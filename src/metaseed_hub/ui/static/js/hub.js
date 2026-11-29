@@ -586,18 +586,25 @@ document.addEventListener('click', function (event) {
     });
 });
 
-// The Publish dialog's creators: + Add creator appends a row from the
-// fieldset's template, and a row's x removes it. The first row, the
-// publisher, has no x. docs/datasets/publishing.md, "Publishing".
+// The Publish dialog's curators: + Add curator appends a row from the
+// fieldset's template, the arrows move a row, and a row's x removes it. The
+// publisher's own first row has no x. docs/datasets/publishing.md, "Publishing".
 document.addEventListener('click', function (event) {
-    const add = event.target.closest('[data-add-creator]');
+    const add = event.target.closest('[data-add-curator]');
     if (add) {
         const fieldset = add.closest('fieldset');
-        const row = fieldset.querySelector('.publish-creator-template').content.firstElementChild.cloneNode(true);
-        fieldset.querySelector('.publish-creator-list').appendChild(row);
+        const row = fieldset.querySelector('.publish-curator-template').content.firstElementChild.cloneNode(true);
+        fieldset.querySelector('.publish-curator-list').appendChild(row);
         row.querySelector('input').focus();
         return;
     }
-    const remove = event.target.closest('[data-remove-creator]');
-    if (remove) remove.closest('.publish-creator').remove();
+    const row = event.target.closest('.publish-curator');
+    if (!row) return;
+    if (event.target.closest('[data-remove-curator]')) {
+        row.remove();
+    } else if (event.target.closest('[data-move-curator-up]') && row.previousElementSibling) {
+        row.parentElement.insertBefore(row, row.previousElementSibling);
+    } else if (event.target.closest('[data-move-curator-down]') && row.nextElementSibling) {
+        row.parentElement.insertBefore(row.nextElementSibling, row);
+    }
 });
