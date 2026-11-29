@@ -120,21 +120,26 @@ class TestTheGraph:
 
 
 class TestPageLayout:
-    async def test_management_comes_after_the_content_and_starts_collapsed(
-        self, session, app_db
-    ) -> None:
+    async def test_management_is_folded_at_the_foot_of_the_sidebar(self, session, app_db) -> None:
         owner, _dataset, _first, second = await _two_releases(session)
 
         html = get_page(f"/hub/releases/{second.id}", owner.token).text
-        manage = html.index('data-testid="manage-release"')
-        assert html.index('data-testid="release-export"') < html.index(
-            'data-testid="release-record"'
-        )
-        assert html.index('data-testid="release-entities"') < manage
-        assert html.index('data-testid="release-comment-form"') < manage
-        opening = html.rindex("<", 0, manage)
-        assert html[opening:manage].startswith("<details")
-        assert " open" not in html[opening : html.index(">", manage)]
+        sidebar = html[html.index('<aside class="dataset-sidebar"') : html.index("</aside>")]
+        manage = sidebar.index('data-testid="manage-release"')
+        assert sidebar.index('data-testid="release-export"') < manage
+        opening = sidebar.rindex("<", 0, manage)
+        assert sidebar[opening:manage].startswith("<details")
+        assert " open" not in sidebar[opening : sidebar.index(">", manage)]
+
+    async def test_the_content_is_in_tabs_beside_the_sidebar(self, session, app_db) -> None:
+        owner, _dataset, _first, second = await _two_releases(session)
+
+        html = get_page(f"/hub/releases/{second.id}", owner.token).text
+        main = html[html.index('<main class="dataset-editor"') :]
+        for panel in ("release", "entities", "changes", "comments"):
+            assert f'data-tab="{panel}"' in main
+            assert f'id="panel-{panel}"' in main
+        assert 'data-testid="release-record"' in main
 
     async def test_the_empty_unpublish_reason_does_not_render_as_an_error(
         self, session, app_db

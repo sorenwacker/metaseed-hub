@@ -32,158 +32,195 @@
 
 {% block content %}
 {% from "partials/origin_macros.html" import origin_text %}
-<div class="release-page" data-testid="release-page">
-    <header class="page-header">
-        <h1>{{ release.name }}, release {{ release.release_number }}</h1>
-        <p>A frozen copy of the dataset, published {{ release.created_at.strftime('%y%m%d') }}. It cannot be edited.</p>
-    </header>
-
-    {% if newer %}
-    <p class="notification" data-testid="newer-release">A newer release of this dataset exists: <a href="/hub/releases/{{ newer.id }}">release {{ newer.release_number }}</a>.</p>
-    {% endif %}
-
-    {% if release.withdrawn_at %}
-    <section class="release-withdrawn" data-testid="release-withdrawn">
-        <h2>Withdrawn</h2>
-        <p>This release was withdrawn on {{ release.withdrawn_at.strftime('%y%m%d') }}{% if release.withdrawn_by %} by {{ release.withdrawn_by.display_name or release.withdrawn_by.email }}{% endif %}. Its data is no longer available.</p>
-        <p><strong>Reason:</strong> {{ release.withdrawal_reason }}</p>
-    </section>
-    {% endif %}
-
-    <section class="release-citation-box">
-        <h2>Citation</h2>
-        <p><span data-testid="release-citation">{{ citation }}</span> <a href="{{ release_link }}">{{ release_link }}</a></p>
-        <button type="button" class="btn btn-sm" data-testid="copy-citation" data-copy="{{ citation }} {{ release_link }}">Copy</button>
-        <button type="button" class="btn btn-sm" data-testid="copy-release-link" data-copy="{{ release_link }}">Copy link</button>
-    </section>
-
-    {% if not release.withdrawn_at %}
-    <section data-testid="release-export">
-        <h2>Use this release</h2>
-        <div class="release-buttons">
-            <a href="/hub/releases/{{ release.id }}/export/yaml" class="btn btn-sm" download>YAML</a>
-            <a href="/hub/releases/{{ release.id }}/export" class="btn btn-sm" download>Excel</a>
-            <a href="/hub/releases/{{ release.id }}/export/canonical.json" class="btn btn-sm" download title="The bytes the content hash is computed over">Canonical JSON</a>
-            {% for opt in export_options %}
-            <a href="/hub/releases/{{ release.id }}/export/adapter/{{ opt.key }}" class="btn btn-sm" download>{{ opt.label }}</a>
-            {% endfor %}
-            <a href="/hub/releases/{{ release.id }}/graph" class="btn btn-sm">Graph</a>
+{# Laid out like a dataset, read-only: the sidebar holds what you do with the
+   release, the main pane what it is. docs/datasets/publishing.md, "Viewing a release". #}
+<div class="dataset-layout" data-testid="release-page">
+    <aside class="dataset-sidebar">
+        <div class="sidebar-section">
+            <h2 class="sidebar-dataset-name">{{ release.name }}</h2>
+            <p class="release-subtitle">Release {{ release.release_number }} &middot; {{ release.created_at.strftime('%y%m%d') }}</p>
+            <div class="release-badges">
+                <span class="profile-badge">{{ release.spec_name }} {{ release.spec_version }}</span>
+                <span class="audience-badge">{{ release.audience_urn|audience_label }}</span>
+                {% if release.withdrawn_at %}<span class="release-withdrawn-badge">Withdrawn</span>{% endif %}
+            </div>
         </div>
-        <form class="release-inline-form" data-testid="copy-release"
-              hx-post="/hub/releases/{{ release.id }}/copy" hx-target="#copy-result" hx-swap="innerHTML">
-            <label for="copy-name">Copy into a new dataset in your account, named</label>
-            <input type="text" id="copy-name" name="name" class="form-input" value="{{ release.name }} (release {{ release.release_number }})" required>
-            <button type="submit" class="btn btn-sm">Copy</button>
-        </form>
-        <div id="copy-result"></div>
-    </section>
-    {% endif %}
 
-    <section data-testid="release-record">
-        <h2>What this release records</h2>
-        <dl class="release-record">
-            <dt>Release</dt><dd>{{ release.release_number }}</dd>
-            <dt>Content hash</dt><dd><code title="{{ release.content_hash }}">{{ short_hash }}</code></dd>
-            <dt>Dataset version</dt><dd>{% if release.dataset_version_number %}v{{ release.dataset_version_number }}{% else %}Not recorded{% endif %}</dd>
-            <dt>Specification</dt><dd>{{ release.spec_name }} {{ release.spec_version }} <code title="{{ release.spec_hash }}">{{ release.spec_hash[:19] }}</code></dd>
-            <dt>Origin</dt><dd>{{ origin_text(release.origin) }}</dd>
-            <dt>Audience</dt><dd><span class="audience-badge">{{ release.audience_urn|audience_label }}</span></dd>
-            <dt>Creators</dt>
-            <dd>{{ people(release.creators) }}</dd>
-            <dt>Curators</dt>
-            <dd>{{ people(release.curators) }}</dd>
-            <dt>License</dt><dd><a href="{{ release.license|license_url }}" target="_blank" rel="noopener">{{ release.license }}</a></dd>
-            <dt>Author</dt><dd>{% if release.created_by %}<a href="mailto:{{ release.created_by.email }}">{{ release.created_by.display_name or release.created_by.email }}</a>{% else %}Unknown{% endif %}</dd>
-            <dt>Account owner</dt><dd>{% if account_owner %}<a href="mailto:{{ account_owner.email }}">{{ account_owner.display_name or account_owner.email }}</a>{% else %}Unknown{% endif %}</dd>
-            {% if release.release_note %}<dt>Release note</dt><dd>{{ release.release_note }}</dd>{% endif %}
-            <dt>Published</dt><dd>{{ release.created_at.strftime('%y%m%d %H:%M') }} UTC</dd>
-        </dl>
-    </section>
+        {% if not release.withdrawn_at %}
+        <div class="sidebar-section sidebar-actions" data-testid="release-export">
+            <form class="release-copy-form" data-testid="copy-release"
+                  hx-post="/hub/releases/{{ release.id }}/copy" hx-target="#copy-result" hx-swap="innerHTML">
+                <label for="copy-name" class="form-help">Copy into a new dataset of yours, named</label>
+                <input type="text" id="copy-name" name="name" class="form-input form-input-sm" value="{{ release.name }} (release {{ release.release_number }})" required>
+                <button type="submit" class="btn btn-sm btn-primary">Copy to my datasets</button>
+                <div id="copy-result"></div>
+            </form>
+            <div class="sidebar-actions-row">
+                <a href="/hub/releases/{{ release.id }}/export" class="btn btn-sm" download title="Export as an Excel workbook">Excel</a>
+                <a href="/hub/releases/{{ release.id }}/export/yaml" class="btn btn-sm" download title="Export as a YAML file">YAML</a>
+            </div>
+            <div class="sidebar-actions-row">
+                <a href="/hub/releases/{{ release.id }}/export/canonical.json" class="btn btn-sm" download title="The bytes the content hash is computed over">Canonical JSON</a>
+                <a href="/hub/releases/{{ release.id }}/graph" class="btn btn-sm" title="The entities as a graph">Graph</a>
+            </div>
+            {% if export_options %}
+            <div class="sidebar-actions-row">
+                {% for opt in export_options %}
+                <a href="/hub/releases/{{ release.id }}/export/adapter/{{ opt.key }}" class="btn btn-sm" download title="Download {{ opt.label }}">{{ opt.label }}</a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
 
-    {% if not release.withdrawn_at %}
-    {% if changes %}
-    <section data-testid="release-changes">
-        <h2>Changes since release {{ previous.release_number }}</h2>
-        <div class="diff-changes">
-            {% for change in changes %}
-            <div class="diff-entity diff-{{ change.type }}">
-                <div class="diff-entity-header">
-                    <span class="diff-badge diff-{{ 'add' if change.type == 'added' else ('remove' if change.type == 'removed' else 'modify') }}">{{ change.type|capitalize }}</span>
-                    <span class="diff-entity-type">{{ change.entity_type }}</span>
-                    <span class="diff-entity-label">{{ change.label }}</span>
+        {% if manages %}
+        {# Changes the release for everyone, so folded and at the foot, where
+           the dataset sidebar keeps Delete. #}
+        <div class="sidebar-section release-manage">
+        <details data-testid="manage-release">
+            <summary>Manage this release</summary>
+            <form class="release-action-form" data-testid="change-audience"
+                  hx-post="/hub/releases/{{ release.id }}/audience" hx-target="#audience-result" hx-swap="innerHTML">
+                <label for="change-audience-select">Audience</label>
+                <select id="change-audience-select" name="audience_urn" class="form-input form-input-sm">
+                    {% for c in audiences %}
+                    <option value="{{ c.urn }}"{% if c.urn == release.audience_urn %} selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                    <option value=""{% if release.audience_urn is none %} selected{% endif %}>Everyone</option>
+                </select>
+                <label class="publish-confirm form-help">
+                    <input type="checkbox" name="personal_data_checked">
+                    When widening: I have checked that this release contains no personal data its new audience should not see.
+                </label>
+                <button type="submit" class="btn btn-sm">Change audience</button>
+                <div id="audience-result"></div>
+            </form>
+            <form class="release-action-form" data-testid="unpublish-release"
+                  hx-post="/hub/releases/{{ release.id }}/unpublish" hx-target="#unpublish-result" hx-swap="innerHTML"
+                  hx-confirm="Unpublish release {{ release.release_number }}? Its data and comments are removed for everyone; the page keeps saying why.">
+                <label for="unpublish-reason">Reason, shown to the audience</label>
+                <input type="text" id="unpublish-reason" name="reason" class="form-input form-input-sm" placeholder="For example: contains unpublished results" required>
+                <button type="submit" class="btn btn-sm btn-danger">Unpublish</button>
+                <div id="unpublish-result"></div>
+            </form>
+        </details>
+        </div>
+        {% endif %}
+    </aside>
+
+    <main class="dataset-editor">
+        <div class="dataset-overview">
+            {% if newer %}
+            <p class="notification" data-testid="newer-release">A newer release of this dataset exists: <a href="/hub/releases/{{ newer.id }}">release {{ newer.release_number }}</a>.</p>
+            {% endif %}
+
+            {% if release.withdrawn_at %}
+            <section class="release-withdrawn" data-testid="release-withdrawn">
+                <h3>Withdrawn</h3>
+                <p>This release was withdrawn on {{ release.withdrawn_at.strftime('%y%m%d') }}{% if release.withdrawn_by %} by {{ release.withdrawn_by.display_name or release.withdrawn_by.email }}{% endif %}. Its data is no longer available.</p>
+                <p><strong>Reason:</strong> {{ release.withdrawal_reason }}</p>
+            </section>
+            {% endif %}
+
+            <div class="overview-tabs source-tabs tabs-underline">
+                <button type="button" class="source-tab active" data-tab="release">Release</button>
+                {% if not release.withdrawn_at %}
+                <button type="button" class="source-tab" data-tab="entities">Entities <span class="tab-count">{{ entity_count }}</span></button>
+                {% if changes %}<button type="button" class="source-tab" data-tab="changes">Changes <span class="tab-count">{{ changes|length }}</span></button>{% endif %}
+                <button type="button" class="source-tab" data-tab="comments">Comments</button>
+                {% endif %}
+            </div>
+
+            <section class="source-panel active" id="panel-release">
+                <div class="release-citation-box">
+                    <div class="release-citation-head">
+                        <h3>Cite this release</h3>
+                        <span>
+                            <button type="button" class="btn btn-sm" data-testid="copy-citation" data-copy="{{ citation }} {{ release_link }}">Copy</button>
+                            <button type="button" class="btn btn-sm" data-testid="copy-release-link" data-copy="{{ release_link }}">Copy link</button>
+                        </span>
+                    </div>
+                    <p><span data-testid="release-citation">{{ citation }}</span> <a href="{{ release_link }}">{{ release_link }}</a></p>
                 </div>
-                {% if change.fields %}
-                <div class="diff-fields">
-                    {% for field in change.fields %}
-                    <div class="diff-field">
-                        <span class="diff-field-name">{{ field.field }}:</span>
-                        {% if field.old is not none %}<span class="diff-old">{{ field.old }}</span>{% endif %}
-                        {% if field.old is not none and field.new is not none %}<span class="diff-arrow">&rarr;</span>{% endif %}
-                        {% if field.new is not none %}<span class="diff-new">{{ field.new }}</span>{% endif %}
+
+                <dl class="release-record" data-testid="release-record">
+                    <dt>Creators</dt><dd>{{ people(release.creators) }}</dd>
+                    <dt>Curators</dt><dd>{{ people(release.curators) }}</dd>
+                    <dt>License</dt><dd><a href="{{ release.license|license_url }}" target="_blank" rel="noopener">{{ release.license }}</a></dd>
+                    <dt>Origin</dt><dd>{{ origin_text(release.origin) }}</dd>
+                    {% if release.release_note %}<dt>Release note</dt><dd>{{ release.release_note }}</dd>{% endif %}
+                    <dt class="release-record-break">Release</dt><dd class="release-record-break">{{ release.release_number }}</dd>
+                    <dt>Content hash</dt><dd><code title="{{ release.content_hash }}">{{ short_hash }}</code></dd>
+                    <dt>Dataset version</dt><dd>{% if release.dataset_version_number %}v{{ release.dataset_version_number }}{% else %}Not recorded{% endif %}</dd>
+                    <dt>Specification</dt><dd>{{ release.spec_name }} {{ release.spec_version }} <code title="{{ release.spec_hash }}">{{ release.spec_hash[:19] }}</code></dd>
+                    <dt class="release-record-break">Audience</dt><dd class="release-record-break"><span class="audience-badge">{{ release.audience_urn|audience_label }}</span></dd>
+                    <dt>Author</dt><dd>{% if release.created_by %}<a href="mailto:{{ release.created_by.email }}">{{ release.created_by.display_name or release.created_by.email }}</a>{% else %}Unknown{% endif %}</dd>
+                    <dt>Account owner</dt><dd>{% if account_owner %}<a href="mailto:{{ account_owner.email }}">{{ account_owner.display_name or account_owner.email }}</a>{% else %}Unknown{% endif %}</dd>
+                    <dt>Published</dt><dd>{{ release.created_at.strftime('%y%m%d %H:%M') }} UTC</dd>
+                </dl>
+            </section>
+
+            {% if not release.withdrawn_at %}
+            <section class="source-panel" id="panel-entities" data-testid="release-entities">
+                {% if entity_counts %}
+                <ul class="entity-overview-counts">
+                    {% for entity_type, count in entity_counts %}
+                    <li><span class="entity-type-badge">{{ entity_type }}</span> <strong>{{ count }}</strong></li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+                {{ entity_list(entities) }}
+            </section>
+
+            {% if changes %}
+            <section class="source-panel" id="panel-changes" data-testid="release-changes">
+                <h3>Changes since release {{ previous.release_number }}</h3>
+                <div class="diff-changes">
+                    {% for change in changes %}
+                    <div class="diff-entity diff-{{ change.type }}">
+                        <div class="diff-entity-header">
+                            <span class="diff-badge diff-{{ 'add' if change.type == 'added' else ('remove' if change.type == 'removed' else 'modify') }}">{{ change.type|capitalize }}</span>
+                            <span class="diff-entity-type">{{ change.entity_type }}</span>
+                            <span class="diff-entity-label">{{ change.label }}</span>
+                        </div>
+                        {% if change.fields %}
+                        <div class="diff-fields">
+                            {% for field in change.fields %}
+                            <div class="diff-field">
+                                <span class="diff-field-name">{{ field.field }}:</span>
+                                {% if field.old is not none %}<span class="diff-old">{{ field.old }}</span>{% endif %}
+                                {% if field.old is not none and field.new is not none %}<span class="diff-arrow">&rarr;</span>{% endif %}
+                                {% if field.new is not none %}<span class="diff-new">{{ field.new }}</span>{% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
                     </div>
                     {% endfor %}
                 </div>
-                {% endif %}
-            </div>
-            {% endfor %}
+            </section>
+            {% endif %}
+
+            <section class="source-panel" id="panel-comments">
+                {# Everyone who can see this release can discuss it; the thread belongs
+                   to this release and is not carried into the next one or a copy. #}
+                <div id="spec-comments-list"
+                     hx-get="/hub/releases/{{ release.id }}/comments"
+                     hx-trigger="load"
+                     hx-swap="innerHTML">
+                    Loading comments...
+                </div>
+                <form class="comment-add-form" data-testid="release-comment-form"
+                      hx-post="/hub/releases/{{ release.id }}/comments"
+                      hx-target="#spec-comments-list"
+                      hx-swap="innerHTML"
+                      data-after-request-reset>
+                    <textarea name="content" placeholder="Add a comment..." class="form-input" rows="2" required></textarea>
+                    <button type="submit" class="btn btn-sm btn-primary">Post</button>
+                </form>
+            </section>
+            {% endif %}
         </div>
-    </section>
-    {% endif %}
-
-    <section data-testid="release-entities">
-        <h2>Entities</h2>
-        {{ entity_list(entities) }}
-    </section>
-
-    <section class="release-comments">
-        <h2>Comments</h2>
-        {# Everyone who can see this release can discuss it; the thread belongs
-           to this release and is not carried into the next one or a copy. #}
-        <div id="spec-comments-list"
-             hx-get="/hub/releases/{{ release.id }}/comments"
-             hx-trigger="load"
-             hx-swap="innerHTML">
-            Loading comments...
-        </div>
-        <form class="comment-add-form" data-testid="release-comment-form"
-              hx-post="/hub/releases/{{ release.id }}/comments"
-              hx-target="#spec-comments-list"
-              hx-swap="innerHTML"
-              data-after-request-reset>
-            <textarea name="content" placeholder="Add a comment..." class="form-input" rows="2" required></textarea>
-            <button type="submit" class="btn btn-sm btn-primary">Post</button>
-        </form>
-    </section>
-    {% endif %}
-
-    {% if manages %}
-    <details class="release-manage" data-testid="manage-release">
-        <summary>Manage this release</summary>
-        <form class="release-action-form" data-testid="change-audience"
-              hx-post="/hub/releases/{{ release.id }}/audience" hx-target="#audience-result" hx-swap="innerHTML">
-            <label for="change-audience-select">Audience</label>
-            <select id="change-audience-select" name="audience_urn" class="form-input">
-                {% for c in audiences %}
-                <option value="{{ c.urn }}"{% if c.urn == release.audience_urn %} selected{% endif %}>{{ c.name }}</option>
-                {% endfor %}
-                <option value=""{% if release.audience_urn is none %} selected{% endif %}>Everyone</option>
-            </select>
-            <label class="publish-confirm">
-                <input type="checkbox" name="personal_data_checked">
-                When widening: I have checked that this release contains no personal data its new audience should not see.
-            </label>
-            <button type="submit" class="btn btn-sm">Change audience</button>
-            <div id="audience-result"></div>
-        </form>
-        <form class="release-action-form" data-testid="unpublish-release"
-              hx-post="/hub/releases/{{ release.id }}/unpublish" hx-target="#unpublish-result" hx-swap="innerHTML"
-              hx-confirm="Unpublish release {{ release.release_number }}? Its data and comments are removed for everyone; the page keeps saying why.">
-            <label for="unpublish-reason">Reason, shown to the audience</label>
-            <input type="text" id="unpublish-reason" name="reason" class="form-input" placeholder="For example: contains unpublished results" required>
-            <button type="submit" class="btn btn-sm btn-danger">Unpublish</button>
-            <div id="unpublish-result"></div>
-        </form>
-    </details>
-    {% endif %}
+    </main>
 </div>
 {% endblock %}

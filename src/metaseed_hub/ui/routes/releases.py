@@ -168,6 +168,20 @@ def release_entities(nodes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     ]
 
 
+def entity_counts(entities: list[dict[str, Any]]) -> list[tuple[str, int]]:
+    """How many entities of each type a release holds, in order of first appearance."""
+    counts: dict[str, int] = {}
+
+    def walk(nodes: list[dict[str, Any]]) -> None:
+        for node in nodes:
+            kind = str(node.get("entity_type") or "Entity")
+            counts[kind] = counts.get(kind, 0) + 1
+            walk(node["children"])
+
+    walk(entities)
+    return list(counts.items())
+
+
 @router.get("/releases/{release_id}", response_class=HTMLResponse)
 async def release_page(
     request: Request, release_id: str, session: DbSession, user: CurrentUser
@@ -181,6 +195,8 @@ async def release_page(
     manages = release.withdrawn_at is None and await may_manage(session, release, db_user.id)
     previous = await previous_release(session, release)
     live = release.withdrawn_at is None
+    entities = release_entities((release.data or {}).get("tree") or [])
+    counts = entity_counts(entities)
     return render_template(
         request,
         "release.html",
@@ -198,7 +214,9 @@ async def release_page(
             "short_hash": short_hash(release),
             "release_link": str(request.url),
             "account_owner": await account_owner(session, release.tenant_id),
-            "entities": release_entities((release.data or {}).get("tree") or []),
+            "entities": entities,
+            "entity_counts": counts,
+            "entity_count": sum(n for _kind, n in counts),
         },
     )
 
