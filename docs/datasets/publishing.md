@@ -9,7 +9,7 @@ Sharing and publishing answer different questions. [Sharing](../collaboration.md
 Click **Publish**, beside **Share** under the dataset's name in the sidebar: sharing decides who may work on the dataset, publishing who may read a frozen copy of it. Only an owner of the dataset can publish it. The dialog asks for:
 
 - **Audience** — a collaboration you are in, or **Everyone**. As for specifications, the list offers the collaborations your identity provider reported at your last sign-in; a collaboration's individual groups are not offered.
-- **Creators** — the people to credit in the release's citation, in citation order, each with a name and an optional ORCID iD. The list starts with the name on your [profile](../getting-started.md#your-profile); **+ Add creator** adds a row, as many as the release needs, and **×** removes one.
+- **Curators** — the people who prepared this release, each with a name and an optional ORCID iD. The list starts with the name on your [profile](../getting-started.md#your-profile); **+ Add curator** adds a row, as many as the release needs, **↑** and **↓** set the order, and **×** removes one. For a dataset authored in the hub the curators are its creators and are cited in this order; for an imported dataset or a copy the creators come from the source and the curators are cited after them (see [Who is credited](#who-is-credited)).
 - **License** — the terms under which the audience may reuse the release; fixed for an imported dataset, see [License](#license).
 - **Release note** — optional free text, for example what changed since the previous release.
 - **Confirmation** — the dialog states how many people the audience reaches, for example *CropXR: 14 members* or *Everyone: 230 users*, and publishing requires ticking *I have checked that this release contains no personal data its audience should not see*. Contact names and addresses are common in metadata, and a release cannot be recalled from people who have copied it.
@@ -41,10 +41,10 @@ A dataset records where it came from when it is created, and the dataset overvie
 
 | Origin | Recorded |
 |---|---|
-| A public repository | The repository, the identifier, a link to the record, the license, and when it was retrieved |
+| A public repository | The repository, the identifier, a link to the record, the license, the creators the record credits, and when it was retrieved |
 | A file | The file name |
 | A profile's worked example | The profile and version |
-| A copied release | The dataset name, release number, content hash and license of the release |
+| A copied release | The dataset name, release number, content hash, license and creators of the release |
 | Created empty in the web interface | Nothing further |
 | Created through the REST API or by an agent | Nothing further: the client does not say where its data came from, so a dataset pushed from a local metaseed installation does not carry the origin of a local import |
 
@@ -60,13 +60,37 @@ Data in a public repository is already published under that repository's terms, 
 
 The license is shown in the dataset overview from the moment of import, and is not editable there, because it states what the source granted, not what the hub dataset's owners decide.
 
+### The creators recorded at import
+
+The people or organisations a record credits with the data are its creators, and the import records them with the license, in the record's order:
+
+| Repository | Creators |
+|---|---|
+| ENA | The study's submitting centre, an organisation: ENA records name no people |
+| PRIDE | The project's submitters, then its lab heads |
+| MetaboLights | The study's people |
+| BrAPI | The contacts of every imported study |
+
+The dataset overview shows them beside the license.
+
 ### Releasing an imported dataset
 
-For a dataset imported from a public repository, the people who submitted the record are its creators. A release of it therefore:
+A release of a dataset imported from a public repository:
 
 - names the source record on the release page and in its citation, as *Derived from ENA PRJEB1234*, linking the record;
 - carries the license attached at import, which the publisher cannot change;
-- lists as **Creators** the people who curated the hub dataset, not the original submitters, who are credited through the source record.
+- is cited by the creators recorded at import, which the publisher cannot change either, and credits the curators separately as *Curated by*. A record that names no creators is cited by its repository, as *ENA*.
+
+## Who is credited
+
+A release records two lists of people:
+
+| | Dataset authored in the hub | Imported dataset, or a copy of a release |
+|---|---|---|
+| **Creators**, who are cited | The curators | The source's creators: those recorded at import, or those of the release copied |
+| **Curators**, who prepared the release | The curators the publisher names | The curators the publisher names, cited as *Curated by* |
+
+Nobody becomes an author of someone else's data by importing, copying or publishing it.
 
 ## What a release records
 
@@ -78,7 +102,8 @@ For a dataset imported from a public repository, the people who submitted the re
 | Specification | The name, version and content hash of the specification the release validated against. The release keeps a copy of it, so it opens and reads the same way after that specification changes or is withdrawn. |
 | Origin | Where the dataset came from; see [Imported datasets](#imported-datasets). |
 | Audience | A collaboration, or **Everyone**. |
-| Creators | The people credited in the citation. |
+| Creators | Who is cited; see [Who is credited](#who-is-credited). |
+| Curators | Who prepared the release. |
 | License | See [License](#license). |
 | Author | Whoever published it. |
 | Account owner | The person whose account the dataset lives in. |
@@ -104,6 +129,7 @@ A release page embeds the release's description as a DCAT record, the way a [dat
 | Origin | `dct:source` and `prov:wasDerivedFrom` |
 | Specification | `dct:conformsTo` |
 | Creators | `dct:creator` |
+| Curators | `dct:contributor`, for an imported dataset or a copy |
 | License | `dct:license` |
 | Published | `dct:issued` |
 | Withdrawn | `adms:status` withdrawn |
@@ -130,7 +156,7 @@ Publishing, changing the audience and unpublishing are recorded as events in the
 **View** opens the release read-only. The page shows:
 
 - everything listed in [What a release records](#what-a-release-records);
-- a **citation** with a **Copy** button, in the form *Creators (year). Dataset name, release 3 (sha256:4f1c2a9e07b3). Metaseed Hub.*, followed by *Derived from …* for an imported dataset; the release page's own link completes it, and **Copy link** copies that link, which stays the same for as long as the release exists;
+- a **citation** with a **Copy** button, in the form *Creators (year). Dataset name, release 3 (sha256:4f1c2a9e07b3). Metaseed Hub.*; for an imported dataset or a copy, *Derived from …* and *Curated by …* follow the hash; the release page's own link completes it, and **Copy link** copies that link, which stays the same for as long as the release exists;
 - a notice when a newer release of the same dataset is visible to you, linking to it;
 - **Changes since release 2**: the entities and fields added, removed or changed relative to the previous release that is still published, in the same form as a [version diff](versions.md#comparing-versions); the first release shows none;
 - its entities, each entity's fields, and the [Graph view](graph.md);
