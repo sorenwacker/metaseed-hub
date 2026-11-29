@@ -129,7 +129,7 @@ The hosted hub signs in through SRAM. SRAM is replacing its eduTEAMS proxy with 
 Moving the hosted hub, in this order:
 
 1. **Check the identifiers.** The hub matches SRAM application tokens to accounts by the SRAM user identifier, which suggests the proxy's `sub`, the stored account key, already is that identifier. Confirm it on the production database before switching: every `users.keycloak_id` should have the form `<hex>@sram.surf.nl`. If any does not, stop: those accounts need a mapping before the switch.
-2. **In SRAM** (Metaseed Hub service, **Details & settings**): enable OpenID Connect for the new connection, set the redirect URL to `https://metaseed.ewi.tudelft.nl/hub/auth/callback` exactly, generate a new client secret and store it in the Ansible vault, and note the client ID.
+2. **In SRAM** (Metaseed Hub service, **Details & settings**): enable OpenID Connect for the new connection, set the redirect URL to `https://metaseed.ewi.tudelft.nl/hub/auth/callback` exactly, generate a new client secret, and note the client ID. The client ID goes in `oidc_client_id` in `ansible/group_vars/all.yml`; the secret goes in `oidc_client_secret` in `ansible/secrets.yml`, which is not committed and which `deploy.yml` reads. Change both only together with the settings of step 3: the eduTEAMS proxy does not accept the new secret.
 3. **Deploy** with the settings in the right-hand column, through Ansible, and sign in once to confirm the account, its datasets and its collaborations are the ones from before.
 4. **Confirm the migration in SRAM** for the service.
 
