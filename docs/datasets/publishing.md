@@ -33,7 +33,6 @@ A release states one license: an [SPDX](https://spdx.org/licenses/) identifier s
 | Any other dataset whose data names a license in a field of its profile | That license, which the publisher can change |
 | Any other dataset | Chosen by the publisher, starting from `CC-BY-4.0` |
 
-The release's license is also stated in its [catalogue record](#catalogue-record).
 
 ## Imported datasets
 
@@ -115,26 +114,6 @@ A release cannot be edited. Later edits to the working dataset do not reach it.
 ### Content hash
 
 The hash is the SHA-256 digest of the release's entities serialized as canonical JSON: object keys sorted, no insignificant whitespace, UTF-8, with the identifiers and labels the hub assigns to entities internally left out; field values, dates entered in fields included, are content and are hashed. Two releases holding the same entities with the same field values therefore have the same hash, whenever and by whomever they were published. The hash covers the data only; the specification has its own [content hash](../spec-builder/publishing.md#content-hash).
-
-### Catalogue record
-
-A release page embeds the release's description as a DCAT record, the way a [dataset page](index.md#fair-exposure) does, so the fields above are machine-readable and not only shown:
-
-| Release field | DCAT term |
-|---|---|
-| Release number | `dcat:version` |
-| Previous release | `dcat:previousVersion` |
-| Working dataset | `dct:isVersionOf` |
-| Content hash | `spdx:checksum` of the canonical JSON distribution |
-| Origin | `dct:source` and `prov:wasDerivedFrom` |
-| Specification | `dct:conformsTo` |
-| Creators | `dct:creator` |
-| Curators | `dct:contributor`, for an imported dataset or a copy |
-| License | `dct:license` |
-| Published | `dct:issued` |
-| Withdrawn | `adms:status` withdrawn |
-
-The record is built with metaseed's `build_published_dataset`, and metaseed's test suite checks records built that way, including a withdrawn one, against the DCAT-AP SHACL shapes. DCAT says what a release is; SHACL checks that the record says it completely.
 
 ## Who can see it
 
