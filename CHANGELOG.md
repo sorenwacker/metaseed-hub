@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.86.0] - 261129
+
 ### Added
 - **Discussing releases.** A release has a comment thread for everyone in its audience, like a published specification's; a comment tells the release's author, a reply the author of the comment replied to. Publishing a release to a collaboration tells its members, with a link to the release. A withdrawn release's thread is gone with its data.
 - **A release page links what a reader needs next.** A notice when a newer release exists, the changes since the previous release, exports in YAML (headed by a comment block naming the release, its hash, license and link), Excel (with a first *Release* sheet), the release's canonical JSON (the bytes its content hash is computed over) and the profile's adapter formats and its own graph.
