@@ -14,6 +14,7 @@ All notable changes to this project will be documented in this file.
 - The History tab of a dataset groups saves into editing sessions: saves by one person no more than 30 minutes apart form one row with their count and time span. A version can be given a name and a note (editors and the owner), and **Named only** lists those. Each new version records the specification name and version it was saved under.
 
 ### Changed
+- **Browser sessions hold your claims, not the sign-in token.** At sign-in the hub reads who you are from the provider's userinfo endpoint and keeps only your identifier, name, e-mail and groups, encrypted in the `metaseed_session` cookie; the refresh token renews it and re-reads your groups. SURFconext EngineBlock, which SRAM moves to by 270115, issues tokens too large for a cookie. Everyone signs in once more after the upgrade. The sign-in no longer forces the provider's consent screen. New setting `OIDC_USER_ID_CLAIM` names the claim that keys accounts (`sub` by default; `voperson_id` behind SURFconext); see *Sign-in provider* in the administration documentation.
 - The comment model behind specification threads is `ThreadComment` (was `SpecComment`), since dataset releases use it too; the table keeps its name.
 
 ### Fixed
