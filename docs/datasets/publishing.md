@@ -6,10 +6,10 @@ Sharing and publishing answer different questions. [Sharing](../collaboration.md
 
 ## Publishing
 
-Click **Publish** in the dataset sidebar. Only an owner of the dataset can publish it. The dialog asks for:
+Click **Publish**, beside **Share** under the dataset's name in the sidebar: sharing decides who may work on the dataset, publishing who may read a frozen copy of it. Only an owner of the dataset can publish it. The dialog asks for:
 
 - **Audience** — a collaboration you are in, or **Everyone**. As for specifications, the list offers the collaborations your identity provider reported at your last sign-in; a collaboration's individual groups are not offered.
-- **Creators** — the people to credit in the release's citation, each with a name and an optional ORCID iD. The list starts with the name on your [profile](../getting-started.md#your-profile).
+- **Creators** — the people to credit in the release's citation, in citation order, each with a name and an optional ORCID iD. The list starts with the name on your [profile](../getting-started.md#your-profile); **+ Add creator** adds a row, as many as the release needs, and **×** removes one.
 - **License** — the terms under which the audience may reuse the release; fixed for an imported dataset, see [License](#license).
 - **Release note** — optional free text, for example what changed since the previous release.
 - **Confirmation** — the dialog states how many people the audience reaches, for example *CropXR: 14 members* or *Everyone: 230 users*, and publishing requires ticking *I have checked that this release contains no personal data its audience should not see*. Contact names and addresses are common in metadata, and a release cannot be recalled from people who have copied it.
