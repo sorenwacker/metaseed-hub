@@ -146,3 +146,29 @@ class TestPageLayout:
         html = get_page(f"/hub/releases/{second.id}", owner.token).text
         field = html[html.index('id="unpublish-reason"') :]
         assert "placeholder=" in field[: field.index(">")]
+
+
+class TestNoDcatRecord:
+    # A catalogue record is for harvesters, which cannot sign in; a zip of one
+    # behind the sign-in is a record nobody can harvest. docs/datasets/publishing.md
+    ALL_FEATURES = {"ena", "pride", "brapi", "metabolights", "seek", "dcat"}
+
+    def test_the_release_page_does_not_offer_it(self) -> None:
+        from metaseed_hub.ui.routes.releases import release_export_options
+
+        keys = {o["key"] for o in release_export_options("ena", self.ALL_FEATURES)}
+        assert keys == {"ena"}
+
+    async def test_the_export_route_refuses_it(self) -> None:
+        from unittest.mock import Mock
+
+        import pytest
+        from fastapi import HTTPException
+
+        from metaseed_hub.ui.routes.releases import release_export_adapter
+
+        request = Mock()
+        request.state.features = set(self.ALL_FEATURES)
+        with pytest.raises(HTTPException) as refused:
+            await release_export_adapter(request, "any", "dcat", Mock(), Mock())
+        assert refused.value.status_code == 404

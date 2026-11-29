@@ -139,7 +139,7 @@ Publishing, changing the audience and unpublishing are recorded as events in the
 - a notice when a newer release of the same dataset is visible to you, linking to it;
 - **Changes since release 2**: the entities and fields added, removed or changed relative to the previous release that is still published, in the same form as a [version diff](versions.md#comparing-versions); the first release shows none;
 - its entities, each entity's fields, and the [Graph view](graph.md);
-- **Export** in YAML and the other formats the dataset's profile offers (see [Exporting](import-export.md#exporting)), and **Canonical JSON**: the exact bytes the content hash is computed over, so anyone holding the file can check it against the hash with `sha256sum`.
+- **Export** in YAML and the other formats the dataset's profile offers (see [Exporting](import-export.md#exporting)), and **Canonical JSON**: the exact bytes the content hash is computed over, so anyone holding the file can check it against the hash with `sha256sum`. The DCAT record that a working dataset offers among its exports is not offered for a release: a catalogue record exists to be harvested, and a harvester cannot sign in to the hub.
 
 An export of a release names the release: the YAML file begins with a comment block giving the dataset name, release number, content hash, license and release link, and the Excel workbook carries the same on a first sheet named *Release*, which a file import skips like the *Instructions* sheet. Formats a repository defines, such as ISA-JSON or ENA XML, are exported exactly as the format prescribes, without these additions.
 

@@ -192,7 +192,7 @@ async def release_page(
             "newer": await newer_release(session, release, db_user.id),
             "previous": previous,
             "changes": detailed_diff(previous.data, release.data) if previous and live else [],
-            "export_options": adapter_export_options(release.profile, granted(request)),
+            "export_options": release_export_options(release.profile, granted(request)),
             "audiences": await collaborations_of(session, db_user.id) if manages else [],
             "citation": citation(release),
             "short_hash": short_hash(release),
@@ -419,11 +419,26 @@ async def release_export_canonical(
     )
 
 
+#: Adapter exports a release does not offer. A DCAT record exists to be
+#: harvested, and nothing behind the hub's sign-in can be; making release
+#: metadata harvestable is hub issue #307. See docs/datasets/publishing.md.
+NOT_FOR_RELEASES = frozenset({"dcat"})
+
+
+def release_export_options(profile: str, features: set[str]) -> list[dict[str, str]]:
+    """The adapter exports a release page offers: the dataset's, less NOT_FOR_RELEASES."""
+    return [
+        o for o in adapter_export_options(profile, features) if o["key"] not in NOT_FOR_RELEASES
+    ]
+
+
 @router.get("/releases/{release_id}/export/adapter/{fmt}")
 async def release_export_adapter(
     request: Request, release_id: str, fmt: str, session: DbSession, user: CurrentUser
 ) -> Response:
     """The release through a metaseed integration adapter, exactly as the format prescribes."""
+    if fmt in NOT_FOR_RELEASES:
+        raise HTTPException(status_code=404, detail=f"{fmt} export is not offered for a release.")
     action = export_action(request, fmt)
     release = await _readable_release(session, release_id, user)
     require_offered(action, fmt, release.profile)
