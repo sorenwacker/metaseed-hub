@@ -1,12 +1,10 @@
-"""What a release page offers beyond its record: newer releases, changes, exports, DCAT, graph.
+"""What a release page offers beyond its record: newer releases, changes, exports, graph.
 
-See docs/datasets/publishing.md, *Viewing a release* and *Catalogue record*.
+See docs/datasets/publishing.md, *Viewing a release*.
 """
 
 from __future__ import annotations
 
-import json
-import re
 from io import BytesIO
 
 import yaml
@@ -29,12 +27,6 @@ async def _two_releases(session):
     await set_title(session, dataset, owner, "Sand cores")
     second = await publish_release(session, dataset, owner)
     return owner, dataset, first, second
-
-
-def _jsonld(html: str) -> dict:
-    match = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
-    assert match, "the release page embeds no DCAT record"
-    return json.loads(match.group(1))
 
 
 class TestNewerReleases:
@@ -111,28 +103,6 @@ class TestExports:
         assert get_page(f"/hub/releases/{first.id}/export/yaml", owner.token).status_code == 404
 
 
-class TestTheCatalogueRecord:
-    async def test_it_describes_the_release_and_the_one_before(self, session, app_db) -> None:
-        owner, _dataset, first, second = await _two_releases(session)
-
-        record = json.dumps(_jsonld(get_page(f"/hub/releases/{second.id}", owner.token).text))
-
-        assert "http://purl.org/dc/terms/license" in record or "dct:license" in record
-        assert "spdx.org/licenses/CC-BY-4.0" in record
-        assert f"/hub/releases/{first.id}" in record  # dcat:previousVersion
-        assert "Ada Example" in record  # dct:creator: in the hub, the curators
-        assert second.content_hash.removeprefix("sha256:") in record  # spdx:checksum
-        assert "http://purl.org/adms/status/Completed" in record
-
-    async def test_a_withdrawn_release_says_so_in_its_record(self, session, app_db) -> None:
-        owner, _dataset, first, _second = await _two_releases(session)
-        post_form(f"/hub/releases/{first.id}/unpublish", owner.token, {"reason": "Wrong"})
-
-        record = json.dumps(_jsonld(get_page(f"/hub/releases/{first.id}", owner.token).text))
-
-        assert "http://purl.org/adms/status/Withdrawn" in record
-
-
 class TestTheGraph:
     async def test_a_release_has_its_own_graph(self, session, app_db) -> None:
         owner, _dataset, first, _second = await _two_releases(session)
@@ -147,26 +117,3 @@ class TestTheGraph:
         release_page = get_page(f"/hub/releases/{first.id}", owner.token).text
         assert f'href="/hub/releases/{first.id}/graph"' in release_page
         assert f'href="/hub/releases/{first.id}/export/yaml"' in release_page
-
-
-class TestCuratorsInTheRecord:
-    async def test_an_imported_release_names_its_curators_as_contributors(
-        self, session, app_db
-    ) -> None:
-        owner = await person(session)
-        origin = {
-            "kind": "repository",
-            "repository": "ENA",
-            "identifier": "PRJEB1234",
-            "record_url": "https://www.ebi.ac.uk/ena/browser/view/PRJEB1234",
-            "license": "https://www.insdc.org/policy/",
-            "retrieved_at": "2026-11-28T09:30:00+00:00",
-            "creators": [{"name": "Example Sequencing Centre", "orcid": ""}],
-        }
-        dataset = await dataset_of(session, owner, origin=origin)
-        release = await publish_release(session, dataset, owner)
-
-        text = json.dumps(_jsonld(get_page(f"/hub/releases/{release.id}", owner.token).text))
-
-        assert "http://purl.org/dc/terms/contributor" in text or "dct:contributor" in text
-        assert "Example Sequencing Centre" in text and "Ada Example" in text

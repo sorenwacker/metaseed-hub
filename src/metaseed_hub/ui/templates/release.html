@@ -32,8 +32,6 @@
 
 {% block content %}
 {% from "partials/origin_macros.html" import origin_text %}
-{# The catalogue record: docs/datasets/publishing.md, "Catalogue record". #}
-<script type="application/ld+json">{{ dcat_jsonld | safe }}</script>
 <div class="release-page" data-testid="release-page">
     <header class="page-header">
         <h1>{{ release.name }}, release {{ release.release_number }}</h1>

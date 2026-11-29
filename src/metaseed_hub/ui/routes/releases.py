@@ -193,7 +193,6 @@ async def release_page(
             "previous": previous,
             "changes": detailed_diff(previous.data, release.data) if previous and live else [],
             "export_options": adapter_export_options(release.profile, granted(request)),
-            "dcat_jsonld": _script_safe(release_record(request, release, previous)),
             "audiences": await collaborations_of(session, db_user.id) if manages else [],
             "citation": citation(release),
             "short_hash": short_hash(release),
@@ -334,85 +333,8 @@ async def unpublish_release(
     return _redirect(f"/hub/releases/{release.id}")
 
 
-def _script_safe(document: str) -> str:
-    """JSON safe to place inside a script element."""
-    return document.replace("</", "<\\/")
-
-
 def _release_url(request: Request, release: DatasetRelease) -> str:
     return str(request.url_for("release_page", release_id=release.id))
-
-
-def _agents(people: list[dict[str, str]]) -> list[Any]:
-    from metaseed.dcat import DcatAgent
-
-    return [
-        DcatAgent(name=p["name"], uri=f"https://orcid.org/{p['orcid']}" if p.get("orcid") else None)
-        for p in people
-    ]
-
-
-def release_record(
-    request: Request, release: DatasetRelease, previous: DatasetRelease | None
-) -> str:
-    """The release's DCAT record as JSON-LD.
-
-    See docs/datasets/publishing.md, *Catalogue record*.
-    """
-    from metaseed.dcat import (
-        DcatChecksum,
-        DcatDataset,
-        DcatDistribution,
-        PublicationContext,
-        build_published_dataset,
-    )
-    from metaseed.dcat.export import build_card
-    from metaseed.dcat.serialize import to_jsonld
-
-    url = _release_url(request, release)
-    card = None
-    if release.withdrawn_at is None:
-        try:
-            card = build_card(release_client(release))
-        except Exception:  # a card failure must not take the page down
-            card = None
-    origin = release.origin or {}
-    source = origin.get("record_url") if origin.get("kind") == "repository" else None
-    if origin.get("kind") == "release":
-        source = str(request.url_for("release_page", release_id=origin["release_id"]))
-    distributions = []
-    if release.withdrawn_at is None:
-        distributions.append(
-            DcatDistribution(
-                title="Canonical JSON",
-                download_url=f"{url}/export/canonical.json",
-                media_type="application/json",
-                checksum=DcatChecksum(
-                    algorithm="sha256", value=release.content_hash.removeprefix("sha256:")
-                ),
-            )
-        )
-    published = build_published_dataset(
-        card or DcatDataset(title=release.name),
-        PublicationContext(
-            landing_page=url,
-            license=release.license,
-            version=str(release.release_number),
-            previous_version=_release_url(request, previous) if previous else None,
-            is_version_of=str(request.url_for("dataset_editor", dataset_id=release.dataset_id)),
-            creators=_agents(release.creators),
-            # Curators are contributors where someone else created the data;
-            # in the hub they are the creators already.
-            contributors=_agents(release.curators)
-            if creators_of(release.origin) is not None
-            else [],
-            status="withdrawn" if release.withdrawn_at else "completed",
-            issued=release.created_at.isoformat(),
-            source=[source] if source else [],
-            distributions=distributions,
-        ),
-    )
-    return str(to_jsonld(published))
 
 
 async def _readable_release(session: DbSession, release_id: str, user: Any) -> DatasetRelease:
