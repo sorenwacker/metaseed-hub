@@ -85,6 +85,26 @@ async def test_a_write_lands_in_the_callers_own_account(server, session: AsyncSe
         assert "tree" in stored.data, "stored canonically, not as the raw payload"
 
 
+async def test_a_dataset_an_agent_creates_says_so(server, session: AsyncSession) -> None:
+    """An agent does not say where its data came from (docs/datasets/publishing.md)."""
+    _tenant, _user, secret, _token = await _user_with_token(
+        session, slug="mcp00031", email="origin@example.org"
+    )
+    create = await _tool(server, "create_dataset")
+    with _calling_with(secret):
+        await create("test-agent-origin", "miappe", "1.1")
+
+    from sqlalchemy import select
+
+    from metaseed_hub.database import db
+
+    async with db.session_factory() as check:
+        stored = (
+            await check.execute(select(Dataset).where(Dataset.name == "test-agent-origin"))
+        ).scalar_one()
+        assert stored.origin == {"kind": "api"}
+
+
 async def test_a_duplicate_name_is_refused(server, session: AsyncSession) -> None:
     tenant, _user, secret, _token = await _user_with_token(
         session, slug="mcp00009", email="dup@example.org"

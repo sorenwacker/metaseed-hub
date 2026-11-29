@@ -117,19 +117,22 @@ class CommentReaction(Base):
     user: Mapped["User"] = relationship("User", back_populates="comment_reactions")
 
 
-class SpecComment(TimestampMixin, Base):
-    """Threaded comments on a spec draft or on a published specification.
+class ThreadComment(TimestampMixin, Base):
+    """Threaded comments on a spec draft, a published specification or a dataset release.
 
-    A comment belongs to exactly one of the two: a release is discussed by
+    A comment belongs to exactly one of the three: a release is discussed by
     whoever can see it, a draft by whoever it is shared with, and the threads
-    never mix.
+    never mix. Stored in ``spec_comments``, the table's name from when only
+    specifications had threads.
     """
 
     __tablename__ = "spec_comments"
     __table_args__ = (
         CheckConstraint(
-            "num_nonnulls(spec_draft_id, spec_id) = 1", name="ck_spec_comments_one_subject"
+            "num_nonnulls(spec_draft_id, spec_id, dataset_release_id) = 1",
+            name="ck_spec_comments_one_subject",
         ),
+        Index("ix_spec_comments_dataset_release_id", "dataset_release_id"),
         Index("ix_spec_comments_spec_draft_id", "spec_draft_id"),
         Index("ix_spec_comments_spec_id", "spec_id"),
         Index("ix_spec_comments_parent_id", "parent_id"),
@@ -151,6 +154,11 @@ class SpecComment(TimestampMixin, Base):
         ForeignKey("specs.id", ondelete="CASCADE"),
         nullable=True,
     )
+    dataset_release_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False),
+        ForeignKey("dataset_releases.id", ondelete="CASCADE"),
+        nullable=True,
+    )
     user_id: Mapped[str] = mapped_column(
         UUID(as_uuid=False),
         ForeignKey("users.id", ondelete="CASCADE"),
@@ -165,24 +173,24 @@ class SpecComment(TimestampMixin, Base):
 
     # Relationships
     spec_draft: Mapped["SpecDraft | None"] = relationship("SpecDraft", back_populates="comments")
-    user: Mapped["User"] = relationship("User", back_populates="spec_comments")
-    parent: Mapped["SpecComment | None"] = relationship(
-        "SpecComment", remote_side="SpecComment.id", back_populates="replies"
+    user: Mapped["User"] = relationship("User", back_populates="thread_comments")
+    parent: Mapped["ThreadComment | None"] = relationship(
+        "ThreadComment", remote_side="ThreadComment.id", back_populates="replies"
     )
     # passive_deletes: same reasoning as Comment.replies — the FK cascade
     # removes replies, and the ORM must not null parent_id first.
-    replies: Mapped[list["SpecComment"]] = relationship(
-        "SpecComment",
+    replies: Mapped[list["ThreadComment"]] = relationship(
+        "ThreadComment",
         back_populates="parent",
-        order_by="SpecComment.created_at",
+        order_by="ThreadComment.created_at",
         passive_deletes=True,
     )
-    reactions: Mapped[list["SpecCommentReaction"]] = relationship(
-        "SpecCommentReaction", back_populates="comment", cascade="all, delete-orphan"
+    reactions: Mapped[list["ThreadCommentReaction"]] = relationship(
+        "ThreadCommentReaction", back_populates="comment", cascade="all, delete-orphan"
     )
 
 
-class SpecCommentReaction(Base):
+class ThreadCommentReaction(Base):
     """User reactions (like/dislike) on spec comments."""
 
     __tablename__ = "spec_comment_reactions"
@@ -214,5 +222,5 @@ class SpecCommentReaction(Base):
     )
 
     # Relationships
-    comment: Mapped["SpecComment"] = relationship("SpecComment", back_populates="reactions")
-    user: Mapped["User"] = relationship("User", back_populates="spec_comment_reactions")
+    comment: Mapped["ThreadComment"] = relationship("ThreadComment", back_populates="reactions")
+    user: Mapped["User"] = relationship("User", back_populates="thread_comment_reactions")

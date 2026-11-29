@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     # Only for annotations: the real links are resolved by name through
     # SQLAlchemy's registry, so no module imports another at runtime and
     # there is nothing to form a cycle.
-    from .comments import SpecComment
+    from .comments import ThreadComment
     from .identity import Tenant, User
 
 from .mixins import MemberMixin, SoftDeleteMixin, TimestampMixin
@@ -183,10 +183,10 @@ class SpecDraft(TimestampMixin, Base):
     members: Mapped[list["SpecDraftMember"]] = relationship(
         "SpecDraftMember", back_populates="spec_draft", cascade="all, delete-orphan"
     )
-    comments: Mapped[list["SpecComment"]] = relationship(
-        "SpecComment",
+    comments: Mapped[list["ThreadComment"]] = relationship(
+        "ThreadComment",
         back_populates="spec_draft",
-        order_by="SpecComment.created_at",
+        order_by="ThreadComment.created_at",
         cascade="all, delete-orphan",
     )
 

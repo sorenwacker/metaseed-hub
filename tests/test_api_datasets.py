@@ -250,6 +250,20 @@ async def test_create_in_own_tenant_succeeds(
 
 
 @pytest.mark.asyncio
+async def test_a_dataset_created_through_the_api_says_so(
+    session: AsyncSession, caller: TokenUser, own_tenant_id: str
+) -> None:
+    """The client does not say where its data came from (docs/datasets/publishing.md)."""
+    payload = {"tenant_id": own_tenant_id, "name": "pushed", "profile": "miappe", "version": "1.1"}
+    async with _build_client(session, caller) as client:
+        resp = await client.post("/api/datasets", json=payload)
+
+    stored = await session.get(Dataset, resp.json()["id"])
+    await session.refresh(stored)
+    assert stored.origin == {"kind": "api"}
+
+
+@pytest.mark.asyncio
 async def test_create_rejects_invalid_name(
     session: AsyncSession, caller: TokenUser, own_tenant_id: str
 ) -> None:

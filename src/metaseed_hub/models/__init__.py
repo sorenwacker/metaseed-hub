@@ -20,15 +20,16 @@ from .comments import (
     Comment,
     CommentReaction,
     ReactionType,
-    SpecComment,
-    SpecCommentReaction,
+    ThreadComment,
+    ThreadCommentReaction,
 )
-from .datasets import Dataset, DatasetMember, DatasetVersion
+from .datasets import Dataset, DatasetEvent, DatasetMember, DatasetVersion
 from .identity import Tenant, User, UserFeature
 from .import_jobs import ImportJob
 from .mixins import SoftDeleteMixin, TimestampMixin
 from .notifications import Notification
 from .operations import ApiToken, ErrorEvent, SeekConnection
+from .releases import DatasetRelease
 from .specs import (
     Spec,
     SpecDraft,
@@ -46,7 +47,9 @@ __all__ = [
     "CommentReaction",
     "Dataset",
     "DatasetCollaborationGrant",
+    "DatasetEvent",
     "DatasetMember",
+    "DatasetRelease",
     "DatasetVersion",
     "ErrorEvent",
     "GroupMembership",
@@ -57,8 +60,8 @@ __all__ = [
     "SoftDeleteMixin",
     "Spec",
     "SpecCollaborationGrant",
-    "SpecComment",
-    "SpecCommentReaction",
+    "ThreadComment",
+    "ThreadCommentReaction",
     "SpecDraft",
     "SpecDraftCollaborationGrant",
     "SpecDraftMember",

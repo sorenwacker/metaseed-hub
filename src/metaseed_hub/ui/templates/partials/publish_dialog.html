@@ -1,0 +1,76 @@
+{# Publishing a dataset as a release: docs/datasets/publishing.md, "Publishing".
+   Shown to owners only. #}
+<button type="button" class="btn btn-sm btn-success" data-testid="publish-button"
+        onclick="document.getElementById('publish-dialog').showModal()"
+        title="Publish a frozen copy of this dataset">Publish</button>
+<dialog id="publish-dialog" class="share-dialog" data-testid="publish-dialog">
+    <div class="share-dialog-header">
+        <h2>Publish a release</h2>
+        <button type="button" class="btn btn-sm btn-ghost" onclick="this.closest('dialog').close()" title="Close">&times;</button>
+    </div>
+    <form class="publish-dataset-form" hx-post="/hub/datasets/{{ dataset.id }}/publish"
+          hx-target="#publish-result" hx-swap="innerHTML">
+        <p class="form-help">A frozen copy of what the dataset holds now. You keep editing the dataset; publishing again makes the next release.</p>
+        <label for="publish-audience">Audience</label>
+        <select id="publish-audience" name="audience_urn" class="form-input">
+            {% for audience in publish.audiences %}
+            <option value="{{ audience.urn }}">{{ audience.label }}</option>
+            {% endfor %}
+            <option value="">{{ publish.everyone_label }}</option>
+        </select>
+
+        {% if publish.fixed_creators %}
+        <p class="publish-fixed-creators" data-testid="publish-fixed-creators">
+            <strong>Cited as:</strong> {{ publish.fixed_creators|map(attribute='name')|join(', ') }}.
+            <span class="form-help">The source's creators, recorded at import; you are credited as curator.</span>
+        </p>
+        {% endif %}
+        <fieldset class="publish-curators">
+            <legend>Curators, who prepared this release{% if not publish.fixed_creators %}; cited in this order{% endif %}</legend>
+            <div class="publish-curator-list">
+                <div class="publish-curator" data-testid="publish-curator">
+                    <input type="text" name="curator_name" class="form-input" aria-label="Curator name"
+                           placeholder="Name" value="{{ publish.publisher_name }}">
+                    <input type="text" name="curator_orcid" class="form-input" aria-label="ORCID iD" placeholder="ORCID iD (optional)">
+                    <span class="publish-curator-moves">
+                        <button type="button" class="btn btn-sm btn-ghost" data-move-curator-up title="Move up">&uarr;</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-move-curator-down title="Move down">&darr;</button>
+                    </span>
+                </div>
+            </div>
+            {# Rows are added from this template, as many as the release needs;
+               its inputs are inert, so the template itself is never submitted. #}
+            <template class="publish-curator-template">
+                <div class="publish-curator" data-testid="publish-curator">
+                    <input type="text" name="curator_name" class="form-input" aria-label="Curator name" placeholder="Name">
+                    <input type="text" name="curator_orcid" class="form-input" aria-label="ORCID iD" placeholder="ORCID iD (optional)">
+                    <span class="publish-curator-moves">
+                        <button type="button" class="btn btn-sm btn-ghost" data-move-curator-up title="Move up">&uarr;</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-move-curator-down title="Move down">&darr;</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-remove-curator title="Remove this curator">&times;</button>
+                    </span>
+                </div>
+            </template>
+            <button type="button" class="btn btn-sm" data-add-curator data-testid="add-curator">+ Add curator</button>
+        </fieldset>
+
+        <label for="publish-license">License</label>
+        {% if publish.fixed_license %}
+        <input type="text" id="publish-license" class="form-input" value="{{ publish.fixed_license }}" readonly>
+        <p class="form-help">Attached at import: a release keeps the source's terms.</p>
+        {% else %}
+        <input type="text" id="publish-license" name="license_choice" class="form-input" value="{{ publish.default_license }}">
+        <p class="form-help">An SPDX identifier such as CC-BY-4.0 or CC0-1.0, or a link to the terms.</p>
+        {% endif %}
+
+        <label for="publish-note">Release note (optional)</label>
+        <textarea id="publish-note" name="release_note" class="form-input" rows="2"></textarea>
+
+        <label class="publish-confirm">
+            <input type="checkbox" name="personal_data_checked" required>
+            I have checked that this release contains no personal data its audience should not see.
+        </label>
+        <div id="publish-result"></div>
+        <button type="submit" class="btn btn-success">Publish</button>
+    </form>
+</dialog>

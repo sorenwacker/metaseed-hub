@@ -1,0 +1,14 @@
+{# How an origin is worded, shared by the overview and the timeline so the two
+   cannot describe one dataset differently. #}
+{% macro origin_text(origin) -%}
+{% if not origin %}Origin not recorded
+{%- elif origin.kind == "repository" %}Imported from {{ origin.repository }}
+{% if origin.record_url %}<a href="{{ origin.record_url }}" target="_blank" rel="noopener">{{ origin.identifier }}</a>{% else %}{{ origin.identifier }}{% endif %}
+{% if origin|retrieved_on %} on {{ origin|retrieved_on }}{% endif %}
+{%- elif origin.kind == "file" %}Imported from the file {{ origin.file_name }}
+{%- elif origin.kind == "example" %}The worked example of {{ origin.profile }} {{ origin.version }}
+{%- elif origin.kind == "release" %}A copy of release {{ origin.release_number }} of {{ origin.dataset_name }} ({{ origin.content_hash[:19] }})
+{%- elif origin.kind == "api" %}Created through the REST API or by an agent
+{%- else %}Created empty
+{%- endif %}
+{%- endmacro %}

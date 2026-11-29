@@ -74,7 +74,7 @@ Your name and address are shown to a collaboration only after you say so. For ea
 
 ### Publishing to a collaboration
 
-A specification can be published so that only a collaboration's members see it, which is the middle ground between a private draft and a release to the whole hub. See [Who can see it](spec-builder/publishing.md#who-can-see-it).
+A specification or a dataset release can be published so that only a collaboration's members see it, which is the middle ground between a private item and a release to the whole hub. See [Who can see it](spec-builder/publishing.md#who-can-see-it) for specifications and [Publishing a dataset](datasets/publishing.md#who-can-see-it) for datasets.
 
 ### Sharing with a collaboration
 
@@ -93,7 +93,7 @@ The **Comments** tab provides threaded discussion on a dataset.
 - React to a comment with **Like** or **Dislike**.
 - Delete a comment you authored.
 
-Specification drafts have their own **Comments** tab that works the same way, and so does a published specification: a release can be discussed by everyone who can see it, which is the collaboration it was published to, or every user of the hub. Comments on a release belong to that version: a new version starts with none, and forking a specification into a draft does not carry them over. Someone who cannot see a specification can neither open it nor read or write its comments.
+Specification drafts have their own **Comments** tab that works the same way, and so does a published specification: a release can be discussed by everyone who can see it, which is the collaboration it was published to, or every user of the hub. Comments on a release belong to that version: a new version starts with none, and forking a specification into a draft does not carry them over. Someone who cannot see a specification can neither open it nor read or write its comments. A [published dataset release](datasets/publishing.md#viewing-a-release) takes comments by the same rules.
 
 ## Notifications
 
@@ -102,12 +102,12 @@ The hub tells you about things that happened to your items while you were not lo
 You are notified when
 
 - someone shares a dataset, a specification draft or a published specification with you, changes your role on it, or removes your access;
-- someone comments on a dataset or a draft you own, or on a specification you published, or replies to a comment of yours;
-- someone shares an item with a collaboration or group you are in, or publishes a specification to one.
+- someone comments on a dataset or a draft you own, or on a specification or dataset release you published, or replies to a comment of yours;
+- someone shares an item with a collaboration or group you are in, or publishes a specification or a dataset release to one.
 
 Administrators are also notified of [server errors](administration.md#errors).
 
-You are not notified of your own actions, and one action produces at most one entry per person: the owner of a dataset who is also the author of the comment replied to gets the reply, not a second entry for the comment. Who is in a collaboration is read from the membership recorded at each person's last sign-in, so someone who has not signed in since joining is not notified. Changing the role of a collaboration grant, or removing one, produces no notification, and neither does publishing a specification to every user of the hub.
+You are not notified of your own actions, and one action produces at most one entry per person: the owner of a dataset who is also the author of the comment replied to gets the reply, not a second entry for the comment. Who is in a collaboration is read from the membership recorded at each person's last sign-in, so someone who has not signed in since joining is not notified. Changing the role of a collaboration grant, or removing one, produces no notification, and neither does publishing a specification or a dataset release to every user of the hub.
 
 The count on the bell is refreshed once a minute while a page is open. The list is part of the web interface; a client using an access token (metaseed, MCP clients) cannot read it.
 

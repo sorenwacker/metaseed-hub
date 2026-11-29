@@ -290,7 +290,7 @@ async def test_the_editor_offers_the_publishers_collaborations(
 
 
 async def test_publishing_to_a_collaboration_records_it(session: AsyncSession, app_db) -> None:
-    from metaseed_hub.ui.spec_builder.publishing import audience_for_publisher
+    from metaseed_hub.audience import audience_for_publisher
 
     tenant, author = await _person(session, "pub-author", [PHENO])
 
@@ -305,8 +305,8 @@ async def test_publishing_to_a_collaboration_you_are_not_in_is_refused(
     session: AsyncSession, app_db
 ) -> None:
     """Otherwise a specification could be handed to a group one cannot see."""
+    from metaseed_hub.audience import audience_for_publisher
     from metaseed_hub.collaborations import NotInCollaborationError
-    from metaseed_hub.ui.spec_builder.publishing import audience_for_publisher
 
     _tenant, author = await _person(session, "pub-outsider", [OTHER])
 
@@ -333,8 +333,8 @@ async def test_the_specs_page_names_the_audience(session: AsyncSession, app_db) 
 async def test_publishing_names_a_collaboration_not_a_group(session: AsyncSession, app_db) -> None:
     """Sharing reaches a group; publishing does not. A release belongs to the
     collaboration, so its groups are not offered and are refused if named."""
+    from metaseed_hub.audience import audience_for_publisher
     from metaseed_hub.collaborations import NotInCollaborationError
-    from metaseed_hub.ui.spec_builder.publishing import audience_for_publisher
 
     _tenant, author = await _person(session, "group-publisher", [PHENO])
 

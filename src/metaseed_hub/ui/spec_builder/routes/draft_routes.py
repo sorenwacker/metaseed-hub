@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from starlette.responses import Response
 
+from metaseed_hub.audience import audience_for_publisher
 from metaseed_hub.collaborations import NotInCollaborationError, collaborations_of
 from metaseed_hub.models import Dataset, Spec, SpecDraft, SpecDraftMember, SpecStatus, User
 from metaseed_hub.notifications import collaboration_reached
@@ -39,7 +40,6 @@ from metaseed_hub.ui.spec_builder.access import (
     delete_draft as delete_draft_row,
 )
 from metaseed_hub.ui.spec_builder.cache import state_cache
-from metaseed_hub.ui.spec_builder.publishing import audience_for_publisher
 from metaseed_hub.ui.spec_builder.versioning import bump_refusal, latest_published_spec
 from metaseed_hub.ui.spec_builder_helpers import (
     create_empty_spec,

@@ -30,6 +30,9 @@
             <div class="sidebar-share">
                 {% set share_url = "/hub/sharing/dataset/" ~ dataset.id %}
                 {% include "partials/share_button.html" %}
+                {# Beside Share: sharing decides who works on the dataset,
+                   publishing who reads a frozen copy of it. Owners only. #}
+                {% if publish %}{% include "partials/publish_dialog.html" %}{% endif %}
             </div>
         </div>
 

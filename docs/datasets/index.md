@@ -17,6 +17,8 @@ Open **Datasets** in the header. The list holds every dataset you own and every 
 
 The filters live in the page address, so a filtered table can be bookmarked or sent to a colleague, who sees it narrowed the same way over their own datasets. Click a row to open the editor.
 
+Below the list, **Published Datasets** lists the dataset releases published to you or to everyone. See [Publishing a dataset](publishing.md#finding-releases).
+
 ## Creating a dataset
 
 1. Click **+ New Dataset**.
@@ -34,7 +36,7 @@ The editor has three areas:
 
 | Area | Contents |
 |------|----------|
-| Left sidebar | **+ &lt;Entity&gt;** buttons for entity types not yet added, **Share** under the dataset's name, the dataset actions, and the entity tree |
+| Left sidebar | **+ &lt;Entity&gt;** buttons for entity types not yet added, **Share** and, for owners, [**Publish**](publishing.md) under the dataset's name, the dataset actions, and the entity tree |
 | Center | The [entity overview](entities.md#the-entity-overview) with **History** and **Comments** tabs when no entity is selected; otherwise the form for the selected entity |
 
 From the sidebar you can also **Validate** the dataset, open the **Graph** view, **Import** into the dataset and **Export** it. **Delete** stands alone at the foot of the sidebar, apart from the routine actions.
@@ -52,11 +54,12 @@ See:
 - [Editing entities](entities.md) — entity tree, forms, inline tables, validation
 - [Graph view](graph.md) — visualize entity structure
 - [Versions and history](versions.md) — diff and restore
+- [Publishing a dataset](publishing.md) — releases for a collaboration or the whole hub
 - [Importing and exporting](import-export.md)
 
 ## Deleting a dataset
 
-Click **Delete** (the red button at the foot of the dataset sidebar) and confirm. A deleted dataset is removed from your list and excluded from all queries. Deletion is a soft delete: see [Versions and history](versions.md#soft-delete) for what this means.
+Click **Delete** (the red button at the foot of the dataset sidebar) and confirm. A dataset with a release still published cannot be deleted until the release is unpublished (see [Publishing a dataset](publishing.md#deleting-a-dataset-that-has-releases)). A deleted dataset is removed from your list and excluded from all queries. Deletion is a soft delete: see [Versions and history](versions.md#soft-delete) for what this means.
 
 ## FAIR exposure
 

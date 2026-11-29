@@ -11,6 +11,7 @@ from metaseed_hub.ui.routes.entity import router as entity_router
 from metaseed_hub.ui.routes.notifications import router as notifications_router
 from metaseed_hub.ui.routes.ontology_api import router as ontology_router
 from metaseed_hub.ui.routes.people import router as people_router
+from metaseed_hub.ui.routes.releases import router as releases_router
 from metaseed_hub.ui.routes.repository_import import router as repository_import_router
 from metaseed_hub.ui.routes.seek import router as seek_router
 from metaseed_hub.ui.routes.sharing import router as sharing_router
@@ -31,5 +32,6 @@ __all__ = [
     "ontology_router",
     "notifications_router",
     "people_router",
+    "releases_router",
     "table_router",
 ]

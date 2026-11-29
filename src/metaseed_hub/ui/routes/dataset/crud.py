@@ -17,6 +17,7 @@ from sqlalchemy.orm import selectinload
 from starlette.concurrency import run_in_threadpool
 
 from metaseed_hub.audience import visible_specs
+from metaseed_hub.dataset_origin import EMPTY, example_origin, file_origin, repository_origin
 from metaseed_hub.features import feature_of_action, granted
 from metaseed_hub.models import (
     Spec,
@@ -24,6 +25,7 @@ from metaseed_hub.models import (
     SpecDraftMember,
     SpecStatus,
 )
+from metaseed_hub.releases import DatasetHasReleasesError, refuse_deletion_with_releases
 from metaseed_hub.repositories.datasets import DuplicateDatasetNameError, create_dataset
 from metaseed_hub.ui.dependencies import (
     CurrentUser,
@@ -377,6 +379,7 @@ async def dataset_import(
             creator_id=db_user.id,
             spec_draft_id=spec_draft_id,
             spec_id=spec_id,
+            origin=file_origin(file.filename),
         )
     except ProfileChoiceNotFoundError as missing:
         return RedirectResponse(f"/hub/datasets/new?error={missing.code}", status_code=302)
@@ -553,6 +556,8 @@ async def dataset_import_source(
 
     state.facade = client.facade
     state.invalidate_cache()
+    # The import replaced the whole (empty) dataset, so it is now that record.
+    dataset.origin = repository_origin(client, dataset.profile, value.strip())
     await save_dataset_state(session, dataset, state, user)
 
     response = HTMLResponse(status_code=200)
@@ -600,6 +605,7 @@ async def dataset_create(
             creator_id=db_user.id,
             spec_draft_id=spec_draft_id,
             spec_id=spec_id,
+            origin=example_origin(profile, version) if load_example == "true" else EMPTY,
         )
     except DuplicateDatasetNameError as refused:
         return _duplicate_name_redirect(refused)
@@ -675,6 +681,15 @@ async def dataset_delete(
         response = Response(status_code=200)
         response.headers["HX-Trigger"] = (
             '{"showToast": {"message": "Dataset not found or access denied", "type": "error"}}'
+        )
+        return response
+
+    try:
+        await refuse_deletion_with_releases(session, dataset.id)
+    except DatasetHasReleasesError as refused:
+        response = Response(status_code=200)
+        response.headers["HX-Trigger"] = json.dumps(
+            {"showToast": {"message": str(refused), "type": "error"}}
         )
         return response
 
@@ -768,6 +783,7 @@ async def dataset_load_example(
     # facade-based save would drop them.
     state = await ensure_dataset_facade_for_write(dataset, session)
     facade = state.get_or_create_facade()
+    was_empty = not state.nodes_by_id
 
     try:
         node = add_entity_node(state, root_entity, example_data)
@@ -777,6 +793,11 @@ async def dataset_load_example(
         example_errors = create_nested_nodes(state, facade, node, root_entity, example_data_copy)
         if example_errors:
             logger.error(f"Example load errors: {example_errors[:5]}")
+
+        # Appended to authored entities, the example is not where the dataset
+        # came from; filling an empty one, it is.
+        if was_empty:
+            dataset.origin = example_origin(dataset.profile, dataset.version)
 
         # Save to database with version history
         await save_dataset_state(session, dataset, state, user)

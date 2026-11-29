@@ -19,6 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from metaseed_hub.dataset_events import record_event
 from metaseed_hub.models import Dataset
 from metaseed_hub.sharing import record_creator, resource_for
 
@@ -55,6 +56,7 @@ async def create_dataset(
     spec_draft_id: str | None = None,
     spec_id: str | None = None,
     data: dict[str, Any] | None = None,
+    origin: dict[str, Any] | None = None,
 ) -> Dataset:
     """Insert a dataset and make its creator the owner, without committing.
 
@@ -69,6 +71,8 @@ async def create_dataset(
         spec_draft_id: Draft specification the dataset is built on, if any.
         spec_id: Published specification the dataset is built on, if any.
         data: Initial stored contents; empty when omitted.
+        origin: Where the dataset came from, built by
+            :mod:`metaseed_hub.dataset_origin`.
 
     Returns:
         The flushed dataset, with its id assigned.
@@ -85,10 +89,12 @@ async def create_dataset(
         spec_draft_id=spec_draft_id,
         spec_id=spec_id,
         data=data if data is not None else {},
+        origin=origin,
     )
     session.add(dataset)
     await _flush_or_refuse(session, tenant_id, name)
     await record_creator(session, resource_for("dataset"), dataset, creator_id)
+    await record_event(session, dataset.id, "created", creator_id, {"origin": origin})
     return dataset
 
 

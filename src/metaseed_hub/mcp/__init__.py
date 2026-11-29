@@ -31,6 +31,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from metaseed.agent.mcp.server import SPEC_BUILDING_INSTRUCTIONS
 from sqlalchemy import select
 
+from metaseed_hub import dataset_origin
 from metaseed_hub.audience import visible_specs
 from metaseed_hub.auth import verify_token as verify_oidc_token
 from metaseed_hub.database import db
@@ -46,6 +47,7 @@ from metaseed_hub.models import (
     SpecStatus,
     User,
 )
+from metaseed_hub.releases import DatasetHasReleasesError, refuse_deletion_with_releases
 from metaseed_hub.repositories import datasets as dataset_repository
 from metaseed_hub.specifications import published_spec
 from metaseed_hub.tokens import token_from_header
@@ -621,6 +623,7 @@ def create_mcp_server(name: str = "metaseed-hub") -> FastMCP:
                     version=version,
                     creator_id=user.id,
                     spec_id=spec_id,
+                    origin=dataset_origin.API,
                 )
             except dataset_repository.DuplicateDatasetNameError as refused:
                 raise ValueError(str(refused)) from refused
@@ -710,6 +713,10 @@ def create_mcp_server(name: str = "metaseed-hub") -> FastMCP:
         """
         async with _caller() as (session, user):
             dataset = await _owned_dataset(session, user, name)
+            try:
+                await refuse_deletion_with_releases(session, dataset.id)
+            except DatasetHasReleasesError as refused:
+                raise ValueError(str(refused)) from refused
             dataset.soft_delete()
             await session.commit()
             logger.info("mcp: %s deleted dataset %r", user.email, name)

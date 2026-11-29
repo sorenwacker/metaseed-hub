@@ -573,3 +573,38 @@ document.addEventListener('change', function (e) {
         describeOntologyTerms(e.target);
     }
 });
+
+// A button with data-copy puts its value on the clipboard (a release's
+// citation and link), and says so on the button for a moment.
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-copy]');
+    if (!button || !navigator.clipboard) return;
+    navigator.clipboard.writeText(button.dataset.copy).then(function () {
+        const label = button.textContent;
+        button.textContent = 'Copied';
+        setTimeout(function () { button.textContent = label; }, 1500);
+    });
+});
+
+// The Publish dialog's curators: + Add curator appends a row from the
+// fieldset's template, the arrows move a row, and a row's x removes it. The
+// publisher's own first row has no x. docs/datasets/publishing.md, "Publishing".
+document.addEventListener('click', function (event) {
+    const add = event.target.closest('[data-add-curator]');
+    if (add) {
+        const fieldset = add.closest('fieldset');
+        const row = fieldset.querySelector('.publish-curator-template').content.firstElementChild.cloneNode(true);
+        fieldset.querySelector('.publish-curator-list').appendChild(row);
+        row.querySelector('input').focus();
+        return;
+    }
+    const row = event.target.closest('.publish-curator');
+    if (!row) return;
+    if (event.target.closest('[data-remove-curator]')) {
+        row.remove();
+    } else if (event.target.closest('[data-move-curator-up]') && row.previousElementSibling) {
+        row.parentElement.insertBefore(row, row.previousElementSibling);
+    } else if (event.target.closest('[data-move-curator-down]') && row.nextElementSibling) {
+        row.parentElement.insertBefore(row.nextElementSibling, row);
+    }
+});

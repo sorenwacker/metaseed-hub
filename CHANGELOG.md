@@ -5,7 +5,19 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Discussing releases.** A release has a comment thread for everyone in its audience, like a published specification's; a comment tells the release's author, a reply the author of the comment replied to. Publishing a release to a collaboration tells its members, with a link to the release. A withdrawn release's thread is gone with its data.
+- **A release page links what a reader needs next.** A notice when a newer release exists, the changes since the previous release, exports in YAML (headed by a comment block naming the release, its hash, license and link), Excel (with a first *Release* sheet), the release's canonical JSON (the bytes its content hash is computed over) and the profile's adapter formats and its own graph.
+- **Reusing and managing releases.** **Copy** on a release, or beside it under **Published Datasets**, creates an editable dataset in your account that keeps the release's license; a release of the copy names the original release as its source. The release's author and the dataset's owners can **Change audience** (widening asks for the personal-data confirmation again) and **Unpublish** with a reason; a withdrawn release's page keeps its citation and says when, by whom and why, without its data. A dataset with a published release cannot be deleted from the web interface, the REST API (409) or the MCP tool.
+- **Publishing a dataset.** An owner clicks **Publish**, beside **Share** under the dataset's name, chooses a collaboration (with its member count) or everyone, names its curators (as many as needed, in an order set with arrows), confirms the license and that the release holds no personal data its audience should not see, and gets a release: a frozen copy with its number, content hash, dataset version, a copy of its specification, origin, creators, license and note. The dataset stays editable. Publishing is refused for an empty dataset, one that does not validate, one whose specification the audience could not open, and content already published. A dataset imported from a repository keeps the license and the creators recorded at import: it is cited by the source's creators and credits the curators as *Curated by*, so nobody becomes an author of someone else's data by publishing it; a dataset authored in the hub is cited by its curators. Releases are listed under **Published Datasets** on the Datasets page and open read-only with a citation; the History tab records each publication. See *Publishing a dataset* in the documentation.
+- The History tab shows a **Created** event with the dataset's origin, among the editing sessions in time order. **Named only** leaves events out.
+- Every dataset records where it came from, shown at the top of its **Entities** tab: the repository record it was imported from with a link, the retrieval date and the license metaseed attached at import (the record's own, else the repository's terms, such as the INSDC policy for ENA); the file it was imported from; the profile example; or that it was created empty, through the REST API or by an agent. Datasets created earlier show nothing. Needs metaseed 0.75.0.
 - The History tab of a dataset groups saves into editing sessions: saves by one person no more than 30 minutes apart form one row with their count and time span. A version can be given a name and a note (editors and the owner), and **Named only** lists those. Each new version records the specification name and version it was saved under.
+
+### Changed
+- The comment model behind specification threads is `ThreadComment` (was `SpecComment`), since dataset releases use it too; the table keeps its name.
+
+### Fixed
+- The History documentation described Shared, Exported and Restored events and a content hash on each version that the hub never recorded; it now describes what is recorded.
 
 ## [0.85.0] - 261127
 

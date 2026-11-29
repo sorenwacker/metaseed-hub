@@ -14,6 +14,7 @@ from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, FileSystemLoader
+from metaseed.dcat import spdx_license_uri
 from metaseed.logging import OneLineFormatter
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,6 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from metaseed_hub.audience import audience_label
 from metaseed_hub.collaborations import unanswered
 from metaseed_hub.database import get_session
+from metaseed_hub.dataset_origin import retrieved_on
 from metaseed_hub.models import SpecDraft
 from metaseed_hub.sharing import accessible_ids, granting_urns, resource_for
 from metaseed_hub.ui.dataset_list import (
@@ -60,6 +62,7 @@ from metaseed_hub.ui.routes import (
     notifications_router,
     ontology_router,
     people_router,
+    releases_router,
     repository_import_router,
     seek_router,
     sharing_router,
@@ -71,6 +74,7 @@ from metaseed_hub.ui.routes.auth import (
     REFRESH_TOKEN_MAX_AGE,
     refresh_access_token,
 )
+from metaseed_hub.ui.routes.releases import published_groups
 from metaseed_hub.ui.services.dataset_listing import datasets_visible_to
 from metaseed_hub.ui.spec_builder import create_spec_builder_router
 from metaseed_hub.ui.spec_builder_helpers import spec_label
@@ -88,6 +92,23 @@ logger = logging.getLogger("metaseed_hub")
 UI_DIR = Path(__file__).parent
 TEMPLATES_DIR = UI_DIR / "templates"
 STATIC_DIR = UI_DIR / "static"
+
+
+def register_filters(templates: Jinja2Templates) -> None:
+    """Register the hub's template filters.
+
+    One function for the application and the test suite's template loader, so a
+    template that renders in the app renders in a test.
+    """
+    templates.env.filters["escape_pattern"] = escape_pattern_hyphen
+    templates.env.filters["humanize"] = humanize_field_name
+    # A profile's slug alone reads as a typo ("jerm"); show its display
+    # name when that is the same name, differently cased.
+    templates.env.filters["spec_label"] = spec_label
+    templates.env.filters["audience_label"] = audience_label
+    templates.env.filters["retrieved_on"] = retrieved_on
+    # An SPDX identifier is linked to its spdx.org page; a terms URL to itself.
+    templates.env.filters["license_url"] = spdx_license_uri
 
 
 async def _granted_labels(session: AsyncSession, user_id: str) -> dict[str, str]:
@@ -280,13 +301,7 @@ def create_hub_app() -> FastAPI:
         ]
     )
 
-    # Register template filters
-    templates.env.filters["escape_pattern"] = escape_pattern_hyphen
-    templates.env.filters["humanize"] = humanize_field_name
-    # A profile's slug alone reads as a typo ("jerm"); show its display
-    # name when that is the same name, differently cased.
-    templates.env.filters["spec_label"] = spec_label
-    templates.env.filters["audience_label"] = audience_label
+    register_filters(templates)
 
     # Initialize templates for route modules
     init_dataset_templates(templates)
@@ -315,6 +330,7 @@ def create_hub_app() -> FastAPI:
     app.include_router(sharing_router)
     app.include_router(people_router)
     app.include_router(notifications_router)
+    app.include_router(releases_router)
 
     # Add spec builder routes
     spec_builder_router = create_spec_builder_router(templates)
@@ -403,6 +419,7 @@ def create_hub_app() -> FastAPI:
             "nav_active": "home",
             # Asked here, where a signed-in person lands, until answered.
             "unanswered": await unanswered(session, db_user.id),
+            "published": await published_groups(session, db_user.id),
         }
         # A search or a filter arrives from the page itself and wants only the
         # list back; a plain visit wants the page.

@@ -12,10 +12,8 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from fastapi import HTTPException
 
-from metaseed_hub.ui.routes.dataset.editor import (
-    _adapter_export_options,
-    dataset_export_adapter,
-)
+from metaseed_hub.ui.routes.dataset.editor import dataset_export_adapter
+from metaseed_hub.ui.services.adapter_export import adapter_export_options
 
 ALL_FEATURES = {"ena", "pride", "brapi", "metabolights", "seek", "dcat"}
 
@@ -32,13 +30,13 @@ def test_export_options_come_from_the_metaseed_registry() -> None:
     metaseed rather than being restated here."""
     # One PRIDE export: submission.px and its SDRF are parts of one submission,
     # so they arrive together in a single archive.
-    assert {o["key"] for o in _adapter_export_options("pride", ALL_FEATURES)} == {
+    assert {o["key"] for o in adapter_export_options("pride", ALL_FEATURES)} == {
         "pride",
         "dcat",
     }
     # A profile with no repository adapter still gets the DCAT catalogue record,
     # which describes a dataset under any profile — but no other profile's exporter.
-    assert {o["key"] for o in _adapter_export_options("darwin-core", ALL_FEATURES)} == {"dcat"}
+    assert {o["key"] for o in adapter_export_options("darwin-core", ALL_FEATURES)} == {"dcat"}
 
 
 @pytest.mark.asyncio

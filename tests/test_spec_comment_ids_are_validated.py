@@ -1,6 +1,6 @@
 """A malformed comment id is a 404, not a database error.
 
-`SpecComment.id` and `SpecComment.parent_id` are UUID-typed columns. Querying
+`ThreadComment.id` and `ThreadComment.parent_id` are UUID-typed columns. Querying
 them with a value like "abc" raises a DBAPIError on Postgres — a 500 for what
 is simply an id that cannot exist. SQLite, which the tests run on, coerces the
 value instead and returns no rows, so the deployment fails where the suite

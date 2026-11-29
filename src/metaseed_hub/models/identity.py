@@ -20,7 +20,7 @@ if TYPE_CHECKING:
     # Only for annotations: the real links are resolved by name through
     # SQLAlchemy's registry, so no module imports another at runtime and
     # there is nothing to form a cycle.
-    from .comments import Comment, CommentReaction, SpecComment, SpecCommentReaction
+    from .comments import Comment, CommentReaction, ThreadComment, ThreadCommentReaction
     from .datasets import Dataset, DatasetMember
     from .operations import ApiToken
     from .specs import Spec, SpecDraft, SpecMember
@@ -110,11 +110,11 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
     comment_reactions: Mapped[list["CommentReaction"]] = relationship(
         "CommentReaction", back_populates="user", passive_deletes=True
     )
-    spec_comments: Mapped[list["SpecComment"]] = relationship(
-        "SpecComment", back_populates="user", passive_deletes=True
+    thread_comments: Mapped[list["ThreadComment"]] = relationship(
+        "ThreadComment", back_populates="user", passive_deletes=True
     )
-    spec_comment_reactions: Mapped[list["SpecCommentReaction"]] = relationship(
-        "SpecCommentReaction", back_populates="user", passive_deletes=True
+    thread_comment_reactions: Mapped[list["ThreadCommentReaction"]] = relationship(
+        "ThreadCommentReaction", back_populates="user", passive_deletes=True
     )
     api_tokens: Mapped[list["ApiToken"]] = relationship(
         "ApiToken", back_populates="user", passive_deletes=True
