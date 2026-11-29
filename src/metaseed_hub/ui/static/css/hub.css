@@ -8264,7 +8264,7 @@ td.row-actions .btn-icon {
 }
 .publish-creator {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr 2rem;
     gap: var(--space-xs);
     margin-bottom: var(--space-xs);
 }

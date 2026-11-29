@@ -585,3 +585,19 @@ document.addEventListener('click', function (event) {
         setTimeout(function () { button.textContent = label; }, 1500);
     });
 });
+
+// The Publish dialog's creators: + Add creator appends a row from the
+// fieldset's template, and a row's x removes it. The first row, the
+// publisher, has no x. docs/datasets/publishing.md, "Publishing".
+document.addEventListener('click', function (event) {
+    const add = event.target.closest('[data-add-creator]');
+    if (add) {
+        const fieldset = add.closest('fieldset');
+        const row = fieldset.querySelector('.publish-creator-template').content.firstElementChild.cloneNode(true);
+        fieldset.querySelector('.publish-creator-list').appendChild(row);
+        row.querySelector('input').focus();
+        return;
+    }
+    const remove = event.target.closest('[data-remove-creator]');
+    if (remove) remove.closest('.publish-creator').remove();
+});

@@ -293,11 +293,40 @@ class TestThePublishControl:
         html = get_page(f"/hub/datasets/{dataset.id}", owner.token).text
 
         dialog = html[html.index('data-testid="publish-dialog"') :]
+        share_block = html[html.index('class="sidebar-share"') :]
+        share_block = share_block[: share_block.index('class="sidebar-section sidebar-actions"')]
+        assert 'data-testid="publish-button"' in share_block, "Publish sits beside Share"
         assert f'value="{CROPXR}"' in dialog
         assert "cropxr: 2 members" in dialog
         assert 'name="personal_data_checked"' in dialog
         assert 'value="Test User"' in dialog  # the publisher's own name, as the first creator
-        assert 'name="creator_name"' in dialog
+        rows, template = dialog.split("<template", 1)
+        assert rows.count('name="creator_name"') == 1, "one row to start, not a fixed number"
+        assert 'name="creator_name"' in template, "rows are added from a template"
+        assert 'data-testid="add-creator"' in dialog
+
+    async def test_every_creator_given_is_kept_in_order(self, session, app_db) -> None:
+        owner = await person(session)
+        dataset = await dataset_of(session, owner)
+        names = [f"Creator {n} Example" for n in range(1, 8)]
+
+        post_form(
+            f"/hub/datasets/{dataset.id}/publish",
+            owner.token,
+            {
+                "creator_name": names,
+                "creator_orcid": [""] * len(names),
+                "license_choice": "CC-BY-4.0",
+                "personal_data_checked": "on",
+            },
+        )
+
+        release = (
+            await session.execute(
+                select(DatasetRelease).where(DatasetRelease.dataset_id == dataset.id)
+            )
+        ).scalar_one()
+        assert [c["name"] for c in release.creators] == names
 
     async def test_publishing_from_the_dialog_opens_the_release(self, session, app_db) -> None:
         owner = await person(session)

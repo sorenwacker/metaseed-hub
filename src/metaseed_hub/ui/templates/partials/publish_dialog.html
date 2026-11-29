@@ -21,13 +21,23 @@
 
         <fieldset class="publish-creators">
             <legend>Creators, in citation order</legend>
-            {% for n in range(3) %}
-            <div class="publish-creator">
-                <input type="text" name="creator_name" class="form-input" aria-label="Creator name"
-                       placeholder="Name"{% if n == 0 %} value="{{ publish.publisher_name }}"{% endif %}>
-                <input type="text" name="creator_orcid" class="form-input" aria-label="ORCID iD" placeholder="ORCID iD (optional)">
+            <div class="publish-creator-list">
+                <div class="publish-creator" data-testid="publish-creator">
+                    <input type="text" name="creator_name" class="form-input" aria-label="Creator name"
+                           placeholder="Name" value="{{ publish.publisher_name }}">
+                    <input type="text" name="creator_orcid" class="form-input" aria-label="ORCID iD" placeholder="ORCID iD (optional)">
+                </div>
             </div>
-            {% endfor %}
+            {# Rows are added from this template, as many as the release needs;
+               its inputs are inert, so the template itself is never submitted. #}
+            <template class="publish-creator-template">
+                <div class="publish-creator" data-testid="publish-creator">
+                    <input type="text" name="creator_name" class="form-input" aria-label="Creator name" placeholder="Name">
+                    <input type="text" name="creator_orcid" class="form-input" aria-label="ORCID iD" placeholder="ORCID iD (optional)">
+                    <button type="button" class="btn btn-sm btn-ghost" data-remove-creator title="Remove this creator">&times;</button>
+                </div>
+            </template>
+            <button type="button" class="btn btn-sm" data-add-creator data-testid="add-creator">+ Add creator</button>
         </fieldset>
 
         <label for="publish-license">License</label>

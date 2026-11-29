@@ -30,6 +30,9 @@
             <div class="sidebar-share">
                 {% set share_url = "/hub/sharing/dataset/" ~ dataset.id %}
                 {% include "partials/share_button.html" %}
+                {# Beside Share: sharing decides who works on the dataset,
+                   publishing who reads a frozen copy of it. Owners only. #}
+                {% if publish %}{% include "partials/publish_dialog.html" %}{% endif %}
             </div>
         </div>
 
@@ -61,9 +64,6 @@
                         aria-pressed="false" data-testid="btn-view-graph"
                         title="Show or hide the graph beside the editor">Graph</button>
             </div>
-            {% if publish %}
-            <div class="sidebar-actions-row">{% include "partials/publish_dialog.html" %}</div>
-            {% endif %}
             <div class="sidebar-actions-row">
                 <a href="/hub/datasets/{{ dataset.id }}/export" class="btn btn-sm" download title="Export as an Excel workbook">Export</a>
                 <a href="/hub/datasets/{{ dataset.id }}/export/yaml" class="btn btn-sm" download data-testid="btn-export-yaml" title="Export as a YAML file">YAML</a>
