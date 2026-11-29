@@ -74,10 +74,10 @@ class TestRolesAreNotEntitlements:
     ) -> None:
         # The fallback made roles mean "realm role in dev, group URN in prod".
         # Membership now has its own field, read unconditionally.
-        from metaseed_hub.auth import _entitlement_list
+        from metaseed_hub.auth import entitlement_list
 
         payload = {"eduperson_entitlement": ["urn:mace:surf.nl:sram:group:tudelft:metaseed:admin"]}
-        assert _entitlement_list(payload) == payload["eduperson_entitlement"]
+        assert entitlement_list(payload) == payload["eduperson_entitlement"]
 
     def test_an_entitlement_in_roles_does_not_grant_admin(self) -> None:
         # If a stale token or misconfigured mapper puts URNs into roles, that

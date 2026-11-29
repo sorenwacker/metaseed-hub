@@ -47,7 +47,12 @@ class Settings(BaseSettings):
     oidc_issuer: str = ""
     oidc_client_id: str = ""
     oidc_client_secret: str = ""
-    oidc_scope: str = "openid email profile"  # Add offline_access eduperson_entitlement for SRAM
+    oidc_scope: str = "openid email profile"
+    #: The claim that identifies a person, and so keys their account. ``sub`` for
+    #: Keycloak and SRAM's eduTEAMS proxy; ``voperson_id`` behind SURFconext
+    #: EngineBlock, whose ``sub`` is a different value. See
+    #: docs/administration.md, *Sign-in provider*.
+    oidc_user_id_claim: str = "sub"
 
     # Legacy Keycloak settings (for backwards compatibility)
     keycloak_url: str = ""

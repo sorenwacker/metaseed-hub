@@ -178,3 +178,17 @@ def test_no_static_asset_is_versioned_by_hand() -> None:
         for match in re.finditer(r"\.(?:js|css)\?v=\d+", page.read_text(encoding="utf-8"))
     ]
     assert not pinned, pinned
+
+
+def test_the_deployment_names_the_claim_that_keys_accounts() -> None:
+    """Switching to SURFconext changes the identifying claim; it must be a
+    deployment setting, or the move needs a code change on the day.
+    docs/administration.md, *Sign-in provider*."""
+    import yaml
+
+    root = Path(__file__).resolve().parents[1]
+    env = (root / "ansible/roles/metaseed-hub/templates/env.j2").read_text()
+    group_vars = yaml.safe_load((root / "ansible/group_vars/all.yml").read_text())
+
+    assert "OIDC_USER_ID_CLAIM={{ oidc_user_id_claim }}" in env
+    assert group_vars["oidc_user_id_claim"] in {"sub", "voperson_id"}
