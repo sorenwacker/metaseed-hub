@@ -58,49 +58,28 @@
     </section>
 
     {% if not release.withdrawn_at %}
-    <section class="release-actions">
-        <h2>Reuse</h2>
-        <form class="release-action-form" data-testid="copy-release"
+    <section data-testid="release-export">
+        <h2>Use this release</h2>
+        <div class="release-buttons">
+            <a href="/hub/releases/{{ release.id }}/export/yaml" class="btn btn-sm" download>YAML</a>
+            <a href="/hub/releases/{{ release.id }}/export" class="btn btn-sm" download>Excel</a>
+            <a href="/hub/releases/{{ release.id }}/export/canonical.json" class="btn btn-sm" download title="The bytes the content hash is computed over">Canonical JSON</a>
+            {% for opt in export_options %}
+            <a href="/hub/releases/{{ release.id }}/export/adapter/{{ opt.key }}" class="btn btn-sm" download>{{ opt.label }}</a>
+            {% endfor %}
+            <a href="/hub/releases/{{ release.id }}/graph" class="btn btn-sm">Graph</a>
+        </div>
+        <form class="release-inline-form" data-testid="copy-release"
               hx-post="/hub/releases/{{ release.id }}/copy" hx-target="#copy-result" hx-swap="innerHTML">
             <label for="copy-name">Copy into a new dataset in your account, named</label>
             <input type="text" id="copy-name" name="name" class="form-input" value="{{ release.name }} (release {{ release.release_number }})" required>
             <button type="submit" class="btn btn-sm">Copy</button>
-            <div id="copy-result"></div>
         </form>
+        <div id="copy-result"></div>
     </section>
     {% endif %}
 
-    {% if manages %}
-    <section class="release-actions">
-        <h2>Manage this release</h2>
-        <form class="release-action-form" data-testid="change-audience"
-              hx-post="/hub/releases/{{ release.id }}/audience" hx-target="#audience-result" hx-swap="innerHTML">
-            <label for="change-audience-select">Audience</label>
-            <select id="change-audience-select" name="audience_urn" class="form-input">
-                {% for c in audiences %}
-                <option value="{{ c.urn }}"{% if c.urn == release.audience_urn %} selected{% endif %}>{{ c.name }}</option>
-                {% endfor %}
-                <option value=""{% if release.audience_urn is none %} selected{% endif %}>Everyone</option>
-            </select>
-            <label class="publish-confirm">
-                <input type="checkbox" name="personal_data_checked">
-                When widening: I have checked that this release contains no personal data its new audience should not see.
-            </label>
-            <button type="submit" class="btn btn-sm">Change audience</button>
-            <div id="audience-result"></div>
-        </form>
-        <form class="release-action-form" data-testid="unpublish-release"
-              hx-post="/hub/releases/{{ release.id }}/unpublish" hx-target="#unpublish-result" hx-swap="innerHTML"
-              hx-confirm="Unpublish release {{ release.release_number }}? Its data and comments are removed for everyone; the page keeps saying why.">
-            <label for="unpublish-reason">Reason, shown to the audience</label>
-            <input type="text" id="unpublish-reason" name="reason" class="form-input" required>
-            <button type="submit" class="btn btn-sm btn-danger">Unpublish</button>
-            <div id="unpublish-result"></div>
-        </form>
-    </section>
-    {% endif %}
-
-    <section>
+    <section data-testid="release-record">
         <h2>What this release records</h2>
         <dl class="release-record">
             <dt>Release</dt><dd>{{ release.release_number }}</dd>
@@ -151,20 +130,7 @@
     </section>
     {% endif %}
 
-    <section>
-        <h2>Export</h2>
-        <div class="sidebar-actions-row">
-            <a href="/hub/releases/{{ release.id }}/export/yaml" class="btn btn-sm" download>YAML</a>
-            <a href="/hub/releases/{{ release.id }}/export" class="btn btn-sm" download>Excel</a>
-            <a href="/hub/releases/{{ release.id }}/export/canonical.json" class="btn btn-sm" download title="The bytes the content hash is computed over">Canonical JSON</a>
-            {% for opt in export_options %}
-            <a href="/hub/releases/{{ release.id }}/export/adapter/{{ opt.key }}" class="btn btn-sm" download>{{ opt.label }}</a>
-            {% endfor %}
-            <a href="/hub/releases/{{ release.id }}/graph" class="btn btn-sm">Graph</a>
-        </div>
-    </section>
-
-    <section>
+    <section data-testid="release-entities">
         <h2>Entities</h2>
         {{ entity_list(entities) }}
     </section>
@@ -188,6 +154,36 @@
             <button type="submit" class="btn btn-sm btn-primary">Post</button>
         </form>
     </section>
+    {% endif %}
+
+    {% if manages %}
+    <details class="release-manage" data-testid="manage-release">
+        <summary>Manage this release</summary>
+        <form class="release-action-form" data-testid="change-audience"
+              hx-post="/hub/releases/{{ release.id }}/audience" hx-target="#audience-result" hx-swap="innerHTML">
+            <label for="change-audience-select">Audience</label>
+            <select id="change-audience-select" name="audience_urn" class="form-input">
+                {% for c in audiences %}
+                <option value="{{ c.urn }}"{% if c.urn == release.audience_urn %} selected{% endif %}>{{ c.name }}</option>
+                {% endfor %}
+                <option value=""{% if release.audience_urn is none %} selected{% endif %}>Everyone</option>
+            </select>
+            <label class="publish-confirm">
+                <input type="checkbox" name="personal_data_checked">
+                When widening: I have checked that this release contains no personal data its new audience should not see.
+            </label>
+            <button type="submit" class="btn btn-sm">Change audience</button>
+            <div id="audience-result"></div>
+        </form>
+        <form class="release-action-form" data-testid="unpublish-release"
+              hx-post="/hub/releases/{{ release.id }}/unpublish" hx-target="#unpublish-result" hx-swap="innerHTML"
+              hx-confirm="Unpublish release {{ release.release_number }}? Its data and comments are removed for everyone; the page keeps saying why.">
+            <label for="unpublish-reason">Reason, shown to the audience</label>
+            <input type="text" id="unpublish-reason" name="reason" class="form-input" placeholder="For example: contains unpublished results" required>
+            <button type="submit" class="btn btn-sm btn-danger">Unpublish</button>
+            <div id="unpublish-result"></div>
+        </form>
+    </details>
     {% endif %}
 </div>
 {% endblock %}

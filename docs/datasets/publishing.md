@@ -145,6 +145,8 @@ An export of a release names the release: the YAML file begins with a comment bl
 
 A release has a **Comments** tab that works like a dataset's (see [Comments](../collaboration.md#comments)). Comments belong to one release: the next release starts with none, and copying a release does not carry them over.
 
+The page reads top to bottom: citation, export and copy first, then the record, the changes, the entities and the comments. Its author and the owners of its dataset find [Change audience](#changing-the-audience) and [Unpublish](#unpublishing) under **Manage this release**, collapsed at the foot of the page, so the controls that change the release for everyone stay out of the way of reading it.
+
 ## Copying a release
 
 **Copy** creates a new dataset in your account from the release. You name it, as when creating any dataset, and the [name rules](index.md#creating-a-dataset) apply. The copy is bound to the specification the release follows, is yours to edit, and is not linked to the original afterwards: neither later releases nor an unpublish reach it. Its origin is the release, including the release's license, which the copy keeps: reuse does not change the terms the data was given under. A release published from the copy carries that license and names the original release as its source, as an import names its record.

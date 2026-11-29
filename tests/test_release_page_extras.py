@@ -117,3 +117,32 @@ class TestTheGraph:
         release_page = get_page(f"/hub/releases/{first.id}", owner.token).text
         assert f'href="/hub/releases/{first.id}/graph"' in release_page
         assert f'href="/hub/releases/{first.id}/export/yaml"' in release_page
+
+
+class TestPageLayout:
+    async def test_management_comes_after_the_content_and_starts_collapsed(
+        self, session, app_db
+    ) -> None:
+        owner, _dataset, _first, second = await _two_releases(session)
+
+        html = get_page(f"/hub/releases/{second.id}", owner.token).text
+        manage = html.index('data-testid="manage-release"')
+        assert html.index('data-testid="release-export"') < html.index(
+            'data-testid="release-record"'
+        )
+        assert html.index('data-testid="release-entities"') < manage
+        assert html.index('data-testid="release-comment-form"') < manage
+        opening = html.rindex("<", 0, manage)
+        assert html[opening:manage].startswith("<details")
+        assert " open" not in html[opening : html.index(">", manage)]
+
+    async def test_the_empty_unpublish_reason_does_not_render_as_an_error(
+        self, session, app_db
+    ) -> None:
+        # hub.css marks a required field invalid unless its placeholder shows;
+        # without one, the empty reason is red before anyone has typed.
+        owner, _dataset, _first, second = await _two_releases(session)
+
+        html = get_page(f"/hub/releases/{second.id}", owner.token).text
+        field = html[html.index('id="unpublish-reason"') :]
+        assert "placeholder=" in field[: field.index(">")]

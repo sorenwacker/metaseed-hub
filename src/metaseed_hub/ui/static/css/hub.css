@@ -8320,15 +8320,46 @@ td.row-actions .btn-icon {
     border: 2px solid var(--clr-danger, #b00020);
     margin-bottom: var(--space-lg);
 }
-.release-actions {
+.release-page > section,
+.release-page > details {
     margin-bottom: var(--space-lg);
+}
+/* Buttons keep their own width here: a release page is read, not edited, so
+   its actions sit in a row instead of stretching to the column's width. */
+.release-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    margin-bottom: var(--space-md);
+}
+.release-inline-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs) var(--space-sm);
+}
+.release-inline-form .form-input {
+    flex: 1 1 16rem;
+    width: auto;
+}
+.release-manage {
+    border-top: 1px solid var(--clr-border, #ccc);
+    padding-top: var(--space-md);
+}
+.release-manage > summary {
+    cursor: pointer;
+    font-weight: 600;
+    margin-bottom: var(--space-md);
 }
 .release-action-form {
     display: flex;
     flex-direction: column;
     gap: var(--space-xs);
-    margin-bottom: var(--space-md);
+    margin-bottom: var(--space-lg);
     max-width: 640px;
+}
+.release-action-form > .btn {
+    align-self: flex-start;
 }
 .published-copy {
     display: inline;
