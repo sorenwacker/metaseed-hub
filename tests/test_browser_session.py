@@ -285,3 +285,49 @@ class TestRenewing:
 
         assert response.status_code == 200
         refresh.assert_not_called()
+
+
+class TestClaimsFromTheIdToken:
+    """EngineBlock may state the identifier in the signed ID token rather than
+    in userinfo; the hub reads both."""
+
+    async def test_the_identifier_is_read_from_the_verified_id_token(self) -> None:
+        from metaseed_hub.auth import OIDCAuth
+        from metaseed_hub.config import get_settings
+
+        auth = OIDCAuth(get_settings())
+        with (
+            patch.object(
+                auth, "decode_jwt", AsyncMock(return_value={"voperson_id": "0a1b2c@sram.surf.nl"})
+            ),
+            patch.object(auth, "userinfo", AsyncMock(return_value={"sub": "pairwise"})),
+        ):
+            claims = await auth.sign_in_claims({"access_token": "a", "id_token": "i.d.t"})
+
+        assert user_from_claims(claims, "voperson_id").sub == "0a1b2c@sram.surf.nl"
+
+    async def test_an_id_token_that_does_not_verify_is_not_trusted(self) -> None:
+        from jwt import InvalidSignatureError
+
+        from metaseed_hub.auth import OIDCAuth
+        from metaseed_hub.config import get_settings
+
+        auth = OIDCAuth(get_settings())
+        with (
+            patch.object(auth, "decode_jwt", AsyncMock(side_effect=InvalidSignatureError("bad"))),
+            patch.object(auth, "userinfo", AsyncMock(return_value={"sub": "pairwise"})),
+        ):
+            claims = await auth.sign_in_claims({"access_token": "a", "id_token": "forged"})
+
+        assert "voperson_id" not in claims
+
+    def test_a_missing_identifier_names_the_claims_that_came_but_not_their_values(
+        self,
+    ) -> None:
+        claims = {"sub": "pairwise-value", "email": "member@example.org"}
+        with pytest.raises(MissingIdentityError) as missing:
+            user_from_claims(claims, "voperson_id")
+
+        assert "email" in str(missing.value) and "sub" in str(missing.value)
+        assert "member@example.org" not in str(missing.value)
+        assert "pairwise-value" not in str(missing.value)

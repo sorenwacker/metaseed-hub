@@ -257,7 +257,7 @@ async def auth_callback(
     from metaseed_hub.auth import UserinfoError
 
     try:
-        claims = await get_oidc_auth(settings).userinfo(access_token)
+        claims = await get_oidc_auth(settings).sign_in_claims(tokens)
         token_user = user_from_claims(claims, settings.oidc_user_id_claim)
     except (UserinfoError, MissingIdentityError, HTTPException):
         logger.exception("Could not read who signed in from the provider's userinfo")
