@@ -104,6 +104,19 @@ class TestTheIdentifier:
             with pytest.raises(MissingIdentityError):
                 user_from_claims({**CLAIMS, "voperson_id": value}, "voperson_id")
 
+    def test_the_name_is_given_and_family_name_when_both_are_released(self) -> None:
+        """An institution may fill ``name`` in directory form."""
+        claims = {
+            **CLAIMS,
+            "name": "Member, A. (amember)",
+            "given_name": "A",
+            "family_name": "Member",
+        }
+        assert user_from_claims(claims, "sub").name == "A Member"
+
+    def test_without_both_parts_the_name_claim_is_used(self) -> None:
+        assert user_from_claims({**CLAIMS, "given_name": "A"}, "sub").name == "A Member"
+
     def test_the_groups_are_read_whatever_their_shape(self) -> None:
         single = {**CLAIMS, "eduperson_entitlement": "urn:mace:surf.nl:sram:group:org:co"}
         assert user_from_claims(single, "sub").entitlements == [

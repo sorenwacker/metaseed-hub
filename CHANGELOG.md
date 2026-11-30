@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Behind SURFconext the header showed the name in the institution's directory form ("Family, G. (username)") and the avatar read "W(". The name is now `given_name` and `family_name` when both are released, and the avatar's initials ignore bracketed parts and words that do not start with a letter. Stored account names are unchanged.
+
 ## [0.86.2] - 261130
 
 ### Fixed
