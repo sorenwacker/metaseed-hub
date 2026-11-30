@@ -41,11 +41,14 @@ def user_from_claims(claims: dict[str, Any], id_claim: str) -> TokenUser:
         id_claim: The claim that keys accounts, as ``OIDC_USER_ID_CLAIM`` names it.
 
     Raises:
-        MissingIdentityError: When ``id_claim`` is absent or empty, since
-            signing in under another claim would open somebody else's account
-            or an empty new one.
+        MissingIdentityError: When ``id_claim`` is absent, empty, or an array
+            of several values, since signing in under another claim or the
+            wrong value would open somebody else's account or an empty new one.
     """
     identifier = claims.get(id_claim)
+    # SURFconext sends multi-valued attributes as arrays, voperson_id among them.
+    if isinstance(identifier, list) and len(identifier) == 1:
+        identifier = identifier[0]
     if not isinstance(identifier, str) or not identifier:
         # The names only, never the values: enough to see whether the claim
         # is missing or arrives under another name, without logging a person.
