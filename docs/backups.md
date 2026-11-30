@@ -6,6 +6,8 @@ The hub's PostgreSQL database holds every dataset, spec draft, comment, and vers
 
 `pg_dump --format=custom` of the whole `metaseed_hub` database, taken from inside the `metaseed-postgres` container. The custom format is compressed and restores selectively with `pg_restore`.
 
+The dump is checked with `pg_restore --list` in the same container, so every PostgreSQL program the backup runs is the pinned, current image's. The host has no PostgreSQL packages: a client installed there would follow Ubuntu's release schedule rather than the image's, and vulnerability scans report its version against the host.
+
 Dumps are written to `/var/backups/metaseed-hub` as `metaseed_hub-YYMMDD-HHMMSS.dump`. The timestamp in the name is UTC and is what the retention policy reads; nothing depends on file mtime, so copying dumps between hosts does not change how long they are kept.
 
 Redis is not backed up: it holds only ephemeral session and websocket state, which is rebuilt on reconnect.
@@ -65,7 +67,8 @@ Restoring replaces live data. Stop the application first so nothing writes durin
 sudo systemctl stop metaseed-hub
 
 # Inspect what a dump contains before using it
-pg_restore --list /var/backups/metaseed-hub/metaseed_hub-260727-023000.dump | head
+docker exec -i metaseed-postgres pg_restore --list \
+  < /var/backups/metaseed-hub/metaseed_hub-260727-023000.dump | head
 
 # Restore into the running container's database
 docker exec -i metaseed-postgres pg_restore \

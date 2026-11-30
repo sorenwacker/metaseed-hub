@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
 ### Removed
 - **DCAT on working datasets.** A dataset's page no longer embeds a DCAT record or answers content negotiation with one, and the **DCAT** integration and export are gone: a record behind the sign-in could not be harvested, and only a published release is something to cite. A typed DCAT export address now answers 404.
 
+## [0.86.4] - 261130
+
+### Security
+- The deployment host no longer carries a PostgreSQL client. The nightly backup checked each dump with the host's `pg_restore`, from Ubuntu's `postgresql-client-16`, which the scan of 261130 reported at 16.15 while the database container ran 16.16; the check now runs in the container, and the Ansible role removes the client from hosts that have it (`--tags containers`). See *Backups and restore*.
+
 ## [0.86.3] - 261130
 
 ### Fixed

@@ -198,11 +198,15 @@ def take_dump(
         msg = f"pg_dump failed: {result.stderr.decode(errors='replace').strip()}"
         raise RuntimeError(msg)
 
-    listing = subprocess.run(  # noqa: S603 - fixed argv, no shell
-        ["pg_restore", "--list", str(partial)],  # noqa: S607 - on PATH by deployment
-        capture_output=True,
-        check=False,
-    )
+    # Read back by the container's pg_restore, like the dump itself: the host
+    # carries no PostgreSQL packages to fall behind the image (docs/backups.md).
+    with partial.open("rb") as dumped:
+        listing = subprocess.run(  # noqa: S603 - fixed argv, no shell
+            ["docker", "exec", "-i", container, "pg_restore", "--list"],  # noqa: S607
+            stdin=dumped,
+            capture_output=True,
+            check=False,
+        )
     if listing.returncode != 0 or not listing.stdout.strip():
         partial.unlink(missing_ok=True)
         msg = "the dump is not readable by pg_restore; keeping the previous backups"
