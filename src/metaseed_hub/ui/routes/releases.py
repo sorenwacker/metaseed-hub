@@ -18,6 +18,13 @@ from metaseed_hub.collaborations import collaborations_of
 from metaseed_hub.dataset_origin import creators_of, license_of
 from metaseed_hub.features import granted
 from metaseed_hub.models import Dataset, DatasetRelease
+from metaseed_hub.public_records import (
+    has_public_record,
+    record_fields,
+    record_of,
+    script_safe_json,
+    serialized,
+)
 from metaseed_hub.releases import (
     PublicationRefusedError,
     audience_size,
@@ -44,7 +51,14 @@ from metaseed_hub.ui.comment_threads import (
     react_to_comment,
     thread_html,
 )
-from metaseed_hub.ui.dependencies import CurrentUser, DbSession, ensure_tenant_and_user
+from metaseed_hub.ui.dependencies import (
+    AuthRequiredError,
+    CurrentUser,
+    DbSession,
+    OptionalUser,
+    ensure_tenant_and_user,
+    login_url_for,
+)
 from metaseed_hub.ui.helpers.dataset_diff import detailed_diff
 from metaseed_hub.ui.helpers.text import safe_filename
 from metaseed_hub.ui.render import get_templates, render_template
@@ -182,22 +196,123 @@ def entity_counts(entities: list[dict[str, Any]]) -> list[tuple[str, int]]:
     return list(counts.items())
 
 
-@router.get("/releases/{release_id}", response_class=HTMLResponse)
-async def release_page(
-    request: Request, release_id: str, session: DbSession, user: CurrentUser
+#: The serializations of a public record, by media type: file extension.
+RECORD_TYPES = {"text/turtle": "ttl", "application/ld+json": "jsonld"}
+
+
+def _wanted_record(request: Request) -> str | None:
+    """The record serialization the request asks for, if it asks for one."""
+    accept = request.headers.get("accept", "")
+    asked = [(accept.find(t), t) for t in RECORD_TYPES if t in accept]
+    return min(asked)[1] if asked else None
+
+
+def _link_for(request: Request) -> Any:
+    return lambda release_id: str(request.url_for("release_page", release_id=release_id))
+
+
+def _signposts(request: Request, release: DatasetRelease) -> str:
+    """The ``Link`` header of every response for a release with a public record."""
+    from metaseed.dcat import spdx_license_uri
+
+    link = _link_for(request)(release.id)
+    parts = [
+        f'<{link}/record.{ext}>; rel="describedby"; type="{media}"'
+        for media, ext in RECORD_TYPES.items()
+    ]
+    license_uri = spdx_license_uri(release.license)
+    if license_uri:
+        parts.append(f'<{license_uri}>; rel="license"')
+    parts.append(f'<{link}>; rel="cite-as"')
+    return ", ".join(parts)
+
+
+async def _record_response(
+    session: DbSession,
+    request: Request,
+    release: DatasetRelease,
+    media_type: str,
+    *,
+    as_file: bool = False,
 ) -> Response:
-    """A release, read-only, for the people in its audience."""
+    record = await record_of(session, release, _link_for(request))
+    headers = {"Link": _signposts(request, release)}
+    if as_file:
+        name = f"{_stem(release)}.dcat.{RECORD_TYPES[media_type]}"
+        headers["Content-Disposition"] = f'attachment; filename="{name}"'
+    return Response(serialized(record, media_type), media_type=media_type, headers=headers)
+
+
+async def _release_at_link(session: DbSession, release_id: str, user: Any) -> DatasetRelease:
+    """The release a request for its link may see.
+
+    Signed in: a release in the caller's audience, else 404. Not signed in: a
+    release with a public record; any other asks the visitor to sign in, like
+    every page that needs it, so a link says nothing about a release it does
+    not show.
+    """
+    if user is None:
+        release = await session.get(DatasetRelease, release_id)
+        if release is None or not has_public_record(release):
+            raise AuthRequiredError()
+        return release
     _tenant, db_user = await ensure_tenant_and_user(session, user)
     release = await release_for_viewer(session, release_id, db_user.id)
     if release is None:
         raise HTTPException(status_code=404, detail="No such release")
+    return release
+
+
+@router.get("/releases/{release_id}", response_class=HTMLResponse)
+async def release_page(
+    request: Request, release_id: str, session: DbSession, user: OptionalUser
+) -> Response:
+    """A release: its page for its audience, its public record for anyone.
+
+    A release published to Everyone answers ``Accept: text/turtle`` and
+    ``application/ld+json`` with its record, signed in or not, shows a visitor
+    who is not signed in the record as a page, and signposts the record in a
+    ``Link`` header. See docs/datasets/publishing.md, *Reading the record*.
+    """
+    release = await _release_at_link(session, release_id, user)
+    public = has_public_record(release)
+    wanted = _wanted_record(request)
+    if wanted is not None:
+        if not public:
+            raise HTTPException(status_code=404, detail="This release has no public record.")
+        return await _record_response(session, request, release, wanted)
+    record_jsonld = (
+        script_safe_json(
+            serialized(await record_of(session, release, _link_for(request)), "application/ld+json")
+        )
+        if public
+        else None
+    )
+    if user is None:
+        response = render_template(
+            request,
+            "release_record.html",
+            {
+                "user": None,
+                "release": release,
+                "citation": citation(release),
+                "short_hash": short_hash(release),
+                "release_link": _release_url(request, release),
+                "record_jsonld": record_jsonld,
+                "description": (release.record or record_fields(release)).get("description"),
+                "sign_in_url": login_url_for(request),
+            },
+        )
+        response.headers["Link"] = _signposts(request, release)
+        return response
+    _tenant, db_user = await ensure_tenant_and_user(session, user)
     await session.refresh(release, ["created_by", "withdrawn_by"])
     manages = release.withdrawn_at is None and await may_manage(session, release, db_user.id)
     previous = await previous_release(session, release)
     live = release.withdrawn_at is None
     entities = release_entities((release.data or {}).get("tree") or [])
     counts = entity_counts(entities)
-    return render_template(
+    response = render_template(
         request,
         "release.html",
         {
@@ -208,17 +323,35 @@ async def release_page(
             "newer": await newer_release(session, release, db_user.id),
             "previous": previous,
             "changes": detailed_diff(previous.data, release.data) if previous and live else [],
-            "export_options": release_export_options(release.profile, granted(request)),
+            "export_options": adapter_export_options(release.profile, granted(request)),
             "audiences": await collaborations_of(session, db_user.id) if manages else [],
             "citation": citation(release),
             "short_hash": short_hash(release),
-            "release_link": str(request.url),
+            "release_link": _release_url(request, release),
             "account_owner": await account_owner(session, release.tenant_id),
             "entities": entities,
             "entity_counts": counts,
             "entity_count": sum(n for _kind, n in counts),
+            "record_jsonld": record_jsonld,
         },
     )
+    if public:
+        response.headers["Link"] = _signposts(request, release)
+    return response
+
+
+@router.get("/releases/{release_id}/record.{ext}")
+async def release_record_file(
+    request: Request, release_id: str, ext: str, session: DbSession, user: OptionalUser
+) -> Response:
+    """The public record as a file: ``record.ttl`` or ``record.jsonld``."""
+    media = {e: m for m, e in RECORD_TYPES.items()}.get(ext)
+    if media is None:
+        raise HTTPException(status_code=404, detail="No such record format")
+    release = await _release_at_link(session, release_id, user)
+    if not has_public_record(release):
+        raise HTTPException(status_code=404, detail="This release has no public record.")
+    return await _record_response(session, request, release, media, as_file=True)
 
 
 async def published_groups(session: DbSession, user_id: str) -> list[dict[str, Any]]:
@@ -437,26 +570,11 @@ async def release_export_canonical(
     )
 
 
-#: Adapter exports a release does not offer. A DCAT record exists to be
-#: harvested, and nothing behind the hub's sign-in can be; making release
-#: metadata harvestable is hub issue #307. See docs/datasets/publishing.md.
-NOT_FOR_RELEASES = frozenset({"dcat"})
-
-
-def release_export_options(profile: str, features: set[str]) -> list[dict[str, str]]:
-    """The adapter exports a release page offers: the dataset's, less NOT_FOR_RELEASES."""
-    return [
-        o for o in adapter_export_options(profile, features) if o["key"] not in NOT_FOR_RELEASES
-    ]
-
-
 @router.get("/releases/{release_id}/export/adapter/{fmt}")
 async def release_export_adapter(
     request: Request, release_id: str, fmt: str, session: DbSession, user: CurrentUser
 ) -> Response:
     """The release through a metaseed integration adapter, exactly as the format prescribes."""
-    if fmt in NOT_FOR_RELEASES:
-        raise HTTPException(status_code=404, detail=f"{fmt} export is not offered for a release.")
     action = export_action(request, fmt)
     release = await _readable_release(session, release_id, user)
     require_offered(action, fmt, release.profile)

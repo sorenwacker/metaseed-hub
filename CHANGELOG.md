@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Public records of releases.** A release published to **Everyone** has a public DCAT record that anyone can read without signing in: its link answers `Accept: text/turtle` and `application/ld+json` with the record, shows a visitor who is not signed in the citation, description, creators, curators, license and **Sign in to see the data**, embeds the record as JSON-LD, and signposts it in `Link` headers (`describedby`, `license`, `cite-as`). The release page offers it as **DCAT record (Turtle)** and **DCAT record (JSON-LD)**. The record holds the release's identity, citation, license, provenance and previous public release, the access rights *restricted*, the operator as publisher and contact point, and from the data only the fields the specification marks as description, keyword or theme; after unpublishing it says *withdrawn*. A release published to a collaboration has none. See *Public record* in the documentation (#307).
+- **A catalogue for harvesters.** **Catalogue**, at the foot of every page and under **Published Datasets**, is a DCAT catalogue of the releases published to everyone, readable without signing in, in Turtle or JSON-LD, served in pages of 100 with Hydra paging links that continue after the last record rather than counting an offset. Needs metaseed 0.76.0.
+- New settings `PUBLISHER_NAME`, `PUBLISHER_URL` and `CONTACT_EMAIL` name the operator in the records; see *Public records* in the administration documentation.
+
+### Removed
+- **DCAT on working datasets.** A dataset's page no longer embeds a DCAT record or answers content negotiation with one, and the **DCAT** integration and export are gone: a record behind the sign-in could not be harvested, and only a published release is something to cite. A typed DCAT export address now answers 404.
+
 ## [0.86.3] - 261130
 
 ### Fixed

@@ -61,6 +61,13 @@ oidc_scope: "openid"
 # (docs/administration.md, Sign-in provider).
 oidc_user_id_claim: voperson_id
 
+# Publisher and contact point of every public release record and of the
+# catalogue (docs/administration.md, Public records). contact_email is a role
+# address, never a person's own. Empty values are left out of the records.
+publisher_name: ""
+publisher_url: ""
+contact_email: ""
+
 # Application URL
 app_url: https://metaseed.ewi.tudelft.nl
 

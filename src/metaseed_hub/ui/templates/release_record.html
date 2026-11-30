@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{# The public record of a release published to everyone, for a visitor who is
+   not signed in: docs/datasets/publishing.md, "Reading the record". The data
+   stays behind the sign-in. #}
+{% block title %}{{ release.name }}, release {{ release.release_number }} - Metaseed Hub{% endblock %}
+
+{% block head %}
+{% if record_jsonld %}<script type="application/ld+json">{{ record_jsonld | safe }}</script>{% endif %}
+{% endblock %}
+
+{% macro people(list) -%}
+{% for p in list %}{{ p.name }}{% if p.orcid %} (<a href="https://orcid.org/{{ p.orcid }}" target="_blank" rel="noopener">https://orcid.org/{{ p.orcid }}</a>){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}
+{%- endmacro %}
+
+{% block content %}
+<div class="release-public" data-testid="public-record">
+    <h1>{{ release.name }}, release {{ release.release_number }}</h1>
+    {% if release.withdrawn_at %}
+    <p class="release-withdrawn-notice" data-testid="public-record-withdrawn">
+        Withdrawn on {{ release.withdrawn_at.strftime('%y%m%d') }}: {{ release.withdrawal_reason }}
+    </p>
+    {% endif %}
+
+    <div class="release-citation-box">
+        <div class="release-citation-head">
+            <h3>Cite this release</h3>
+            <button type="button" class="btn btn-sm" data-testid="copy-citation" data-copy="{{ citation }} {{ release_link }}">Copy</button>
+        </div>
+        <p><span data-testid="release-citation">{{ citation }}</span> <a href="{{ release_link }}">{{ release_link }}</a></p>
+    </div>
+
+    {% if description %}<p class="release-public-description">{{ description }}</p>{% endif %}
+
+    <dl class="release-record">
+        <dt>Creators</dt><dd>{{ people(release.creators) }}</dd>
+        <dt>Curators</dt><dd>{{ people(release.curators) }}</dd>
+        <dt>License</dt><dd><a href="{{ release.license|license_url }}" target="_blank" rel="noopener">{{ release.license }}</a></dd>
+        <dt>Release</dt><dd>{{ release.release_number }}</dd>
+        <dt>Content hash</dt><dd><code title="{{ release.content_hash }}">{{ short_hash }}</code></dd>
+        <dt>Published</dt><dd>{{ release.created_at.strftime('%y%m%d') }}</dd>
+    </dl>
+
+    {% if not release.withdrawn_at %}
+    <p class="release-public-sign-in"><a href="{{ sign_in_url }}" class="btn btn-primary" data-testid="public-record-sign-in">Sign in to see the data</a></p>
+    {% endif %}
+</div>
+{% endblock %}

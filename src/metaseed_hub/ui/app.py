@@ -55,6 +55,7 @@ from metaseed_hub.ui.render import get_metaseed_stars, get_repo_stars, render_te
 from metaseed_hub.ui.routes import (
     admin_router,
     auth_router,
+    catalogue_router,
     dataset_router,
     entity_router,
     init_admin_templates,
@@ -326,6 +327,7 @@ def create_hub_app() -> FastAPI:
     app.include_router(admin_router)
     app.include_router(seek_router)
     app.include_router(repository_import_router)
+    app.include_router(catalogue_router)
     app.include_router(sharing_router)
     app.include_router(people_router)
     app.include_router(notifications_router)

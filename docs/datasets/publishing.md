@@ -155,7 +155,7 @@ The record is read at the release link, so the link in a citation leads to it:
 - **In a browser, not signed in**, the link shows the record as a page: the citation with **Copy**, the description, creators, curators, license, release number, content hash and publication date, and **Sign in to see the data**. Signed in, the same link shows the full release page.
 - **As data**, the link answers content negotiation: a request with `Accept: text/turtle` returns the record in Turtle, and `Accept: application/ld+json` in JSON-LD, signed in or not. Both pages also embed the record as JSON-LD.
 - **Signposting**: every response for the link carries `Link` headers naming the record in both serializations (`rel="describedby"`), the license (`rel="license"`) and the link itself (`rel="cite-as"`), which FAIR assessment tools follow.
-- **As files**, under **Use this release** on the release page: **DCAT record (Turtle)** and **DCAT record (JSON-LD)**, each a single file.
+- **As files**, with the exports in the release page's sidebar: **DCAT record (Turtle)** and **DCAT record (JSON-LD)**, each a single file, readable without signing in like the record itself.
 
 After the release is unpublished, its link still returns the record, now with status *withdrawn*, and the page shows the date and the reason, so a catalogue that harvested it can update its entry.
 

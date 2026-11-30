@@ -66,30 +66,19 @@ Under **Markers** the field editor carries the declarative annotations a consume
 
 #### DCAT property
 
-A dataset can also be described as a [DCAT](https://www.w3.org/TR/vocab-dcat-3/) catalogue record — the discovery-level statement that the dataset exists and where to get it, rather than what is inside it. The record is not written by hand: each field's **DCAT property** marker names the property of the catalogue record that the field's value supplies. Setting a field's DCAT property to `dct:title`, for example, makes that field's value the record's title.
+A [DCAT](https://www.w3.org/TR/vocab-dcat-3/) record describes a dataset for data catalogues: the discovery-level statement that it exists and where to get it, rather than what is inside it. Each field's **DCAT property** marker names the property of that record the field's value supplies; setting a field's DCAT property to `dct:description`, for example, makes that field's value the record's description. The marker is only read on the specification's **root entity**, because a record describes the dataset as a whole.
 
-The marker is only read on the specification's **root entity**, because a catalogue record describes the dataset as a whole. The field's own value is what ends up in the record, so the marker belongs on a field that carries dataset-level information (a submission date, a licence, a contact list).
-
-The input suggests the properties metaseed resolves:
+In the hub, only a release published to **Everyone** has a record, its [public record](../datasets/publishing.md#public-record), and it takes three properties from the data:
 
 | Property | Fills |
 |----------|-------|
-| `dct:title` | The record's title |
 | `dct:description` | The record's description |
-| `dct:identifier` | The record's identifier |
-| `dct:issued` | The publication date |
-| `dct:license` | The licence |
-| `dct:accessRights` | The access rights statement |
-| `dct:publisher` | The publishing organisation |
-| `dct:relation` | Related resources |
-| `dct:source` | Resources this dataset was derived from, such as a repository accession |
-| `dct:conformsTo` | Standards the dataset conforms to |
-| `dcat:contactPoint` | The contact, taken from a contacts field |
-| `dcat:landingPage` | The dataset's landing page |
 | `dcat:keyword` | Keywords |
 | `dcat:theme` | Themes |
 
-The field accepts any value, since DCAT-AP profiles define further properties, but a property outside this list is recorded in the specification without affecting the catalogue record.
+Everything else in the record comes from the release itself: its title, link, license, creators, curators, source and dates, and the hub's operator as publisher and contact point. A contact field in the data never becomes the record's contact point.
+
+The field accepts any value, and the input suggests the further properties metaseed resolves (`dct:title`, `dct:identifier`, `dct:issued`, `dct:license`, `dct:accessRights`, `dct:publisher`, `dct:relation`, `dct:source`, `dct:conformsTo`, `dcat:contactPoint`, `dcat:landingPage`), since DCAT-AP profiles define them and other tools that read the specification use them. They are kept in the specification and do not change a release's public record.
 
 ### Relationships
 

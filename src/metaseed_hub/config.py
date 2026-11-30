@@ -88,6 +88,14 @@ class Settings(BaseSettings):
     # access token without anyone acting.
     membership_max_age_days: int = 30
 
+    # The organisation that runs the hub, named as publisher and contact point
+    # of every public release record and of the catalogue. A setting left empty
+    # is left out of the records. CONTACT_EMAIL is a role address, never a
+    # person's own. See docs/administration.md, *Public records*.
+    publisher_name: str = ""
+    publisher_url: str = ""
+    contact_email: str = ""
+
     # SRAM application tokens: members create them in SRAM for this
     # application, and the hub checks each against SRAM's introspection
     # endpoint with this credential (the application's introspection token).

@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
-from sqlalchemy import DateTime, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Index, String, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -28,6 +28,13 @@ class DatasetRelease(TimestampMixin, Base):
         UniqueConstraint("dataset_id", "release_number", name="uq_dataset_releases_number"),
         Index("ix_dataset_releases_dataset_id", "dataset_id"),
         Index("ix_dataset_releases_audience_urn", "audience_urn"),
+        # The catalogue pages through public, live releases in publication order.
+        Index(
+            "ix_dataset_releases_catalogue",
+            "created_at",
+            "id",
+            postgresql_where=text("audience_urn IS NULL AND withdrawn_at IS NULL"),
+        ),
     )
 
     id: Mapped[str] = mapped_column(
@@ -73,6 +80,10 @@ class DatasetRelease(TimestampMixin, Base):
     #: An SPDX identifier or a terms URL.
     license: Mapped[str] = mapped_column(String(512), nullable=False)
     release_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    #: The part of the public record taken from the data -- ``description``,
+    #: ``keywords`` and ``themes`` -- computed at publication; NULL for releases
+    #: published before it was kept. See metaseed_hub.public_records.
+    record: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     created_by_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False),
         ForeignKey("users.id", ondelete="SET NULL"),

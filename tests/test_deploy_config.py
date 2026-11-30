@@ -192,3 +192,16 @@ def test_the_deployment_names_the_claim_that_keys_accounts() -> None:
 
     assert "OIDC_USER_ID_CLAIM={{ oidc_user_id_claim }}" in env
     assert group_vars["oidc_user_id_claim"] in {"sub", "voperson_id"}
+
+
+def test_the_deployment_names_the_publisher_of_public_records() -> None:
+    """Public release records name the operator; docs/administration.md, *Public records*."""
+    import yaml
+
+    root = Path(__file__).resolve().parents[1]
+    env = (root / "ansible/roles/metaseed-hub/templates/env.j2").read_text()
+    group_vars = yaml.safe_load((root / "ansible/group_vars/all.yml").read_text())
+
+    for setting in ("publisher_name", "publisher_url", "contact_email"):
+        assert f"{setting.upper()}={{{{ {setting} }}}}" in env
+        assert setting in group_vars

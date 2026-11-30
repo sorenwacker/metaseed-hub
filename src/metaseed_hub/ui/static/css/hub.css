@@ -8312,6 +8312,23 @@ td.row-actions .btn-icon {
     background: var(--clr-error-bg, #fdecea);
     color: var(--clr-error, #b00020);
 }
+/* The public record of a release, for a visitor who is not signed in. */
+.release-public {
+    max-width: 760px;
+    margin: var(--space-lg) auto;
+}
+.release-public-sign-in {
+    margin-top: var(--space-lg);
+}
+.release-public-description {
+    margin-bottom: var(--space-lg);
+}
+.release-withdrawn-notice {
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-md);
+    background: var(--clr-error-bg, #fdecea);
+    color: var(--clr-error, #b00020);
+}
 .release-copy-form {
     display: flex;
     flex-direction: column;
