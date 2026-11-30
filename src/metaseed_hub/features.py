@@ -1,9 +1,9 @@
 """Which repository integrations a person has switched on.
 
 A feature is a repository integration metaseed ships as an adapter: importing
-from or exporting to ENA, PRIDE, BrAPI, MetaboLights, pushing to SEEK, the
-DCAT export. Every signed-in user may use every one; each is off until the
-user switches it on on their profile page. SRAM groups play no part.
+from or exporting to ENA, PRIDE, BrAPI, MetaboLights, pushing to SEEK. Every
+signed-in user may use every one; each is off until the user switches it on
+on their profile page. SRAM groups play no part.
 
 The set is read once per request by
 :func:`metaseed_hub.ui.dependencies.remember_features` and kept on
@@ -26,8 +26,10 @@ from metaseed_hub.models import UserFeature
 if TYPE_CHECKING:
     from sqlalchemy.ext.asyncio import AsyncSession
 
-#: The integrations a user can switch on, one per adapter metaseed ships.
-FEATURES = frozenset({"ena", "pride", "brapi", "metabolights", "seek", "dcat"})
+#: The integrations a user can switch on, one per adapter metaseed ships, less
+#: DCAT: only a release published to Everyone has a DCAT record, and it is
+#: public, not an export (see metaseed_hub.public_records).
+FEATURES = frozenset({"ena", "pride", "brapi", "metabolights", "seek"})
 
 
 async def features_of(session: AsyncSession, user_id: str) -> set[str]:

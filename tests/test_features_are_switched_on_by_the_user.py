@@ -31,7 +31,8 @@ def test_an_action_belongs_to_its_adapter_s_feature() -> None:
     assert feature_of_action("ena-import") == "ena"
     assert feature_of_action("pride") == "pride"
     assert feature_of_action("brapi-import") == "brapi"
-    assert feature_of_action("dcat") == "dcat"
+    # metaseed ships a DCAT adapter; the hub offers no integration for it (#307).
+    assert feature_of_action("dcat") is None
     assert feature_of_action("nope") is None
 
 
