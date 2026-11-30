@@ -119,6 +119,10 @@ class TestAllowedSigningAlgorithms:
 
         from metaseed_hub import auth as auth_module
 
-        source = inspect.getsource(auth_module.OIDCAuth.verify_token)
+        # Every JWT the hub accepts -- a bearer or the ID token at sign-in --
+        # is decoded in decode_jwt, and verify_token goes through it.
+        source = inspect.getsource(auth_module.OIDCAuth.decode_jwt)
         assert "ALLOWED_SIGNING_ALGORITHMS" in source
         assert "id_token_signing_alg_values_supported" not in source
+        assert "self.decode_jwt(" in inspect.getsource(auth_module.OIDCAuth.verify_token)
+        assert "jwt.decode(" not in inspect.getsource(auth_module.OIDCAuth.verify_token)

@@ -212,7 +212,7 @@ def create_hub_app() -> FastAPI:
         left as they are and the next request tries again.
         """
         try:
-            claims = await get_oidc_auth(get_settings()).userinfo(str(tokens["access_token"]))
+            claims = await get_oidc_auth(get_settings()).sign_in_claims(tokens)
             return user_from_claims(claims, get_settings().oidc_user_id_claim), tokens
         except (UserinfoError, MissingIdentityError, HTTPException):
             logger.warning("A session could not be renewed: userinfo gave no usable claims")
