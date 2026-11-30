@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.86.2] - 261130
+
 ### Fixed
 - Sign-in through SURFconext EngineBlock still failed after 0.86.1: EngineBlock does release `voperson_id`, but as an array holding one value, which the hub refused as missing. An identifier arriving as a one-value array is now read; an array of several values is still refused, since it does not say whose account to open.
 
