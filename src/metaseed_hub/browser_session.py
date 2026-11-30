@@ -60,10 +60,21 @@ def user_from_claims(claims: dict[str, Any], id_claim: str) -> TokenUser:
     return TokenUser(
         sub=identifier,
         email=str(claims.get("email") or ""),
-        name=str(claims.get("name") or claims.get("preferred_username") or ""),
+        name=_display_name(claims),
         roles=[r for r in roles if isinstance(r, str)],
         entitlements=entitlement_list(claims),
     )
+
+
+def _display_name(claims: dict[str, Any]) -> str:
+    """Given and family name when both are released, else ``name``.
+
+    An institution may fill ``name`` in directory form, "Family, G. (username)".
+    """
+    given, family = claims.get("given_name"), claims.get("family_name")
+    if isinstance(given, str) and isinstance(family, str) and given.strip() and family.strip():
+        return f"{given.strip()} {family.strip()}"
+    return str(claims.get("name") or claims.get("preferred_username") or "")
 
 
 def encode_session(user: TokenUser, *, lifetime: int, now: float | None = None) -> str:
