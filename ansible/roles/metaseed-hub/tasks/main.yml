@@ -25,7 +25,6 @@
     name:
       - git
       - curl
-      - postgresql-client
       - docker.io
       # Compose v2. v1 (1.29.2) cannot recreate a container against the
       # installed engine -- it stops the old one, fails with KeyError
@@ -36,6 +35,22 @@
   # Also `containers`, so that tag can deliver its own prerequisite: the update
   # script refuses to run without compose v2, and a tag that installs the timer
   # but not the plugin would leave it failing every Monday.
+  tags: [setup, containers]
+
+# Every PostgreSQL program the hub runs is the pinned image's (backups use
+# docker exec). A client on the host follows Ubuntu's schedule instead, and
+# the scan of 261130 reported its 16.15 against the host while the container
+# ran 16.16. Removed where an earlier run installed it; libpq5 goes with it
+# when nothing else needs it. See docs/backups.md.
+- name: Remove the host PostgreSQL client
+  ansible.builtin.apt:
+    name:
+      - postgresql-client
+      - postgresql-client-16
+      - postgresql-client-common
+    state: absent
+    purge: true
+    autoremove: true
   tags: [setup, containers]
 
 - name: Start Docker service
