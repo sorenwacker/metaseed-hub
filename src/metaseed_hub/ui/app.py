@@ -23,6 +23,7 @@ from metaseed_hub.audience import audience_label
 from metaseed_hub.collaborations import unanswered
 from metaseed_hub.database import get_session
 from metaseed_hub.dataset_origin import retrieved_on
+from metaseed_hub.initials import initials
 from metaseed_hub.models import SpecDraft
 from metaseed_hub.sharing import accessible_ids, granting_urns, resource_for
 from metaseed_hub.ui.dataset_list import (
@@ -109,6 +110,7 @@ def register_filters(templates: Jinja2Templates) -> None:
     templates.env.filters["retrieved_on"] = retrieved_on
     # An SPDX identifier is linked to its spdx.org page; a terms URL to itself.
     templates.env.filters["license_url"] = spdx_license_uri
+    templates.env.filters["initials"] = initials
 
 
 async def _granted_labels(session: AsyncSession, user_id: str) -> dict[str, str]:
