@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.86.4] - 261130
+
 ### Security
 - The deployment host no longer carries a PostgreSQL client. The nightly backup checked each dump with the host's `pg_restore`, from Ubuntu's `postgresql-client-16`, which the scan of 261130 reported at 16.15 while the database container ran 16.16; the check now runs in the container, and the Ansible role removes the client from hosts that have it (`--tags containers`). See *Backups and restore*.
 
