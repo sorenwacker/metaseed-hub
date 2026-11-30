@@ -411,7 +411,7 @@ class TestSpecExportAuth:
         from metaseed.specs.schema import ProfileSpec
 
         mock_request = Mock()
-        mock_request.cookies = {"metaseed_access_token": "valid-token"}
+        mock_request.cookies = {"metaseed_session": "a-session"}
         mock_session = AsyncMock()
 
         # Create a mock spec state

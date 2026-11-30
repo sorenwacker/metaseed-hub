@@ -118,20 +118,20 @@ class TestReadingTheClaimOffAToken:
     """
 
     def test_a_single_valued_claim_arrives_as_a_string(self) -> None:
-        from metaseed_hub.auth import _entitlement_list
+        from metaseed_hub.auth import entitlement_list
 
-        assert _entitlement_list({"eduperson_entitlement": TUDELFT}) == [TUDELFT]
+        assert entitlement_list({"eduperson_entitlement": TUDELFT}) == [TUDELFT]
 
     def test_a_missing_claim_is_no_membership_not_an_error(self) -> None:
-        from metaseed_hub.auth import _entitlement_list
+        from metaseed_hub.auth import entitlement_list
 
-        assert _entitlement_list({}) == []
-        assert _entitlement_list({"eduperson_entitlement": None}) == []
+        assert entitlement_list({}) == []
+        assert entitlement_list({"eduperson_entitlement": None}) == []
 
     def test_entitlements_are_not_taken_from_roles(self) -> None:
         # `roles` means a Keycloak realm role in dev and a SRAM group URN in
         # production; reading membership from it would behave differently per
         # issuer, which is what configuring dev Keycloak to match SRAM avoids.
-        from metaseed_hub.auth import _entitlement_list
+        from metaseed_hub.auth import entitlement_list
 
-        assert _entitlement_list({"realm_access": {"roles": [TUDELFT]}}) == []
+        assert entitlement_list({"realm_access": {"roles": [TUDELFT]}}) == []

@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.86.3] - 261130
+
+### Fixed
+- Behind SURFconext the header showed the name in the institution's directory form ("Family, G. (username)") and the avatar read "W(". The name is now `given_name` and `family_name` when both are released, and the avatar's initials ignore bracketed parts and words that do not start with a letter. Stored account names are unchanged.
+
+## [0.86.2] - 261130
+
+### Fixed
+- Sign-in through SURFconext EngineBlock still failed after 0.86.1: EngineBlock does release `voperson_id`, but as an array holding one value, which the hub refused as missing. An identifier arriving as a one-value array is now read; an array of several values is still refused, since it does not say whose account to open.
+
+## [0.86.1] - 261129
+
+### Fixed
+- Sign-in through SURFconext EngineBlock read the person's identifier from userinfo only, where EngineBlock did not release `voperson_id`, so every sign-in failed. The hub now also reads the claims of the verified ID token, and when the identifier is still missing it logs the names of the claims that arrived.
+
+## [0.86.0] - 261129
+
 ### Added
 - **Discussing releases.** A release has a comment thread for everyone in its audience, like a published specification's; a comment tells the release's author, a reply the author of the comment replied to. Publishing a release to a collaboration tells its members, with a link to the release. A withdrawn release's thread is gone with its data.
 - **A release page links what a reader needs next.** A notice when a newer release exists, the changes since the previous release, exports in YAML (headed by a comment block naming the release, its hash, license and link), Excel (with a first *Release* sheet), the release's canonical JSON (the bytes its content hash is computed over) and the profile's adapter formats and its own graph.
@@ -14,6 +31,7 @@ All notable changes to this project will be documented in this file.
 - The History tab of a dataset groups saves into editing sessions: saves by one person no more than 30 minutes apart form one row with their count and time span. A version can be given a name and a note (editors and the owner), and **Named only** lists those. Each new version records the specification name and version it was saved under.
 
 ### Changed
+- **Browser sessions hold your claims, not the sign-in token.** At sign-in the hub reads who you are from the provider's userinfo endpoint and keeps only your identifier, name, e-mail and groups, encrypted in the `metaseed_session` cookie; the refresh token renews it and re-reads your groups. SURFconext EngineBlock, which SRAM moves to by 270115, issues tokens too large for a cookie. Everyone signs in once more after the upgrade. The sign-in no longer forces the provider's consent screen. New setting `OIDC_USER_ID_CLAIM` names the claim that keys accounts (`sub` by default; `voperson_id` behind SURFconext); see *Sign-in provider* in the administration documentation.
 - The comment model behind specification threads is `ThreadComment` (was `SpecComment`), since dataset releases use it too; the table keeps its name.
 
 ### Fixed

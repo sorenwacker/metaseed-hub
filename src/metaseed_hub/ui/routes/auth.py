@@ -16,20 +16,23 @@ if TYPE_CHECKING:
     from metaseed_hub.auth import TokenUser
 
 from metaseed_hub.auth import get_oidc_auth
+from metaseed_hub.browser_session import (
+    DEFAULT_LIFETIME,
+    SESSION_COOKIE,
+    MissingIdentityError,
+    encode_session,
+    user_from_claims,
+)
 from metaseed_hub.config import get_settings
 from metaseed_hub.models import ApiToken
 from metaseed_hub.tokens import active_tokens
-
-# ACCESS_TOKEN_COOKIE is single-sourced in ui.dependencies and re-exported here
-# for the cookie writers (ui.app middleware) that import it from this module.
-from metaseed_hub.ui.dependencies import ACCESS_TOKEN_COOKIE as ACCESS_TOKEN_COOKIE
 from metaseed_hub.ui.dependencies import DbSession
 
 logger = logging.getLogger("metaseed_hub")
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-# Cookie names (ACCESS_TOKEN_COOKIE is single-sourced in ui.dependencies)
+# Cookie names (SESSION_COOKIE is single-sourced in metaseed_hub.browser_session)
 REFRESH_TOKEN_COOKIE = "metaseed_refresh_token"
 STATE_COOKIE = "metaseed_oauth_state"
 
@@ -105,7 +108,6 @@ async def auth_login(request: Request, next: str | None = None) -> RedirectRespo
         "scope": settings.oidc_scope,
         "redirect_uri": redirect_uri,
         "state": state,
-        "prompt": "consent",
     }
 
     auth_url = f"{oidc_config['authorization_endpoint']}?{urlencode(params)}"
@@ -250,6 +252,17 @@ async def auth_callback(
         return RedirectResponse(url="/hub/?error=token_exchange_failed", status_code=302)
     refresh_token = tokens.get("refresh_token")
 
+    # Who signed in is what userinfo says, read with the token just received;
+    # the token itself is not kept (see metaseed_hub.browser_session).
+    from metaseed_hub.auth import UserinfoError
+
+    try:
+        claims = await get_oidc_auth(settings).sign_in_claims(tokens)
+        token_user = user_from_claims(claims, settings.oidc_user_id_claim)
+    except (UserinfoError, MissingIdentityError, HTTPException):
+        logger.exception("Could not read who signed in from the provider's userinfo")
+        return RedirectResponse(url="/hub/?error=sign_in_failed", status_code=302)
+
     # A returning user with work lands on it; a user with nothing lands on the
     # Home guide. Defaulted here so a failure below still redirects.
     landing = "/hub/"
@@ -258,9 +271,6 @@ async def auth_callback(
     # request, so the column means "last signed in" and not "last seen"; it
     # never blocks the redirect, so a bookkeeping failure cannot lock a user out.
     try:
-        from metaseed_hub.auth import verify_token
-
-        token_user = await verify_token(access_token)
         landing = await _after_sign_in(session, token_user)
     except Exception:
         # Never block the redirect: a bookkeeping or provisioning failure must
@@ -271,19 +281,32 @@ async def auth_callback(
     # landing: they clicked a dataset, not the dataset list.
     landing = _next_after_login(request.cookies.get(NEXT_COOKIE), default=landing)
 
+    lifetime = int(tokens.get("expires_in") or DEFAULT_LIFETIME)
     response = RedirectResponse(url=landing, status_code=302)
     response.delete_cookie(key=STATE_COOKIE)
     response.delete_cookie(key=NEXT_COOKIE, path="/hub")
+    set_session_cookies(response, token_user, lifetime=lifetime, refresh_token=refresh_token)
+    return response
+
+
+def set_session_cookies(
+    response: Response, user: "TokenUser", *, lifetime: int, refresh_token: str | None
+) -> None:
+    """Write the session for ``user``, and the refresh token when one was issued.
+
+    The one writer of both cookies, for the callback and the middleware that
+    renews a session, so their attributes cannot drift apart.
+    """
+    settings = get_settings()
     response.set_cookie(
-        key=ACCESS_TOKEN_COOKIE,
-        value=access_token,
+        key=SESSION_COOKIE,
+        value=encode_session(user, lifetime=lifetime),
         httponly=True,
         secure=not settings.debug,
         samesite="lax",
-        max_age=tokens.get("expires_in", 3600),
+        max_age=lifetime,
         path="/",
     )
-    # Store refresh token for longer sessions
     if refresh_token:
         response.set_cookie(
             key=REFRESH_TOKEN_COOKIE,
@@ -294,7 +317,12 @@ async def auth_callback(
             max_age=REFRESH_TOKEN_MAX_AGE,
             path="/",
         )
-    return response
+
+
+def clear_session_cookies(response: Response) -> None:
+    """Delete the session and the refresh token from the browser."""
+    response.delete_cookie(key=SESSION_COOKIE, path="/")
+    response.delete_cookie(key=REFRESH_TOKEN_COOKIE, path="/")
 
 
 @dataclass(frozen=True)
@@ -616,8 +644,7 @@ async def auth_delete_account(request: Request, session: DbSession) -> Response:
     await session.commit()
 
     response = RedirectResponse(url="/hub/", status_code=302)
-    response.delete_cookie(key=ACCESS_TOKEN_COOKIE)
-    response.delete_cookie(key=REFRESH_TOKEN_COOKIE)
+    clear_session_cookies(response)
     return response
 
 
@@ -636,8 +663,7 @@ async def auth_logout(request: Request) -> RedirectResponse:
     logout_url = oidc_config.get("end_session_endpoint")
 
     response = RedirectResponse(url="/hub/", status_code=302)
-    response.delete_cookie(key=ACCESS_TOKEN_COOKIE)
-    response.delete_cookie(key=REFRESH_TOKEN_COOKIE)
+    clear_session_cookies(response)
 
     if logout_url:
         params = {
@@ -645,7 +671,6 @@ async def auth_logout(request: Request) -> RedirectResponse:
             "post_logout_redirect_uri": hub_base_url,
         }
         response = RedirectResponse(url=f"{logout_url}?{urlencode(params)}", status_code=302)
-        response.delete_cookie(key=ACCESS_TOKEN_COOKIE)
-        response.delete_cookie(key=REFRESH_TOKEN_COOKIE)
+        clear_session_cookies(response)
 
     return response

@@ -23,6 +23,7 @@ from metaseed_hub.audience import audience_label
 from metaseed_hub.collaborations import unanswered
 from metaseed_hub.database import get_session
 from metaseed_hub.dataset_origin import retrieved_on
+from metaseed_hub.initials import initials
 from metaseed_hub.models import SpecDraft
 from metaseed_hub.sharing import accessible_ids, granting_urns, resource_for
 from metaseed_hub.ui.dataset_list import (
@@ -69,10 +70,10 @@ from metaseed_hub.ui.routes import (
     table_router,
 )
 from metaseed_hub.ui.routes.auth import (
-    ACCESS_TOKEN_COOKIE,
     REFRESH_TOKEN_COOKIE,
-    REFRESH_TOKEN_MAX_AGE,
+    clear_session_cookies,
     refresh_access_token,
+    set_session_cookies,
 )
 from metaseed_hub.ui.routes.releases import published_groups
 from metaseed_hub.ui.services.dataset_listing import datasets_visible_to
@@ -109,6 +110,7 @@ def register_filters(templates: Jinja2Templates) -> None:
     templates.env.filters["retrieved_on"] = retrieved_on
     # An SPDX identifier is linked to its spdx.org page; a terms URL to itself.
     templates.env.filters["license_url"] = spdx_license_uri
+    templates.env.filters["initials"] = initials
 
 
 async def _granted_labels(session: AsyncSession, user_id: str) -> dict[str, str]:
@@ -132,11 +134,19 @@ def create_hub_app() -> FastAPI:
     Returns:
         FastAPI application with hub routes and mounted metaseed UI.
     """
+    from fastapi import HTTPException
     from starlette.middleware.base import BaseHTTPMiddleware
     from starlette.requests import Request as StarletteRequest
     from starlette.responses import Response as StarletteResponse
 
-    from metaseed_hub.auth import verify_token
+    from metaseed_hub.auth import TokenUser, UserinfoError, get_oidc_auth
+    from metaseed_hub.browser_session import (
+        DEFAULT_LIFETIME,
+        SESSION_COOKIE,
+        MissingIdentityError,
+        decode_session,
+        user_from_claims,
+    )
     from metaseed_hub.config import get_settings
 
     # Apply the Origin-based CSRF guard to every cookie-authenticated hub route,
@@ -153,37 +163,30 @@ def create_hub_app() -> FastAPI:
         openapi_url=None,
     )
 
-    # Token refresh middleware - auto-refresh expired tokens
     class TokenRefreshMiddleware(BaseHTTPMiddleware):
-        """Middleware that refreshes expired access tokens using refresh tokens."""
+        """Renews an expired browser session with the refresh token.
+
+        The claims are read from userinfo again, so group memberships are as
+        fresh as the provider's access tokens. See
+        docs/developer/architecture.md, *Sessions and expiry*.
+        """
 
         async def dispatch(self, request: StarletteRequest, call_next: Any) -> StarletteResponse:
-            """Check and refresh tokens before processing request."""
-            access_token = request.cookies.get(ACCESS_TOKEN_COOKIE)
+            """Renew the session before the request when it has expired."""
+            session_value = request.cookies.get(SESSION_COOKIE)
             refresh_token = request.cookies.get(REFRESH_TOKEN_COOKIE)
-            new_tokens: dict[str, Any] | None = None
+            renewed: tuple[TokenUser, dict[str, Any]] | None = None
             session_over = False
 
-            # If we have an access token, verify it
-            if access_token:
-                try:
-                    await verify_token(access_token)
-                except Exception:
-                    # Token invalid/expired, try to refresh
-                    if refresh_token:
-                        result = await refresh_access_token(refresh_token)
-                        new_tokens, session_over = result.tokens, result.rejected
-                        if new_tokens:
-                            # Store refreshed token in request state for downstream
-                            request.state.refreshed_access_token = new_tokens["access_token"]
-            elif refresh_token:
-                # No access token but have refresh token - try to refresh
+            live = bool(session_value) and decode_session(session_value or "") is not None
+            if not live and refresh_token:
                 result = await refresh_access_token(refresh_token)
-                new_tokens, session_over = result.tokens, result.rejected
-                if new_tokens:
-                    request.state.refreshed_access_token = new_tokens["access_token"]
+                session_over = result.rejected
+                if result.tokens and result.tokens.get("access_token"):
+                    renewed = await _renewed_user(result.tokens)
+                    if renewed:
+                        request.state.renewed_user = renewed[0]
 
-            # Process request
             response: StarletteResponse = await call_next(request)
 
             # The issuer refused the refresh token, so the session is over.
@@ -193,33 +196,29 @@ def create_hub_app() -> FastAPI:
             # unreachable issuer means "not checked", and clearing then would
             # sign everyone out for the length of someone else's outage.
             if session_over:
-                response.delete_cookie(key=ACCESS_TOKEN_COOKIE, path="/")
-                response.delete_cookie(key=REFRESH_TOKEN_COOKIE, path="/")
-
-            # If we got new tokens, set them on the response
-            if new_tokens:
-                settings = get_settings()
-                response.set_cookie(
-                    key=ACCESS_TOKEN_COOKIE,
-                    value=new_tokens["access_token"],
-                    httponly=True,
-                    secure=not settings.debug,
-                    samesite="lax",
-                    max_age=int(new_tokens.get("expires_in", 3600)),
-                    path="/",
+                clear_session_cookies(response)
+            if renewed:
+                user, tokens = renewed
+                set_session_cookies(
+                    response,
+                    user,
+                    lifetime=int(tokens.get("expires_in") or DEFAULT_LIFETIME),
+                    refresh_token=tokens.get("refresh_token"),
                 )
-                if new_tokens.get("refresh_token"):
-                    response.set_cookie(
-                        key=REFRESH_TOKEN_COOKIE,
-                        value=str(new_tokens["refresh_token"]),
-                        httponly=True,
-                        secure=not settings.debug,
-                        samesite="lax",
-                        max_age=REFRESH_TOKEN_MAX_AGE,
-                        path="/",
-                    )
-
             return response
+
+    async def _renewed_user(tokens: dict[str, Any]) -> tuple[TokenUser, dict[str, Any]] | None:
+        """Who the renewed tokens belong to, or None when userinfo cannot say.
+
+        An unreadable userinfo is not a verdict on the session: the cookies are
+        left as they are and the next request tries again.
+        """
+        try:
+            claims = await get_oidc_auth(get_settings()).sign_in_claims(tokens)
+            return user_from_claims(claims, get_settings().oidc_user_id_claim), tokens
+        except (UserinfoError, MissingIdentityError, HTTPException):
+            logger.warning("A session could not be renewed: userinfo gave no usable claims")
+            return None
 
     app.add_middleware(TokenRefreshMiddleware)
 
