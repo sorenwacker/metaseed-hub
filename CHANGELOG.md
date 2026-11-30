@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.86.1] - 261129
+
+### Fixed
+- Sign-in through SURFconext EngineBlock read the person's identifier from userinfo only, where EngineBlock did not release `voperson_id`, so every sign-in failed. The hub now also reads the claims of the verified ID token, and when the identifier is still missing it logs the names of the claims that arrived.
+
 ## [0.86.0] - 261129
 
 ### Added

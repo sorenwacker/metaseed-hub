@@ -47,7 +47,12 @@ def user_from_claims(claims: dict[str, Any], id_claim: str) -> TokenUser:
     """
     identifier = claims.get(id_claim)
     if not isinstance(identifier, str) or not identifier:
-        raise MissingIdentityError(f"the provider released no {id_claim!r} claim")
+        # The names only, never the values: enough to see whether the claim
+        # is missing or arrives under another name, without logging a person.
+        raise MissingIdentityError(
+            f"the provider released no {id_claim!r} claim; it released: "
+            + ", ".join(sorted(claims))
+        )
     roles = (claims.get("realm_access") or {}).get("roles") or []
     return TokenUser(
         sub=identifier,

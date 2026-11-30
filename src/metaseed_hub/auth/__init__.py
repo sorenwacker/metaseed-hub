@@ -1,5 +1,6 @@
 """OIDC authentication integration (supports Keycloak, SRAM, and other providers)."""
 
+import logging
 from dataclasses import dataclass
 from dataclasses import field as dc_field
 from typing import Annotated, Any
@@ -15,6 +16,7 @@ from metaseed_hub.config import Settings, get_settings
 from metaseed_hub.database import get_session
 
 security = HTTPBearer()
+logger = logging.getLogger("metaseed_hub")
 
 ALLOWED_SIGNING_ALGORITHMS: tuple[str, ...] = (
     "RS256",
@@ -242,6 +244,53 @@ class OIDCAuth:
         self._userinfo_cache[key] = (time.monotonic() + 300, entitlements)
         return entitlements
 
+    async def decode_jwt(self, token: str) -> dict[str, Any]:
+        """The claims of a JWT this provider signed for this hub.
+
+        Checks the signature against the provider's keys, the audience (this
+        hub's client ID), the issuer and the expiry. Used for access tokens
+        presented as bearers and for the ID token at sign-in.
+
+        Raises:
+            PyJWTError: When any check fails.
+            HTTPException: When the provider's keys cannot be fetched.
+        """
+        oidc_config = await self.get_oidc_config()
+        kid = jwt.get_unverified_header(token).get("kid")
+        rsa_key = await self._get_signing_key(kid)
+        # The algorithm list is OURS (asymmetric only), never the discovery
+        # document's -- see ALLOWED_SIGNING_ALGORITHMS for why trusting the
+        # issuer's own list would let it downgrade verification to symmetric.
+        payload: dict[str, Any] = jwt.decode(
+            token,
+            PyJWK(rsa_key).key,
+            algorithms=list(ALLOWED_SIGNING_ALGORITHMS),
+            audience=self._settings.effective_client_id,
+            issuer=oidc_config.get("issuer", self._settings.effective_issuer),
+        )
+        return payload
+
+    async def sign_in_claims(self, tokens: dict[str, Any]) -> dict[str, Any]:
+        """Who signed in: the verified ID token's claims, completed by userinfo.
+
+        The ID token is where an OpenID provider states the identity, signed
+        for this hub; userinfo adds what the provider releases there. Where
+        both carry a claim, userinfo's value is kept. An ID token that does
+        not verify is left out, not trusted.
+
+        Raises:
+            UserinfoError: When userinfo gives no claims.
+        """
+        claims: dict[str, Any] = {}
+        id_token = tokens.get("id_token")
+        if isinstance(id_token, str) and id_token:
+            try:
+                claims.update(await self.decode_jwt(id_token))
+            except (PyJWTError, HTTPException) as exc:
+                logger.warning("The ID token did not verify and was ignored: %s", exc)
+        claims.update(await self.userinfo(str(tokens["access_token"])))
+        return claims
+
     async def verify_token(self, token: str) -> TokenUser:
         """Verify JWT token and extract user information.
 
@@ -255,26 +304,7 @@ class OIDCAuth:
             HTTPException: If token is invalid or expired.
         """
         try:
-            oidc_config = await self.get_oidc_config()
-
-            # Decode without verification first to get the key ID
-            unverified_header = jwt.get_unverified_header(token)
-            kid = unverified_header.get("kid")
-
-            rsa_key = await self._get_signing_key(kid)
-
-            # Verify and decode the token. The algorithm list is OURS
-            # (asymmetric only), never the discovery document's — see
-            # ALLOWED_SIGNING_ALGORITHMS for why trusting the issuer's own
-            # list would let it downgrade verification to symmetric.
-            issuer = oidc_config.get("issuer", self._settings.effective_issuer)
-            payload = jwt.decode(
-                token,
-                PyJWK(rsa_key).key,
-                algorithms=list(ALLOWED_SIGNING_ALGORITHMS),
-                audience=self._settings.effective_client_id,
-                issuer=issuer,
-            )
+            payload = await self.decode_jwt(token)
 
             # Roles are Keycloak realm roles and nothing else. Group
             # membership has its own field below; the old fallback that poured
