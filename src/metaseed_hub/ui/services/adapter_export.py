@@ -53,7 +53,8 @@ def export_action(request: Request, fmt: str) -> Any:
     from metaseed import adapters
 
     action = adapters.find_action(fmt)
-    if action is None or action.kind != "export":
+    # An adapter the hub has no integration for (DCAT) is not offered at all.
+    if action is None or action.kind != "export" or feature_of_action(fmt) is None:
         raise HTTPException(status_code=404, detail=f"Unknown export format: {fmt}")
     if feature_of_action(fmt) not in granted(request):
         raise HTTPException(status_code=403, detail=not_granted(feature_of_action(fmt)))

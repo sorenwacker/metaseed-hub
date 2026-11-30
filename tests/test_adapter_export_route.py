@@ -30,13 +30,10 @@ def test_export_options_come_from_the_metaseed_registry() -> None:
     metaseed rather than being restated here."""
     # One PRIDE export: submission.px and its SDRF are parts of one submission,
     # so they arrive together in a single archive.
-    assert {o["key"] for o in adapter_export_options("pride", ALL_FEATURES)} == {
-        "pride",
-        "dcat",
-    }
-    # A profile with no repository adapter still gets the DCAT catalogue record,
-    # which describes a dataset under any profile — but no other profile's exporter.
-    assert {o["key"] for o in adapter_export_options("darwin-core", ALL_FEATURES)} == {"dcat"}
+    assert {o["key"] for o in adapter_export_options("pride", ALL_FEATURES)} == {"pride"}
+    # A profile with no repository adapter gets no export: DCAT is no export
+    # in the hub, only a published release's public record (#307).
+    assert adapter_export_options("darwin-core", ALL_FEATURES) == []
 
 
 @pytest.mark.asyncio

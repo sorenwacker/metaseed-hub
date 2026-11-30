@@ -63,15 +63,6 @@ Click **Delete** (the red button at the foot of the dataset sidebar) and confirm
 
 ## FAIR exposure
 
-A dataset page is also its catalog record. The page embeds the dataset's
-DCAT description as JSON-LD, the dataset URL answers content negotiation
-(`Accept: application/ld+json` or `text/turtle` returns the record itself),
-and every response carries a `Link: rel="describedby"` header — the three
-signals FAIR harvesters such as F-UJI read. Reachability follows the
-deployment's authentication: harvesting needs whatever visibility the
-operator grants the dataset URL.
+A working dataset is not described publicly: it changes from one edit to the next, and only the people it is shared with can open it, so a record of it would point catalogues at something they cannot reach or cite. A dataset's description reaches catalogues and FAIR assessment tools through a release published to **Everyone**, whose [public record](publishing.md#public-record) is readable without signing in, answers content negotiation and carries signposting headers.
 
-An opt-in FAIRness regression check runs F-UJI against a reachable dataset
-URL (`tests/test_fuji_fairness.py`; set `FUJI_URL` and `FUJI_TARGET`). It
-asserts the FsF score does not regress below a baseline, which is how a
-change that quietly removes a harvestability signal gets noticed.
+An opt-in FAIRness regression check runs F-UJI against a release link (`tests/test_fuji_fairness.py`; set `FUJI_URL` and `FUJI_TARGET`). It asserts the FsF score does not regress below a baseline, which is how a change that quietly removes a harvestability signal gets noticed.

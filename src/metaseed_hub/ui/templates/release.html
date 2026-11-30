@@ -2,6 +2,10 @@
 {# A dataset release, read-only: docs/datasets/publishing.md, "Viewing a release". #}
 {% block title %}{{ release.name }}, release {{ release.release_number }} - Metaseed Hub{% endblock %}
 
+{% block head %}
+{% if record_jsonld %}<script type="application/ld+json">{{ record_jsonld | safe }}</script>{% endif %}
+{% endblock %}
+
 {% block nav %}
 <a href="/hub/" class="nav-item">Datasets</a>
 <span class="nav-sep">/</span>
@@ -63,6 +67,13 @@
                 <a href="/hub/releases/{{ release.id }}/export/canonical.json" class="btn btn-sm" download title="The bytes the content hash is computed over">Canonical JSON</a>
                 <a href="/hub/releases/{{ release.id }}/graph" class="btn btn-sm" title="The entities as a graph">Graph</a>
             </div>
+            {% if record_jsonld %}
+            {# The public record of a release published to everyone, for catalogues. #}
+            <div class="sidebar-actions-row" data-testid="release-record-files">
+                <a href="/hub/releases/{{ release.id }}/record.ttl" class="btn btn-sm" download title="The public DCAT record of this release, in Turtle">DCAT record (Turtle)</a>
+                <a href="/hub/releases/{{ release.id }}/record.jsonld" class="btn btn-sm" download title="The public DCAT record of this release, in JSON-LD">DCAT record (JSON-LD)</a>
+            </div>
+            {% endif %}
             {% if export_options %}
             <div class="sidebar-actions-row">
                 {% for opt in export_options %}

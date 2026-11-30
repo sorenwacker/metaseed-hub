@@ -239,6 +239,11 @@ async def publish(
         release_note=(note or "").strip() or None,
         created_by_id=actor_id,
     )
+    # Computed once: a release cannot change, and the catalogue reads it
+    # without opening the data.
+    from metaseed_hub.public_records import record_fields
+
+    release.record = record_fields(release)
     session.add(release)
     await session.flush()
     await record_event(

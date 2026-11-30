@@ -153,15 +153,15 @@ class TestPageLayout:
         assert "placeholder=" in field[: field.index(">")]
 
 
-class TestNoDcatRecord:
-    # A catalogue record is for harvesters, which cannot sign in; a zip of one
-    # behind the sign-in is a record nobody can harvest. docs/datasets/publishing.md
+class TestNoDcatExport:
+    # A DCAT record is public and harvested at the release link, never a zip
+    # behind the sign-in. docs/datasets/publishing.md, *Public record*.
     ALL_FEATURES = {"ena", "pride", "brapi", "metabolights", "seek", "dcat"}
 
-    def test_the_release_page_does_not_offer_it(self) -> None:
-        from metaseed_hub.ui.routes.releases import release_export_options
+    def test_no_page_offers_it(self) -> None:
+        from metaseed_hub.ui.services.adapter_export import adapter_export_options
 
-        keys = {o["key"] for o in release_export_options("ena", self.ALL_FEATURES)}
+        keys = {o["key"] for o in adapter_export_options("ena", self.ALL_FEATURES)}
         assert keys == {"ena"}
 
     async def test_the_export_route_refuses_it(self) -> None:

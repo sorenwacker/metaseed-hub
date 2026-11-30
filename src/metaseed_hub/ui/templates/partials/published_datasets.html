@@ -1,6 +1,8 @@
 {# Releases visible to the viewer: docs/datasets/publishing.md, "Finding releases". #}
 <section class="home-section" data-testid="published-datasets">
     <h2>Published Datasets</h2>
+    {# Releases published to everyone are also listed for data catalogues. #}
+    <p class="form-help"><a href="/hub/catalog" data-testid="published-catalogue">Catalogue</a> of the releases published to everyone, for data catalogues to harvest.</p>
     {% if published %}
     <ul class="published-list">
         {% for group in published %}
