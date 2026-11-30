@@ -88,6 +88,22 @@ class TestTheIdentifier:
         with pytest.raises(MissingIdentityError):
             user_from_claims(claims, "voperson_id")
 
+    def test_an_identifier_sent_as_a_one_value_array_is_read(self) -> None:
+        """SURFconext sends multi-valued attributes, voperson_id among them, as arrays."""
+        claims = {**CLAIMS, "voperson_id": ["0a1b2c@sram.surf.nl"]}
+        assert user_from_claims(claims, "voperson_id").sub == "0a1b2c@sram.surf.nl"
+
+    def test_an_array_of_several_identifiers_signs_nobody_in(self) -> None:
+        claims = {**CLAIMS, "voperson_id": ["0a1b2c@sram.surf.nl", "3d4e5f@sram.surf.nl"]}
+        with pytest.raises(MissingIdentityError) as refused:
+            user_from_claims(claims, "voperson_id")
+        assert "0a1b2c" not in str(refused.value)
+
+    def test_an_empty_array_signs_nobody_in(self) -> None:
+        for value in ([], [""], [None]):
+            with pytest.raises(MissingIdentityError):
+                user_from_claims({**CLAIMS, "voperson_id": value}, "voperson_id")
+
     def test_the_groups_are_read_whatever_their_shape(self) -> None:
         single = {**CLAIMS, "eduperson_entitlement": "urn:mace:surf.nl:sram:group:org:co"}
         assert user_from_claims(single, "sub").entitlements == [
