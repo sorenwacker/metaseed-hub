@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.88.0] - 261201
+
+### Changed
+- **Taxa are chosen by name.** In ENA, PRIDE, REMBI and SEEK datasets the NCBI taxon field (`taxon_id`, `ncbi_taxonomy_id`, `ncbi_taxon`, `ncbi_id`) is an NCBI Taxonomy term picked by organism name and stored as `NCBITaxon:3702`, where it was a number box or free text. Existing values stay valid: a stored number reads as its term. Validating an entity checks the taxon against NCBI Taxonomy, and says *not checked* when the lookup service cannot be reached. Exports still write the bare number. Needs metaseed 0.77.0, which also stores the shipped profiles as LinkML schemas without changing what they load as.
+
 ## [0.87.0] - 261130
 
 ### Added
