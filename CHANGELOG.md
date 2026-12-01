@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.88.0] - 261201
+
+### Changed
+- **Taxa are chosen by name.** In ENA, PRIDE, REMBI and SEEK datasets the NCBI taxon field (`taxon_id`, `ncbi_taxonomy_id`, `ncbi_taxon`, `ncbi_id`) is an NCBI Taxonomy term picked by organism name and stored as `NCBITaxon:3702`, where it was a number box or free text. Existing values stay valid: a stored number reads as its term. Validating an entity checks the taxon against NCBI Taxonomy, and says *not checked* when the lookup service cannot be reached. Exports still write the bare number. Needs metaseed 0.77.0, which also stores the shipped profiles as LinkML schemas without changing what they load as.
+- **A value the form's Validate refuses is reported once.** A field the entity refused (a taxon field holding an organism name) is no longer listed a second time under *Not checked*.
+- **Every dependency is bounded below its next major version.** Thirty requirements, among them fastapi, sqlalchemy, celery, redis and httpx, had only a minimum, so a fresh install could resolve a new major release while the locked test suite stayed green. No installed version changes; a test fails on an unbounded requirement.
+
 ## [0.87.0] - 261130
 
 ### Added

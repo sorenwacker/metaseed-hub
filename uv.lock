@@ -1260,7 +1260,7 @@ wheels = [
 
 [[package]]
 name = "metaseed"
-version = "0.76.0"
+version = "0.77.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
@@ -1273,9 +1273,9 @@ dependencies = [
     { name = "typer" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/02/23/6e4d277b98f4f204fc616b23c775e6905aeb1d725fe5fa039a52fde51514/metaseed-0.76.0.tar.gz", hash = "sha256:d8c828af8ac4742228ec9655828ffbfb9e95426971ac6b3664b09b9a208e06a4", size = 1003998, upload-time = "2026-11-30T14:35:31.528Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/48/fe/b6ab9d5386095c8207360cff09a69f5ca5451b5f3729f054fb8d9f0d8457/metaseed-0.77.0.tar.gz", hash = "sha256:a46cea97a95022a9d205b0994bc3061f1531a8b1739d732f99c669d1d5cbfe05", size = 1014680, upload-time = "2026-12-01T06:23:04.962Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/27/88/7e5f432367b064fb2bac49f2e1c38192eaef61cf3733e0a3f983657d6229/metaseed-0.76.0-py3-none-any.whl", hash = "sha256:e0bfa247bc7dd8265d0c14560f83ecb71d2e121595a4be3473910dd837a49f2b", size = 1206167, upload-time = "2026-11-30T14:35:29.712Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/d1/3ed9251ab2b99a9f0b88523dd196d4b0e04846c91782785f212d615f204a/metaseed-0.77.0-py3-none-any.whl", hash = "sha256:1c531f5a22f72dced4b7848072fa3cc6ee9a84ea38b56eeaa2e3cb73d2001105", size = 1217361, upload-time = "2026-12-01T06:23:03.27Z" },
 ]
 
 [package.optional-dependencies]
@@ -1337,45 +1337,45 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "alembic", specifier = ">=1.14.0" },
-    { name = "asyncpg", specifier = ">=0.30.0" },
-    { name = "bandit", marker = "extra == 'dev'", specifier = ">=1.8" },
-    { name = "celery", extras = ["redis"], specifier = ">=5.4.0" },
-    { name = "fastapi", specifier = ">=0.115.0" },
-    { name = "httpx", specifier = ">=0.28.0" },
-    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.28.0" },
+    { name = "alembic", specifier = ">=1.14.0,<2" },
+    { name = "asyncpg", specifier = ">=0.30.0,<1" },
+    { name = "bandit", marker = "extra == 'dev'", specifier = ">=1.8,<2" },
+    { name = "celery", extras = ["redis"], specifier = ">=5.4.0,<6" },
+    { name = "fastapi", specifier = ">=0.115.0,<1" },
+    { name = "httpx", specifier = ">=0.28.0,<1" },
+    { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.28.0,<1" },
     { name = "mcp", specifier = ">=1.30,<2" },
-    { name = "metaseed", extras = ["dcat", "seek"], specifier = ">=0.76.0,<1" },
-    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.13.0" },
-    { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=4.0.0" },
-    { name = "pydantic-settings", specifier = ">=2.14.2" },
+    { name = "metaseed", extras = ["dcat", "seek"], specifier = ">=0.77.0,<1" },
+    { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.13.0,<3" },
+    { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=4.0.0,<5" },
+    { name = "pydantic-settings", specifier = ">=2.14.2,<3" },
     { name = "pyjwt", extras = ["crypto"], specifier = ">=2.10,<3" },
     { name = "pylint", marker = "extra == 'dev'", specifier = ">=3.3,<5" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0" },
-    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24.0" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=6.0.0" },
-    { name = "python-keycloak", specifier = ">=4.0.0" },
-    { name = "python-multipart", specifier = ">=0.0.31" },
-    { name = "redis", specifier = ">=5.0.0" },
-    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8.0" },
-    { name = "selenium", marker = "extra == 'dev'", specifier = ">=4.20" },
-    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.0" },
-    { name = "starlette", specifier = ">=1.3.1" },
-    { name = "types-pyyaml", specifier = ">=6.0.12.20260408" },
-    { name = "uvicorn", extras = ["standard"], specifier = ">=0.32.0" },
-    { name = "vulture", marker = "extra == 'dev'", specifier = ">=2.13" },
-    { name = "websockets", specifier = ">=14.0" },
+    { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0,<10" },
+    { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=0.24.0,<2" },
+    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=6.0.0,<8" },
+    { name = "python-keycloak", specifier = ">=4.0.0,<8" },
+    { name = "python-multipart", specifier = ">=0.0.31,<1" },
+    { name = "redis", specifier = ">=5.0.0,<7" },
+    { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.8.0,<1" },
+    { name = "selenium", marker = "extra == 'dev'", specifier = ">=4.20,<5" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.0,<3" },
+    { name = "starlette", specifier = ">=1.3.1,<2" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20260408,<7" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.32.0,<1" },
+    { name = "vulture", marker = "extra == 'dev'", specifier = ">=2.13,<3" },
+    { name = "websockets", specifier = ">=14.0,<17" },
 ]
 provides-extras = ["dev"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "mkdocs", specifier = ">=1.6.0" },
-    { name = "mkdocs-material", specifier = ">=9.5.0" },
-    { name = "mypy", specifier = ">=1.20.2" },
-    { name = "pytest-asyncio", specifier = ">=1.3.0" },
-    { name = "types-pyyaml", specifier = ">=6.0.12.20260408" },
-    { name = "vulture", specifier = ">=2.16" },
+    { name = "mkdocs", specifier = ">=1.6.0,<2" },
+    { name = "mkdocs-material", specifier = ">=9.5.0,<10" },
+    { name = "mypy", specifier = ">=1.20.2,<3" },
+    { name = "pytest-asyncio", specifier = ">=1.3.0,<2" },
+    { name = "types-pyyaml", specifier = ">=6.0.12.20260408,<7" },
+    { name = "vulture", specifier = ">=2.16,<3" },
 ]
 
 [[package]]
