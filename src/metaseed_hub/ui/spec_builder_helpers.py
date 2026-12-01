@@ -209,7 +209,7 @@ def validate_field_name(name: str) -> str | None:
 
 
 def parse_spec_from_yaml(yaml_content: str) -> ProfileSpec:
-    """Parse a YAML string into a ProfileSpec.
+    """Parse a YAML string, the hub's format or a LinkML schema, into a ProfileSpec.
 
     Args:
         yaml_content: YAML string containing spec definition.
@@ -220,7 +220,7 @@ def parse_spec_from_yaml(yaml_content: str) -> ProfileSpec:
     Raises:
         ValueError: If YAML is invalid or cannot be parsed as ProfileSpec.
     """
-    from metaseed.specs.schema import ProfileSpec
+    from metaseed.specs.linkml import profile_from_document
 
     try:
         data = yaml.safe_load(yaml_content)
@@ -234,8 +234,9 @@ def parse_spec_from_yaml(yaml_content: str) -> ProfileSpec:
     if "spec" in data and isinstance(data["spec"], dict):
         data = data["spec"]
 
+    # The hub's own YAML or a LinkML schema; metaseed decides which.
     try:
-        return ProfileSpec.model_validate(data)
+        return profile_from_document(data)
     except Exception as e:
         raise ValueError(f"Invalid spec structure: {e}") from e
 

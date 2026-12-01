@@ -2,10 +2,10 @@
 
 ## Importing and exporting YAML
 
-A specification can be exchanged as a YAML file.
+A specification can be exchanged as a YAML file, in metaseed's own format or as a LinkML schema.
 
-- **Import** — on the Specs page or the **New Specification** screen, use **Import YAML** to create a draft from a file.
-- **Export** — in the draft editor, click **Export** to download the specification as YAML, or **Preview** to view the YAML without downloading.
+- **Import** — on the Specs page or the **New Specification** screen, use **Import YAML** to create a draft from a file. Either format is read; a LinkML schema exported from metaseed or the hub comes back as the same specification. A LinkML schema written elsewhere, such as MIxS, cannot be imported yet.
+- **Export** — in the draft editor, click **Export** to download the specification as YAML, **LinkML** to download it as a LinkML schema for LinkML's own tools (`gen-shacl`, `gen-json-schema`), or **Preview** to view the YAML without downloading. The REST API and the MCP `spec_import_yaml` tool also accept either format.
 
 ## Publishing a draft
 
