@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **Save, Validate and Cancel stay in view.** In an entity's form they sat below every field, so on a long entity they were off screen while editing. They are now on the right of the row with **← Overview**, which stays at the top of the editor as it scrolls, and Validate's answer appears under that row.
+
 ## [0.88.0] - 261201
 
 ### Changed

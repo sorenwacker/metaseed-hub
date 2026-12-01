@@ -3013,10 +3013,24 @@ a.spec-editor-close:hover {
 /* Entity form navigation */
 .entity-form-nav {
     display: flex;
+    align-items: center;
     gap: var(--space-sm);
     margin-bottom: var(--space-md);
+    padding-top: var(--space-sm);
     padding-bottom: var(--space-sm);
     border-bottom: 1px solid var(--clr-border);
+    /* Holds Save and Validate, so it stays in view while a long form scrolls
+       inside the editor. */
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: white;
+}
+
+.entity-form-actions {
+    display: flex;
+    gap: var(--space-sm);
+    margin-left: auto;
 }
 
 .entity-form-nav .back-btn {
