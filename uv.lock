@@ -1260,7 +1260,7 @@ wheels = [
 
 [[package]]
 name = "metaseed"
-version = "0.77.0"
+version = "0.77.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
@@ -1273,9 +1273,9 @@ dependencies = [
     { name = "typer" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/48/fe/b6ab9d5386095c8207360cff09a69f5ca5451b5f3729f054fb8d9f0d8457/metaseed-0.77.0.tar.gz", hash = "sha256:a46cea97a95022a9d205b0994bc3061f1531a8b1739d732f99c669d1d5cbfe05", size = 1014680, upload-time = "2026-12-01T06:23:04.962Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bb/9c/d4679d8dd4f0d0d56f2f12576c88c57e7c5526f37b15f7335ad2f1f78909/metaseed-0.77.1.tar.gz", hash = "sha256:3c6fb974ef5fc729a863ca8cfafe91d733964c34aecaefd5fa3fe874e315d355", size = 1015561, upload-time = "2026-12-01T11:23:10.689Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6b/d1/3ed9251ab2b99a9f0b88523dd196d4b0e04846c91782785f212d615f204a/metaseed-0.77.0-py3-none-any.whl", hash = "sha256:1c531f5a22f72dced4b7848072fa3cc6ee9a84ea38b56eeaa2e3cb73d2001105", size = 1217361, upload-time = "2026-12-01T06:23:03.27Z" },
+    { url = "https://files.pythonhosted.org/packages/84/f1/083838efde8be377f92a1038a576414acbcfd2aadead96f2dd19e6fcf44e/metaseed-0.77.1-py3-none-any.whl", hash = "sha256:d10c843d38f9066a9dad91690239baf24612164847237ed363ca33f0ad0f33fd", size = 1218213, upload-time = "2026-12-01T11:23:08.719Z" },
 ]
 
 [package.optional-dependencies]
@@ -1345,7 +1345,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.0,<1" },
     { name = "httpx", marker = "extra == 'dev'", specifier = ">=0.28.0,<1" },
     { name = "mcp", specifier = ">=1.30,<2" },
-    { name = "metaseed", extras = ["dcat", "seek"], specifier = ">=0.77.0,<1" },
+    { name = "metaseed", extras = ["dcat", "seek"], specifier = ">=0.77.1,<1" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=1.13.0,<3" },
     { name = "pre-commit", marker = "extra == 'dev'", specifier = ">=4.0.0,<5" },
     { name = "pydantic-settings", specifier = ">=2.14.2,<3" },
