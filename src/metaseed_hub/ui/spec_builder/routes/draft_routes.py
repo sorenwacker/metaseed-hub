@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from typing import Annotated
 from urllib.parse import quote
 
@@ -10,7 +11,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from metaseed.specs import content_hash, short_hash
-from metaseed.specs.schema import FieldType
+from metaseed.specs.schema import FieldType, ProfileSpec
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -564,17 +565,18 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         download: Response = documentation_download(state.spec, format_type)
         return download
 
-    @router.get("/{draft_id}/export", response_model=None)
-    async def export_yaml(
+    async def _download(
         request: Request,
         draft_id: str,
         session: SessionDep,
+        text_of: Callable[[ProfileSpec], str],
+        suffix: str,
     ) -> StreamingResponse | RedirectResponse:
-        """Download the spec as a YAML file.
+        """The draft's specification as a file, written by ``text_of``.
 
         A download that meets an expired session ends on the sign-in page:
         ``get_user_context`` raises ``AuthRequiredError`` and the handler
-        redirects, rather than the browser saving a 401 body as a .yaml file.
+        redirects, rather than the browser saving a 401 body as the file.
         """
         from metaseed_hub.ui.spec_builder.access import (
             get_user_context,
@@ -587,7 +589,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         # user to sign in again is the only thing the browser can show them for
         # a download it cannot render.
         try:
-            state, draft = await load_state_for_draft(session, draft_id, user_id)
+            state, _draft = await load_state_for_draft(session, draft_id, user_id)
         except HTTPException as e:
             if e.status_code == 403:
                 return RedirectResponse(url="/hub/auth/login", status_code=302)
@@ -596,11 +598,29 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         if state.spec is None:
             raise HTTPException(status_code=400, detail="No spec in progress")
 
-        yaml_content = spec_to_yaml(state.spec)
-        filename = f"{safe_filename(state.spec.name or '', fallback='profile')}.yaml"
-
+        filename = f"{safe_filename(state.spec.name or '', fallback='profile')}{suffix}"
         return StreamingResponse(
-            iter([yaml_content]),
+            iter([text_of(state.spec)]),
             media_type="application/x-yaml",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
+
+    @router.get("/{draft_id}/export", response_model=None)
+    async def export_yaml(
+        request: Request,
+        draft_id: str,
+        session: SessionDep,
+    ) -> StreamingResponse | RedirectResponse:
+        """Download the spec as the hub's YAML."""
+        return await _download(request, draft_id, session, spec_to_yaml, ".yaml")
+
+    @router.get("/{draft_id}/export/linkml", response_model=None)
+    async def export_linkml(
+        request: Request,
+        draft_id: str,
+        session: SessionDep,
+    ) -> StreamingResponse | RedirectResponse:
+        """Download the spec as a LinkML schema, for LinkML's own tools."""
+        from metaseed.specs.linkml import to_linkml_yaml
+
+        return await _download(request, draft_id, session, to_linkml_yaml, ".linkml.yaml")

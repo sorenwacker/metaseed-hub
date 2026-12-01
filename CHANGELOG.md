@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.88.1] - 261201
+
+### Added
+- **Specifications as LinkML.** The spec builder's **LinkML** button downloads the draft as a LinkML schema (`<name>.linkml.yaml`) for LinkML's own tools, and **Import YAML**, the REST API and the MCP `spec_import_yaml` tool read such a schema as well as the hub's YAML. A LinkML schema written elsewhere, such as MIxS, cannot be imported yet. Needs metaseed 0.77.1.
+
+### Fixed
+- **A search shows the answer to what is typed now.** Typing `3702` into an NCBI Taxonomy search could list the results for `37`; an answer to an earlier keystroke is now dropped.
+
+### Changed
+- **Save, Validate and Cancel stay in view.** In an entity's form they sat below every field, so on a long entity they were off screen while editing. They are now on the right of the row with **← Overview**, which stays at the top of the editor as it scrolls, and Validate's answer appears under that row.
+
 ## [0.88.0] - 261201
 
 ### Changed

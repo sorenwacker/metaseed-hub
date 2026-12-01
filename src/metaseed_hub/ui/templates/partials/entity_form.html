@@ -14,7 +14,27 @@
             &larr; Back to parent
         </button>
         {% endif %}
+        {# Beside the navigation, not at the foot of the form: on a long entity
+           the foot is off screen while the fields are edited. The row stays at
+           the top of the editor, and the buttons name the form they act on. #}
+        <div class="entity-form-actions">
+            <button type="button" class="btn btn-sm btn-secondary"
+                    onclick="document.getElementById('editor').innerHTML='<div class=editor-placeholder><p>Select an entity or create a new one.</p></div>'">
+                Cancel
+            </button>
+            <button type="button" class="btn btn-sm btn-secondary"
+                    hx-post="/hub/datasets/{{ dataset_id }}/entities/validate"
+                    hx-include="#entity-edit-form"
+                    hx-target="#validation-result"
+                    hx-swap="innerHTML">
+                Validate
+            </button>
+            <button type="submit" class="btn btn-sm btn-primary" form="entity-edit-form">
+                {{ "Save Changes" if node_id else "Create " + entity_type }}
+            </button>
+        </div>
     </div>
+    <div id="validation-result"></div>
 
     {% if success %}
     <div class="success-message">{{ success }}</div>
@@ -48,7 +68,7 @@
     <p class="entity-description">{{ description }}</p>
     {% endif %}
 
-    <form method="post"
+    <form id="entity-edit-form" method="post"
           action="/hub/datasets/{{ dataset_id }}/entities"
           hx-post="/hub/datasets/{{ dataset_id }}/entities"
           hx-target="#editor"
@@ -273,23 +293,6 @@
         {% endif %}
 
 
-        <div class="form-actions">
-            <button type="button" class="btn btn-secondary"
-                    onclick="document.getElementById('editor').innerHTML='<div class=editor-placeholder><p>Select an entity or create a new one.</p></div>'">
-                Cancel
-            </button>
-            <button type="button" class="btn btn-secondary"
-                    hx-post="/hub/datasets/{{ dataset_id }}/entities/validate"
-                    hx-include="closest form"
-                    hx-target="#validation-result"
-                    hx-swap="innerHTML">
-                Validate
-            </button>
-            <button type="submit" class="btn btn-primary">
-                {{ "Save Changes" if node_id else "Create " + entity_type }}
-            </button>
-        </div>
-        <div id="validation-result" style="margin-top: var(--space-sm);"></div>
     </form>
 
     {# Deliberately outside the form. A child row's inputs are named for the
