@@ -28,11 +28,11 @@ metaseed --help
 As a library in a project:
 
 ```bash
-uv add metaseed        # in a uv-managed project
-pip install metaseed   # in any virtual environment
+uv add "metaseed[profiles]"        # in a uv-managed project
+pip install "metaseed[profiles]"   # in any virtual environment
 ```
 
-Optional importers and exporters are extras, for example `pip install "metaseed[pride]"` or `uv tool install "metaseed[pride]"`.
+The `profiles` extra installs the standards (MIAPPE, ISA, Darwin Core, DiSSCo, REMBI, Health-RI core). Each importer and exporter is an extra that also brings its archive's profile, for example `pip install "metaseed[pride]"`; `metaseed[all]` installs every one, as the hub does.
 
 ## What you can do
 

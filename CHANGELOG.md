@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- The hub depends on `metaseed[all]`, where it named only the DCAT and SEEK extras. From metaseed 0.78 the standard profiles and the ENA, PRIDE, MetaboLights and BrAPI adapters are separate distributions installed through metaseed's extras; without them a fresh install of the hub would have no MIAPPE, ISA or archive importers.
+
 ## [0.88.1] - 261201
 
 ### Added
