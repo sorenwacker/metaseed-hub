@@ -212,7 +212,11 @@ async def dataset_entity_validate(
     # Ontology terms are not checked when an entity is built -- that would be a
     # network request per entity -- so building it says nothing about them.
     # Asked here, as dataset validation asks, off the event loop.
-    verdicts = await run_in_threadpool(check_entity_terms, helper.spec.fields, values)
+    # A field the build already refused (a taxon field holding a name, say) is
+    # reported once, as that error, not again as a term nobody could check.
+    refused = {error.split(":", 1)[0] for error in errors}
+    asked = {name: value for name, value in values.items() if name not in refused}
+    verdicts = await run_in_threadpool(check_entity_terms, helper.spec.fields, asked)
     not_checked: list[str] = []
     for field_name, verdict in verdicts.items():
         if not verdict.message:

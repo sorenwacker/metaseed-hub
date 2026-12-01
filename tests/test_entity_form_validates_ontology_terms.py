@@ -105,18 +105,17 @@ async def test_a_term_that_does_not_exist_is_an_issue(session: AsyncSession) -> 
 
 
 async def test_a_value_that_is_no_identifier_is_not_called_valid(session: AsyncSession) -> None:
-    """The reported case: neither an error nor a pass, and said so."""
-    html = await _validate(
-        session,
-        "kjh",
-        TermVerdict(
-            Outcome.NOT_CHECKED, "'kjh' is not an ontology identifier, so it cannot be checked."
-        ),
-    )
+    """The reported case: a name in an NCBI Taxonomy field is an error, said once.
+
+    Until metaseed 0.77.0 the form could only call ``kjh`` not checked; a taxon
+    field now refuses a value that names no taxon when the entity is built.
+    """
+    # No lookup answer: the refused value must not be sent to the term check.
+    html = await _validate(session, "kjh", None)
     assert "Validation passed" not in html
-    assert "No errors found" in html
-    assert "Not checked" in html
-    assert "is not an ontology identifier" in html
+    assert "No errors found" not in html
+    assert "is not an NCBI Taxonomy term" in html
+    assert "Not checked" not in html
 
 
 async def test_an_outage_is_not_an_error(session: AsyncSession) -> None:
