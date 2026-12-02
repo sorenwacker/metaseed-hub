@@ -8,6 +8,36 @@
     system: true
   tags: setup
 
+# The web process's account: outside the docker group, which is root on the
+# host, and not the owner of the checkout it runs, so it cannot change its own
+# code. See ansible/README.md, Users and privileges.
+- name: Create the web process's group
+  ansible.builtin.group:
+    name: "{{ hub_user }}"
+    system: true
+  tags: setup
+
+- name: Create the web process's account
+  ansible.builtin.user:
+    name: "{{ hub_user }}"
+    group: "{{ hub_user }}"
+    home: "{{ hub_home }}"
+    create_home: false
+    shell: /usr/sbin/nologin
+    system: true
+  tags: setup
+
+# Also the unit's StateDirectory; created here so the tasks below can write to
+# it before the service first starts.
+- name: Create the web process's home
+  ansible.builtin.file:
+    path: "{{ hub_home }}"
+    state: directory
+    owner: "{{ hub_user }}"
+    group: "{{ hub_user }}"
+    mode: "0700"
+  tags: setup
+
 - name: Create app directories
   ansible.builtin.file:
     path: "{{ item }}"
@@ -246,6 +276,38 @@
   when: not venv_dir.stat.exists or git_result.changed
   tags: setup
 
+# The metaseed library keeps profiles and settings under ~/.local/share/metaseed.
+# Until the web process had its own account that was /app's; carry it over once
+# so the hub sees the same profiles after the switch.
+- name: Check for the metaseed data directory of the previous account
+  ansible.builtin.stat:
+    path: "{{ app_dir }}/.local/share/metaseed"
+  register: previous_metaseed_data
+  tags: setup
+
+- name: Carry the metaseed data directory over to the web process's account
+  ansible.builtin.shell: |
+    set -e
+    install -d -o {{ hub_user }} -g {{ hub_user }} -m 0700 {{ hub_home }}/.local {{ hub_home }}/.local/share
+    cp -a {{ app_dir }}/.local/share/metaseed {{ hub_home }}/.local/share/
+    chown -R {{ hub_user }}:{{ hub_user }} {{ hub_home }}/.local/share/metaseed
+  args:
+    creates: "{{ hub_home }}/.local/share/metaseed"
+  when: previous_metaseed_data.stat.exists
+  tags: setup
+
+# A file the account cannot read stops the run here instead of the hub.
+- name: The web process's account can import the application
+  become_user: "{{ hub_user }}"
+  ansible.builtin.command: >-
+    {{ app_dir }}/.venv/bin/python -c "import uvicorn, metaseed_hub.main"
+  args:
+    chdir: "{{ app_dir }}"
+  environment:
+    PYTHONDONTWRITEBYTECODE: "1"
+  changed_when: false
+  tags: setup
+
 - name: Install deploy script
   ansible.builtin.template:
     src: deploy.sh.j2
@@ -358,11 +420,11 @@
 - name: Configure sudoers for deploy
   ansible.builtin.copy:
     content: |
-      # Allow app user to manage the service for deployments
-      {{ app_user }} ALL=(ALL) NOPASSWD: /bin/systemctl reload metaseed-hub
-      {{ app_user }} ALL=(ALL) NOPASSWD: /bin/systemctl restart metaseed-hub
-      {{ app_user }} ALL=(ALL) NOPASSWD: /bin/systemctl status metaseed-hub *
-      {{ app_user }} ALL=(ALL) NOPASSWD: /bin/journalctl -u metaseed-hub *
+      # The commands deploy.sh and update-containers.sh run, with their exact
+      # arguments: a wildcard would let the caller add its own, such as a pager.
+      {{ app_user }} ALL=(root) NOPASSWD: /bin/systemctl restart metaseed-hub
+      {{ app_user }} ALL=(root) NOPASSWD: /bin/systemctl status metaseed-hub --no-pager
+      {{ app_user }} ALL=(root) NOPASSWD: /bin/journalctl -u metaseed-hub -n 50 --no-pager
     dest: /etc/sudoers.d/metaseed-deploy
     mode: "0440"
     validate: "visudo -cf %s"
