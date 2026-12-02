@@ -13,6 +13,10 @@ cannot be reached the result is *unknown*, never drift: a daemon that is down or
 a permission the app lacks says nothing about whether the pins were applied, and
 reporting that as a problem with the deployment would be wrong.
 
+The web process has no Docker access, so the dashboard reads a record of the
+running images instead (:func:`check_recorded`), which the update script writes
+on every run with ``--record``.
+
 Run it with ``python -m metaseed_hub.container_drift``; see
 ``docs/container-updates.md`` for what to do when it reports drift.
 """
@@ -20,11 +24,14 @@ Run it with ``python -m metaseed_hub.container_drift``; see
 from __future__ import annotations
 
 import argparse
+import contextlib
+import json
 import logging
 import subprocess
 import sys
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import yaml
@@ -32,6 +39,9 @@ import yaml
 logger = logging.getLogger("metaseed_hub.container_drift")
 
 DEFAULT_COMPOSE_PATH = Path("/opt/metaseed-docker/docker-compose.yml")
+DEFAULT_RECORD_PATH = Path("/opt/metaseed-docker/running-images.json")
+#: The timer runs daily; a record older than two runs means it has stopped.
+RECORD_MAX_AGE = timedelta(days=2)
 
 #: Reads the compose file and returns ``{container_name: image}``.
 PinReader = Callable[[], Mapping[str, str]]
@@ -72,10 +82,13 @@ class DriftReport:
         containers: One entry per service in the compose file, empty if the
             check could not run.
         unavailable: Why Docker could not be read, or None if it was read.
+        recorded_at: When the running side was recorded, or None if it was
+            read from Docker directly.
     """
 
     containers: tuple[ContainerState, ...]
     unavailable: str | None = None
+    recorded_at: datetime | None = None
 
     @property
     def checked(self) -> bool:
@@ -199,6 +212,8 @@ def compare(pins: PinReader, running: RunningReader) -> DriftReport:
         running_images = running()
     except (OSError, subprocess.SubprocessError) as exc:
         return DriftReport(containers=(), unavailable=f"Docker unreachable ({exc})")
+    except ValueError as exc:
+        return DriftReport(containers=(), unavailable=str(exc))
 
     states = tuple(
         ContainerState(name=name, pinned=image, running=running_images.get(name))
@@ -219,6 +234,95 @@ def check(compose_path: Path = DEFAULT_COMPOSE_PATH) -> DriftReport:
     return compare(pins=lambda: read_pins(compose_path), running=read_running)
 
 
+def record_running(
+    path: Path = DEFAULT_RECORD_PATH,
+    running: RunningReader = read_running,
+    now: datetime | None = None,
+) -> None:
+    """Record the image each running container uses, for the dashboard.
+
+    Written to a temporary file and renamed, so the dashboard never reads half
+    a record, and world-readable, so the web process's account can read it.
+
+    Args:
+        path: Where to write the record.
+        running: Returns the image each running container uses.
+        now: The time to record, defaulting to the current time.
+
+    Raises:
+        OSError: If Docker or the file cannot be reached; no record is written.
+        subprocess.SubprocessError: If Docker cannot be queried.
+    """
+    images = dict(running())
+    taken_at = (now or datetime.now(UTC)).isoformat()
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_text(json.dumps({"taken_at": taken_at, "images": images}, indent=2, sort_keys=True))
+    tmp.chmod(0o644)
+    tmp.replace(path)
+
+
+def read_record(path: Path, now: datetime) -> tuple[datetime, Mapping[str, str]]:
+    """Read a record written by :func:`record_running`.
+
+    Args:
+        path: The record.
+        now: The current time, against which the record's age is measured.
+
+    Returns:
+        When the record was taken, and the image of each running container.
+
+    Raises:
+        OSError: If the record cannot be read.
+        ValueError: If it is malformed, or older than :data:`RECORD_MAX_AGE`.
+    """
+    try:
+        record = json.loads(path.read_text())
+        taken_at = datetime.fromisoformat(record["taken_at"])
+        images = record["images"]
+    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        raise ValueError(f"record of running images unreadable ({exc})") from exc
+    if not isinstance(images, Mapping):
+        raise ValueError("record of running images unreadable (no image mapping)")
+    if now - taken_at > RECORD_MAX_AGE:
+        raise ValueError(
+            f"the record of running images, taken {taken_at:%Y-%m-%d %H:%M} UTC, "
+            "is older than two days; check metaseed-containers.timer"
+        )
+    return taken_at, {str(k): str(v) for k, v in images.items()}
+
+
+def check_recorded(
+    compose_path: Path = DEFAULT_COMPOSE_PATH,
+    record_path: Path = DEFAULT_RECORD_PATH,
+    now: datetime | None = None,
+) -> DriftReport:
+    """Compare a compose file against the recorded running images.
+
+    This is the dashboard's check: it never calls Docker, which the web
+    process cannot reach.
+
+    Args:
+        compose_path: Path to the compose file holding the pins.
+        record_path: Path to the record written by :func:`record_running`.
+        now: The current time, defaulting to now.
+
+    Returns:
+        The comparison, with the time the record was taken.
+    """
+    recorded: dict[str, datetime] = {}
+
+    def running() -> Mapping[str, str]:
+        try:
+            taken_at, images = read_record(record_path, now or datetime.now(UTC))
+        except OSError as exc:
+            raise ValueError(f"no record of running images ({exc.strerror or exc})") from exc
+        recorded["at"] = taken_at
+        return images
+
+    report = compare(pins=lambda: read_pins(compose_path), running=running)
+    return replace(report, recorded_at=recorded.get("at"))
+
+
 def main(argv: list[str] | None = None) -> int:
     """Report container drift on the command line.
 
@@ -229,7 +333,9 @@ def main(argv: list[str] | None = None) -> int:
         0 when every container matches its pin or the check could not run,
         1 when at least one container is behind or missing. An unreadable
         Docker is not a failure: someone else's outage must not read as a
-        problem with this deployment.
+        problem with this deployment. With ``--record``, 0 when the record
+        was written and 1 when Docker could not be read; the old record is
+        then left to age out rather than replaced by an empty one.
     """
     parser = argparse.ArgumentParser(description="Compare running images against their pins.")
     parser.add_argument(
@@ -238,9 +344,25 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_COMPOSE_PATH,
         help=f"Path to the compose file (default: {DEFAULT_COMPOSE_PATH})",
     )
+    parser.add_argument(
+        "--record",
+        type=Path,
+        metavar="PATH",
+        help="Record the running images at PATH for the dashboard, and report nothing",
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    if args.record:
+        try:
+            record_running(args.record, running=read_running)
+        except (OSError, subprocess.SubprocessError) as exc:
+            logger.error("Running images not recorded: %s", exc)
+            with contextlib.suppress(OSError):
+                args.record.with_name(args.record.name + ".tmp").unlink()
+            return 1
+        return 0
+
     report = check(args.compose)
     logger.info(report.summary)
 

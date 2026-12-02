@@ -160,6 +160,19 @@ def test_the_update_refuses_without_a_recent_backup() -> None:
     assert "backup" in script.lower(), "no backup freshness check before the recreate"
 
 
+def test_every_update_run_records_the_running_images() -> None:
+    """The dashboard reads this record; a run that exits early (pins unchanged,
+    no backup, a failed pull) must refresh it too, or it ages into "not checked"
+    on a healthy host. A trap on EXIT is the one place every path passes."""
+    script = _UPDATE_SCRIPT.read_text()
+    assert "trap record_running EXIT" in script
+    assert "container_drift --record /opt/metaseed-docker/running-images.json" in script
+    lock = script.index("flock -n 200")
+    assert (
+        lock < script.index("trap record_running EXIT") < script.index("exit 0  # Pins unchanged")
+    )
+
+
 def test_the_update_health_checks_afterwards() -> None:
     """A failed update must be loud in the journal, not a quiet week."""
     script = _UPDATE_SCRIPT.read_text()

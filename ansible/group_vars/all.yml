@@ -4,6 +4,10 @@ app_name: metaseed-hub
 app_user: app
 app_group: app
 app_dir: /app
+# The web process's account; not in the docker group, does not own app_dir.
+# hub_home is also the unit's StateDirectory (/var/lib/metaseed-hub).
+hub_user: metaseed-hub
+hub_home: /var/lib/metaseed-hub
 repo_url: https://github.com/sorenwacker/metaseed-hub.git
 repo_branch: main
 

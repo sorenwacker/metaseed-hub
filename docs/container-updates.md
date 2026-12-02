@@ -71,7 +71,9 @@ docker exec metaseed-redis redis-server --version
 sudo -u app /app/.venv/bin/python -m metaseed_hub.container_drift
 ```
 
-It exits non-zero and names every container whose running image does not match its pin. The administration dashboard shows the same comparison, so drift is visible without shell access. A side that cannot be read — Docker unreachable, or a compose file that is missing, empty or not a service mapping — is reported as not checked, never as drift: an unreadable side is not evidence that the host is behind. Drift means the timer has not applied a pin change — either it has not fired since the merge, or it failed; `journalctl -u metaseed-containers.service` says which.
+It exits non-zero and names every container whose running image does not match its pin. It reads Docker, so it runs as `app`.
+
+The administration dashboard shows the same comparison, so drift is visible without shell access. The web process has no Docker access (`ansible/README.md`, *Users and privileges*), so the dashboard does not read Docker itself: every run of the update script, including the one after each release deploy, records the running images in `/opt/metaseed-docker/running-images.json`, and the dashboard compares that record with the pins and shows when it was taken. A record older than two days is reported as not checked, because the timer that writes it has stopped. A side that cannot be read — Docker unreachable, a missing or unreadable record, or a compose file that is missing, empty or not a service mapping — is reported as not checked, never as drift: an unreadable side is not evidence that the host is behind. Drift means the timer has not applied a pin change — either it has not fired since the merge, or it failed; `journalctl -u metaseed-containers.service` says which.
 
 The running side is the image reference each container was created from, read from the container's configuration with `docker inspect`. The `docker ps` listing is not used: for an image pinned as `name:tag@digest` it shows only `name:tag`, so matomo, the one image pinned by digest, was reported as behind its pin while running it.
 
