@@ -1,0 +1,6 @@
+# Findings checked by hand and not secrets. One fingerprint per line; a new
+# finding fails the scan (pre-commit and .github/workflows/ci.yml secret-scan).
+# A placeholder token (msh_your_...) in a curl example, since reworded.
+e011225b8d19598021a8e76ed9abfbe2a342e92e:docs/mcp.md:curl-auth-header:54
+# Minified property names (key:"insert...") in the vendored vis-network bundle.
+31c64c7fa040c8fd8565613bae0bce16669b2981:src/metaseed_hub/ui/static/js/vis-network.min.js:generic-api-key:33

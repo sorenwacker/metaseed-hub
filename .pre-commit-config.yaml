@@ -1,5 +1,12 @@
 default_install_hook_types: [pre-commit, commit-msg, pre-push]
 repos:
+  # Secrets in staged changes; CI scans every tracked file and the history
+  # (.github/workflows/ci.yml, secret-scan).
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: v0.15.13
     hooks:
