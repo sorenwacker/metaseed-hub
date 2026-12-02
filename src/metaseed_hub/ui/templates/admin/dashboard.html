@@ -48,8 +48,8 @@
 
     {# What the host runs against what the repository pins. Drift means a merged
        image update has not been applied here, which nothing else on the site
-       would show. Docker is unreachable off the deployment host, and that reads
-       as "not checked" rather than as a fault. #}
+       would show. The running side is the record the update script writes; a
+       missing or stale record reads as "not checked" rather than as a fault. #}
     <section class="admin-section">
         <h2>Container images</h2>
         {% if not container_drift.checked %}
@@ -58,7 +58,7 @@
         {% if container_drift.drifted or container_drift.missing %}
         <div class="admin-warning" role="alert">
             <strong>Container drift:</strong> {{ container_drift.summary }}.
-            The weekly update has not applied a pin change; check
+            The daily update has not applied a pin change; check
             <code>journalctl -u metaseed-containers.service</code>.
         </div>
         {% endif %}
@@ -88,6 +88,9 @@
                 {% endfor %}
             </tbody>
         </table>
+        {% if container_drift.recorded_at %}
+        <p class="text-muted">Running images recorded {{ container_drift.recorded_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
+        {% endif %}
         {% endif %}
     </section>
 

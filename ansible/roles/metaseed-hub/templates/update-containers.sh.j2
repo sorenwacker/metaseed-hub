@@ -35,6 +35,19 @@ log_error() {
 exec 200>"$LOCK_FILE"
 flock -n 200 || { log "Container update already running, exiting"; exit 0; }
 
+# The web process has no Docker access, so the admin dashboard reads what this
+# records (docs/container-updates.md). On EXIT, so every path -- pins unchanged,
+# no backup, a failed pull -- refreshes it, keeps the exit status, and leaves a
+# record of what is actually running after whatever happened.
+record_running() {
+    local status=$?
+    if ! "$APP_DIR/.venv/bin/python" -m metaseed_hub.container_drift --record /opt/metaseed-docker/running-images.json >/dev/null 2>&1; then
+        log_error "could not record the running images for the admin dashboard"
+    fi
+    exit $status
+}
+trap record_running EXIT
+
 # Compose v1 stops the old container and then fails to recreate it against the
 # installed engine (KeyError 'ContainerConfig'), taking the service down and
 # leaving it down. Refuse rather than discover that mid-recreate.

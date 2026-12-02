@@ -24,7 +24,7 @@ from metaseed_hub import usage_stats
 from metaseed_hub.admins import grants_admin
 from metaseed_hub.auth import TokenUser
 from metaseed_hub.config import get_settings
-from metaseed_hub.container_drift import check as check_container_drift
+from metaseed_hub.container_drift import check_recorded as check_container_drift
 from metaseed_hub.database import get_session
 from metaseed_hub.models import Dataset, ErrorEvent, Spec, SpecStatus, User
 from metaseed_hub.specifications import builtin_profile_versions
@@ -424,10 +424,10 @@ async def admin_dashboard(
             "error_counts": await _error_counts_by_day(session),
             "using_default_secret_key": get_settings().using_default_secret_key,
             # Drift means a merged image pin has not reached this host, which is
-            # invisible from every other page. Off the host (development, CI)
-            # the compose file is absent, so the check returns without ever
-            # reaching for Docker. On the host it shells out, which is why it
-            # runs in a thread rather than stalling the event loop.
+            # invisible from every other page. This process has no Docker
+            # access, so it compares the pins with the record the update
+            # script writes (docs/container-updates.md). File reads, hence the
+            # thread rather than the event loop.
             "container_drift": await run_in_threadpool(check_container_drift),
             "nav_active": "admin",
         },
