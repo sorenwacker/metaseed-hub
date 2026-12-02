@@ -44,6 +44,8 @@ A backup from the last 24 hours exists in `/var/backups/metaseed-hub`. This guar
 
 The hub answers its health endpoint after the recreate, checked the same way `deploy.sh` checks it. A failed health check is logged as an error to the journal, so a broken update cannot pass for a quiet week.
 
+The compose file on `main` may differ from the deployed one only in its `image:` values. A change to anything else (a network, a port, a volume, a command, an environment variable, a new service) is refused and logged, and the deployed file stays as it is. Such a change is applied by the playbook (`ansible-playbook deploy.yml --ask-vault-pass --tags containers`, from `ansible/`), run by the operator, because it can depend on settings only the playbook writes, and because a merge to `main` should not be able to change what runs on the host beyond the image versions. `metaseed_hub.compose_changes` makes the comparison; if it cannot run, the update is refused.
+
 The timer fires at 04:15 host time with `Persistent=false`, so it runs in a low-traffic window, after the 02:30 backup, and does not fire on boot. A missed day is picked up the next morning. A run whose pins match the deployed ones restarts nothing, so a daily check restarts PostgreSQL only on the days an update was merged.
 
 The timer used to fire on Mondays only. GitHub starts the scheduled Renovate run hours late (10:20 to 11:33 UTC in November 2026), so an update merged on a Monday missed that Monday's 04:15 window and waited a further week.
