@@ -105,7 +105,13 @@ Removing a specification does not affect datasets already created against it. Th
 
 ## Security warnings
 
-If the application is running with the default development `SECRET_KEY`, the dashboard shows a warning banner. Set a strong `SECRET_KEY` in the deployment environment to clear it; the secret is used to sign CSRF tokens.
+Outside debug mode (`DEBUG` unset or false) the hub refuses to start, and the log names the setting, when:
+
+- `SECRET_KEY` is the built-in development value or unset. The key encrypts the session cookie, which carries the person's identity and groups; with the published default, anyone could create a valid session for any account, an administrator's included.
+- No sign-in provider is configured, so sign-in would fall back to the development Keycloak at `localhost`.
+- `ADMIN_ROLE` is not a full group URN. A bare name such as `admin` matches the group of that name in every collaboration, so a member of any collaboration's `admin` group would be a hub administrator.
+
+With `DEBUG=true`, as in development, the hub starts with these defaults, and the dashboard shows a warning banner while the development `SECRET_KEY` is in use. Generate a key with `openssl rand -base64 48`; the Ansible role generates one on the host.
 
 ## Repository integrations
 

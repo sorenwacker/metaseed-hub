@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from metaseed_hub import __version__
 from metaseed_hub.api import api_router
 from metaseed_hub.auth import verify_token
-from metaseed_hub.config import MOUNT_PREFIX, get_settings
+from metaseed_hub.config import MOUNT_PREFIX, get_settings, startup_refusals
 from metaseed_hub.database import db
 from metaseed_hub.security_headers import ContentSecurityPolicyMiddleware
 from metaseed_hub.ui.metaseed_ui import METASEED_STATIC_DIR as METASEED_STATIC
@@ -32,12 +32,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """
     settings = get_settings()
 
-    # Startup
-    if settings.using_default_secret_key and not settings.debug:
-        logging.getLogger("metaseed_hub").warning(
-            "SECRET_KEY is the built-in default in a non-debug deployment; CSRF "
-            "tokens are forgeable. Set SECRET_KEY (openssl rand -base64 48)."
-        )
+    # Startup. A deployment missing a security setting stops here rather than
+    # serving with a public or permissive development default.
+    refusals = startup_refusals(settings)
+    if refusals:
+        raise RuntimeError("Refusing to start outside debug mode: " + "; ".join(refusals))
     await db.connect(settings.database_url, echo=settings.debug)
     # Nothing can be running at startup; a job still marked so was cut off.
     # The database is reached lazily otherwise, so an unreachable one must not

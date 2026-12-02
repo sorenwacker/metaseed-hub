@@ -73,7 +73,7 @@ The header is set on responses from the hub app, which is where authenticated HT
 
 ## Running locally
 
-`make dev` starts the Postgres and Keycloak containers, migrates the database to head, and serves the hub with reload on port 7001. After migrating it runs `alembic check`, which compares the live schema with the models and stops the start if they differ. A database that reports the head revision but lacks a column the models declare, which is what a dump restored over a newer stamp produces, then fails at startup with the missing column named, rather than as an internal server error on whichever page first touches it. Repair such a database by hand with the statement the migration would have run, then start again.
+`make dev` starts the Postgres and Keycloak containers, migrates the database to head, and serves the hub with reload on `127.0.0.1:7001`, reachable from this machine only: the development `SECRET_KEY` is public, so anyone who could reach the server could create a session in it. After migrating it runs `alembic check`, which compares the live schema with the models and stops the start if they differ. A database that reports the head revision but lacks a column the models declare, which is what a dump restored over a newer stamp produces, then fails at startup with the missing column named, rather than as an internal server error on whichever page first touches it. Repair such a database by hand with the statement the migration would have run, then start again.
 
 ## Browser tests
 

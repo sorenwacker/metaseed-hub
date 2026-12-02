@@ -4,9 +4,9 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Insecure development fallback for ``secret_key``. Production must override it
-# via the SECRET_KEY environment variable; the admin dashboard warns when this
-# value is still in use.
+# Insecure development fallback for ``secret_key``, which encrypts the session
+# cookie. It is public, so outside debug mode the hub refuses to start with it
+# (``startup_refusals``); in debug mode the admin dashboard warns.
 DEFAULT_SECRET_KEY = "metaseed-hub-dev-secret-key"
 
 # Development OIDC fallbacks, applied only in the ``effective_*`` properties and
@@ -74,12 +74,13 @@ class Settings(BaseSettings):
     matomo_url: str = "/matomo/"
     matomo_site_id: str = ""
 
-    # Application secret key. Provided by the deployment environment and used to
-    # sign the CSRF token. Declared here so the value is accepted and validated
-    # rather than rejected as an unknown environment variable.
+    # Application secret key, provided by the deployment environment. It
+    # encrypts the session cookie, which carries the person's identity and
+    # groups, and the stored SEEK keys. See docs/administration.md.
     secret_key: str = DEFAULT_SECRET_KEY
 
-    # Admin access (SRAM entitlement or role name)
+    # Admin access: the full URN of the admin group. A bare name matches that
+    # group in every collaboration and is accepted in debug mode only.
     admin_role: str = "admin"
 
     # How long a user's recorded SRAM group membership stays trusted after the
@@ -139,6 +140,40 @@ class Settings(BaseSettings):
     def oidc_discovery_url(self) -> str:
         """Return the OIDC discovery URL."""
         return f"{self.effective_issuer}/.well-known/openid-configuration"
+
+
+def startup_refusals(settings: Settings) -> list[str]:
+    """Why these settings must not serve a deployment, if they must not.
+
+    Each development default here is public or permissive, so outside debug
+    mode the application refuses to start with any of them
+    (docs/administration.md, *Security warnings*).
+
+    Args:
+        settings: The settings the application would run with.
+
+    Returns:
+        One reason per unsafe setting; empty in debug mode or when none is.
+    """
+    if settings.debug:
+        return []
+    refusals = []
+    if settings.using_default_secret_key:
+        refusals.append(
+            "SECRET_KEY is the built-in development value, with which anyone can "
+            "create a session; set it (openssl rand -base64 48)"
+        )
+    if settings.effective_issuer == DEV_OIDC_ISSUER:
+        refusals.append(
+            "no sign-in provider is configured (OIDC_ISSUER), so sign-in would "
+            f"use the development issuer {DEV_OIDC_ISSUER}"
+        )
+    if ":" not in settings.admin_role:
+        refusals.append(
+            f"ADMIN_ROLE {settings.admin_role!r} is not a full group URN, so it "
+            "matches that group in every collaboration"
+        )
+    return refusals
 
 
 @lru_cache

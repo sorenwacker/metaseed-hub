@@ -17,6 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from metaseed_hub.main import create_app
+from tests.conftest import deployed_environment
 
 PACKAGE = Path(__file__).resolve().parents[1] / "src" / "metaseed_hub"
 VENDORED = PACKAGE / "ui" / "static" / "vendor" / "swagger-ui"
@@ -27,7 +28,7 @@ LOADED = re.compile(r'(?:src|href)="([^"]+)"')
 
 @pytest.fixture(scope="module")
 def client() -> Iterator[TestClient]:
-    with TestClient(create_app()) as test_client:
+    with deployed_environment(), TestClient(create_app()) as test_client:
         yield test_client
 
 

@@ -62,6 +62,7 @@ async def test_a_tool_acts_as_the_token_holder(server, session: AsyncSession) ->
         assert json.loads(await whoami())["email"] == "bob@example.org"
 
 
+@pytest.mark.usefixtures("deployed_settings")
 class TestOverHTTP:
     """Driving the endpoint the way a client does.
 
