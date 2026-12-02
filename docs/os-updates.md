@@ -18,7 +18,7 @@ Automatic reboots restart the hub. It is down for about a minute while the host 
 The file is part of the `setup` and `os-updates` ansible tags. A release tag does not touch it. Run from the `ansible/` directory:
 
 ```bash
-ansible-playbook deploy.yml --tags os-updates
+ansible-playbook deploy.yml --ask-vault-pass --tags os-updates
 ```
 
 ## Checking what happened

@@ -33,7 +33,7 @@ The units are installed by the Ansible role. The `backup` tag applies only the b
 
 ```bash
 cd ansible
-ansible-playbook deploy.yml --tags backup
+ansible-playbook deploy.yml --ask-vault-pass --tags backup
 ```
 
 This needs the host to already run a build that contains `metaseed_hub.backup`. The host deploys **release tags**, not `main` (see `deploy.sh`), so the module arrives with the next `v*` tag rather than when the change merges. Installing the timer before that leaves it failing nightly on a missing module.

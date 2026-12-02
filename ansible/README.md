@@ -35,8 +35,22 @@ git push origin v1.0.0        # Server picks it up automatically
 
 ```bash
 cd ansible
-ansible-playbook deploy.yml
+ansible-playbook deploy.yml --ask-vault-pass
 ```
+
+Run it from `ansible/`: `ansible.cfg` and the relative `known_hosts` are read from the directory Ansible starts in.
+
+### Host keys
+
+Ansible connects to `metaseed.ewi.tudelft.nl` by its full name and accepts only the host keys in `ansible/known_hosts` (`StrictHostKeyChecking=yes`). A server presenting another key is refused, so an impostor on the network path does not receive the secrets the playbook sends. When the server is rebuilt and its keys change, confirm the new keys with the server's administrators before replacing the file.
+
+### Secrets
+
+`ansible/secrets.yml` holds the database password, the OIDC client secret and the Matomo database password. It is not committed (`.gitignore`) and is encrypted with ansible-vault, so every run asks for the vault password (`--ask-vault-pass`). Keep that password in a password manager: without it the file cannot be read, and the three secrets have to be collected again. Edit the file with `ansible-vault edit secrets.yml`. `tests/test_secrets_are_encrypted.py` fails on a plaintext copy.
+
+### uv
+
+The role installs a pinned uv release (`uv_version` in `group_vars/all.yml`), checked against the SHA-256 the release publishes, and only where uv is absent. To move to a newer release, change `uv_version` and both `uv_sha256` values together.
 
 ## Manual Deploy
 
