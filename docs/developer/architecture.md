@@ -75,6 +75,10 @@ The header is set on responses from the hub app, which is where authenticated HT
 
 `make dev` starts the Postgres and Keycloak containers, migrates the database to head, and serves the hub with reload on `127.0.0.1:7001`, reachable from this machine only: the development `SECRET_KEY` is public, so anyone who could reach the server could create a session in it. After migrating it runs `alembic check`, which compares the live schema with the models and stops the start if they differ. A database that reports the head revision but lacks a column the models declare, which is what a dump restored over a newer stamp produces, then fails at startup with the missing column named, rather than as an internal server error on whichever page first touches it. Repair such a database by hand with the statement the migration would have run, then start again.
 
+## Secret scanning
+
+gitleaks looks for keys, tokens and passwords in two places. The pre-commit hook scans what is staged, so a secret is stopped before it is committed. The `secret-scan` job in CI scans every commit on the branch, which covers every tracked file and also finds a secret that was committed and deleted later, since it stays in the history. Both use gitleaks 8.30.1; CI downloads the release and checks its SHA-256 first. A finding that has been checked by hand and is not a secret, such as a placeholder token in an example, is listed by fingerprint in `.gitleaksignore` with a comment saying why; any other finding fails. A real secret found in the history has to be revoked where it was issued: deleting it from the files does not remove it from the commits that already hold it.
+
 ## Browser tests
 
 The tests marked `selenium` drive a real browser against the running hub at `http://localhost:7001`, signed in as the realm's demo account, so every record they create lands in the development database that the developer also uses.
