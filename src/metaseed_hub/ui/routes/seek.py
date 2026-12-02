@@ -36,6 +36,7 @@ from metaseed_hub.auth import TokenUser
 from metaseed_hub.crypto import decrypt_secret, encrypt_secret
 from metaseed_hub.features import granted
 from metaseed_hub.models import Dataset, SeekConnection
+from metaseed_hub.outbound import AddressRefusedError, client_for_user_addresses
 from metaseed_hub.ui.dependencies import (
     DbSession,
     ensure_tenant_and_user,
@@ -103,7 +104,11 @@ def _client_for(connection: SeekConnection, *, timeout: float = 30.0) -> Any:
             "The stored SEEK API key cannot be read any more (the server "
             "secret changed). Enter it again on the SEEK settings page."
         )
-    return client_from_settings({"url": connection.url, "api_key": api_key}, timeout=timeout)
+    return client_from_settings(
+        {"url": connection.url, "api_key": api_key},
+        timeout=timeout,
+        http_client=client_for_user_addresses(timeout),
+    )
 
 
 def _verification_failure(exc: Exception, url: str) -> str:
@@ -115,6 +120,10 @@ def _verification_failure(exc: Exception, url: str) -> str:
     """
     host = urlsplit(url).netloc or url
     text = str(exc)
+    if isinstance(exc, AddressRefusedError):
+        # Before the cases below: it is a ConnectError, and "Nothing answered"
+        # would say something about the address the hub never contacted.
+        return str(exc)
     if isinstance(exc, socket.gaierror) or "name resolution" in text:
         return (
             f"The server cannot resolve {host}. A SEEK on your own machine or "
@@ -292,7 +301,10 @@ async def seek_settings_save(
     projects: list[tuple[str, str]] = []
     try:
         projects = await run_in_threadpool(
-            lambda: client_from_settings({"url": url, "api_key": api_key}).list_projects()
+            lambda: client_from_settings(
+                {"url": url, "api_key": api_key},
+                http_client=client_for_user_addresses(30.0),
+            ).list_projects()
         )
     except Exception as exc:
         logger.info("SEEK verification failed for %s: %s", urlsplit(url).netloc, exc)

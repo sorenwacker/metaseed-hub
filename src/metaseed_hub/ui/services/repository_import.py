@@ -31,6 +31,7 @@ from metaseed_hub import notifications
 from metaseed_hub.access import live_user
 from metaseed_hub.dataset_origin import repository_origin
 from metaseed_hub.models import ImportJob
+from metaseed_hub.outbound import AddressRefusedError, refuse_unless_public
 from metaseed_hub.repositories.datasets import DuplicateDatasetNameError, create_dataset
 from metaseed_hub.ui.helpers.dataset_state import (
     ensure_dataset_facade_for_write,
@@ -190,10 +191,19 @@ async def import_record(
         LookupError: If no importer is registered for ``profile``.
     """
     try:
+        # An address rather than an accession (BrAPI) is one the user chose;
+        # the importer connects on its own, so it is checked first
+        # (docs/administration.md, *Addresses the hub contacts*).
+        if "://" in identifier:
+            await run_in_threadpool(refuse_unless_public, identifier)
         # Off the event loop: the importer is blocking HTTP against an archive.
         client = await run_in_threadpool(run_source_import, profile, identifier)
     except LookupError:
         raise
+    except AddressRefusedError as exc:
+        # A refusal, not the repository being down: not "not checked".
+        logger.info("Repository import refused for %s: %s", profile, exc)
+        return Outcome(identifier, "failed", detail=str(exc))
     except Exception as exc:
         logger.exception("Repository import failed for %s:%s", profile, identifier)
         if _repository_did_not_answer(exc):
