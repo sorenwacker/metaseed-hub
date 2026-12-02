@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- The browser tests in CI run the development stack in debug mode. Since the hub refuses to start outside debug mode with development settings, every browser test on `main` had failed because the app did not start; a test now fails when a CI job starts the app without debug mode or deployment settings.
+
 ### Changed
 - Matomo and its MariaDB run on a container network of their own, separate from PostgreSQL and Redis; Redis requires a password; MariaDB's root password is no longer the Matomo user's; and nginx sets the forwarded headers Matomo trusts instead of passing on the client's (#329, security review 261202). Both new passwords are generated on the host by the playbook. Applying this needs `ansible-playbook deploy.yml --ask-vault-pass --tags containers,config,nginx` from `ansible/`.
 - The daily container update applies a compose change from `main` only when it changes image pins. Any other change is refused and logged, and waits for the playbook, which a merge to `main` cannot run (#324).
