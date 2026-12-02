@@ -171,7 +171,10 @@ jobs:
 
       - name: Start the app
         run: |
-          uv run uvicorn metaseed_hub.main:app --host 127.0.0.1 --port 7001 &
+          # To a file: once this step ends nothing reads its output, and in
+          # debug mode (SQL echo) the pipe filled and the app blocked mid-request,
+          # so the browser tests timed out waiting for pages.
+          uv run uvicorn metaseed_hub.main:app --host 127.0.0.1 --port 7001 > "$RUNNER_TEMP/hub.log" 2>&1 &
           for i in $(seq 1 30); do
             curl -sf http://localhost:7001/api/health >/dev/null && break
             sleep 2
@@ -182,3 +185,7 @@ jobs:
 
       - name: Run browser tests (headless Chrome resolves via Selenium Manager)
         run: uv run pytest tests/ -m selenium -v
+
+      - name: Show the app's log
+        if: failure()
+        run: tail -n 300 "$RUNNER_TEMP/hub.log"

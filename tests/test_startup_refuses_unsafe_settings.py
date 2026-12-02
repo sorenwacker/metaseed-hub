@@ -131,3 +131,15 @@ def test_every_ci_job_that_starts_the_app_can_start_it() -> None:
         env = job.get("env", {})
         deployed = {"SECRET_KEY", "OIDC_ISSUER", "ADMIN_ROLE"} <= env.keys()
         assert str(env.get("DEBUG")).lower() == "true" or deployed, name
+
+
+def test_a_ci_job_does_not_leave_the_app_writing_to_a_closed_step() -> None:
+    """A background app whose output nobody reads blocks once the pipe fills."""
+    import yaml
+
+    workflow = Path(__file__).resolve().parent.parent / ".github" / "workflows" / "ci.yml"
+    for job in yaml.safe_load(workflow.read_text())["jobs"].values():
+        for step in job["steps"]:
+            for line in str(step.get("run", "")).splitlines():
+                if "uvicorn metaseed_hub.main:app" in line and line.rstrip().endswith("&"):
+                    assert ">" in line and "2>&1" in line, line
