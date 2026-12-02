@@ -119,6 +119,19 @@ The repository integrations are importing from and exporting to ENA, PRIDE, BrAP
 
 An integration that is off is not shown: the repository's button on the **From a repository** tab, the import field of an empty dataset, the export button on a dataset, the **SEEK** entry in the header and everything under it. The server refuses the same requests with 403 and names the profile page, so a typed address does not get round the switch. A change takes effect on the next request.
 
+### Addresses the hub contacts
+
+Two integrations take an address from the user: the SEEK instance on the **SEEK** page, and the server, trial or study address of **Import from BrAPI**. The hub's server makes those requests, from inside the hosting institution's network, so outside debug mode it contacts only public addresses over `https`:
+
+- The scheme must be `https`. An `http` address is refused before anything is sent.
+- The host name is resolved, and the request is refused if any address it resolves to is loopback (`127.0.0.0/8`, `::1`), private (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), link-local (`169.254.0.0/16`, `fe80::/10`, which includes cloud metadata services), shared (`100.64.0.0/10`), multicast, reserved or unspecified.
+- Redirects are not followed.
+- A refused address is reported to the user as not reachable from the hub, with no detail about what is listening there.
+
+For SEEK the check is part of the connection itself: the hub connects to the address it checked, so a name that resolves to a public address at the check and an internal one at the connection is still refused. For BrAPI the hub checks the address before the import starts; the importer then resolves the name again on its own, so that one window remains until metaseed's importers accept the hub's HTTP client (metaseed #495).
+
+In debug mode none of this applies, so a development hub can reach a SEEK or BrAPI server on `localhost`.
+
 ## Sign-in provider
 
 The hub signs people in through an OpenID Connect provider named by four settings: `OIDC_ISSUER` (the discovery document is read from `<issuer>/.well-known/openid-configuration`), `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` and `OIDC_SCOPE`, plus `OIDC_USER_ID_CLAIM`, the claim that identifies a person (`sub` unless set). An account is keyed by the value of that claim, so changing the claim, or moving to a provider that sends other values in it, leaves every existing person facing a new, empty account unless the values match.
