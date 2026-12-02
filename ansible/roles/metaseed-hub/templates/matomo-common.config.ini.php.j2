@@ -10,9 +10,11 @@
 ; derived from something other than the address, so they are not measurements
 ; of where anyone was.
 ;
-; Only trust these headers behind a proxy that sets them itself. nginx here
-; uses $proxy_add_x_forwarded_for and is the only route to the container, whose
-; port is bound to 127.0.0.1, so a client cannot forge the header.
+; Only trust these headers behind a proxy that sets them itself. nginx is the
+; only route to the container, whose port is bound to 127.0.0.1, and it sets
+; X-Forwarded-For to the client's address and X-Forwarded-Host to the requested
+; host on both tracker locations, replacing whatever the client sent
+; (tests/test_matomo_is_isolated.py checks every header trusted here).
 
 [General]
 proxy_client_headers[] = HTTP_X_FORWARDED_FOR

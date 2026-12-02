@@ -121,6 +121,50 @@
     - matomo
     - containers
 
+# Generated on the host, like the application's secret key, so no copy exists
+# anywhere else; .env files carry them to compose and the hub (docs/matomo.md).
+- name: Generate the Redis password if absent
+  become_user: "{{ app_user }}"
+  ansible.builtin.shell: |
+    umask 077
+    openssl rand -hex 32 > "{{ app_dir }}/.redis_password"
+  args:
+    creates: "{{ app_dir }}/.redis_password"
+  tags: [setup, matomo, containers, config]
+
+- name: Read the Redis password
+  ansible.builtin.slurp:
+    src: "{{ app_dir }}/.redis_password"
+  register: redis_password_file
+  tags: [setup, matomo, containers, config]
+
+- name: Set redis_password from the generated file
+  ansible.builtin.set_fact:
+    redis_password: "{{ redis_password_file.content | b64decode | trim }}"
+  no_log: true
+  tags: [setup, matomo, containers, config]
+
+- name: Generate the MariaDB root password if absent
+  become_user: "{{ app_user }}"
+  ansible.builtin.shell: |
+    umask 077
+    openssl rand -hex 32 > "{{ app_dir }}/.matomo_db_root_password"
+  args:
+    creates: "{{ app_dir }}/.matomo_db_root_password"
+  tags: [setup, matomo, containers, config]
+
+- name: Read the MariaDB root password
+  ansible.builtin.slurp:
+    src: "{{ app_dir }}/.matomo_db_root_password"
+  register: matomo_db_root_password_file
+  tags: [setup, matomo, containers, config]
+
+- name: Set matomo_db_root_password from the generated file
+  ansible.builtin.set_fact:
+    matomo_db_root_password: "{{ matomo_db_root_password_file.content | b64decode | trim }}"
+  no_log: true
+  tags: [setup, matomo, containers, config]
+
 - name: Create docker-compose environment file
   ansible.builtin.template:
     src: docker-env.j2
@@ -169,13 +213,36 @@
     - never
     - matomo
 
+# Also under `containers`: the daily update applies image pins only, so any
+# other compose change reaches the host through this task.
 - name: Start database services
   become_user: "{{ app_user }}"
   ansible.builtin.shell: |
     docker compose up -d
   args:
     chdir: /opt/metaseed-docker
-  tags: setup
+  tags: [setup, containers]
+
+# Until 261202 the MariaDB root password was the Matomo user's, and
+# MARIADB_ROOT_PASSWORD only takes effect when the data directory is created.
+# Where root still opens with the Matomo password, it gets its own. Both
+# passwords travel in the environment and on stdin, never on a command line.
+- name: Give the existing MariaDB root a password of its own
+  become_user: "{{ app_user }}"
+  ansible.builtin.shell: |
+    set -e
+    if docker exec -e MYSQL_PWD metaseed-matomo-db mariadb -uroot -e 'SELECT 1' >/dev/null 2>&1; then
+      printf "ALTER USER IF EXISTS 'root'@'%%' IDENTIFIED BY '%s';\nALTER USER IF EXISTS 'root'@'localhost' IDENTIFIED BY '%s';\n" "$ROOT_PASSWORD" "$ROOT_PASSWORD" \
+        | docker exec -i -e MYSQL_PWD metaseed-matomo-db mariadb -uroot
+      echo rotated
+    fi
+  environment:
+    MYSQL_PWD: "{{ matomo_db_password }}"
+    ROOT_PASSWORD: "{{ matomo_db_root_password }}"
+  register: mariadb_root
+  changed_when: "'rotated' in mariadb_root.stdout"
+  no_log: true
+  tags: [setup, matomo, containers]
 
 - name: Wait for PostgreSQL
   ansible.builtin.wait_for:

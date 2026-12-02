@@ -7,6 +7,9 @@ Metaseed Hub uses a self-hosted [Matomo](https://matomo.org/) for privacy-friend
 - Served **same-origin** at `https://metaseed.ewi.tudelft.nl/matomo/`, so the hub's strict CSP (`script-src 'self'`, `connect-src 'self'`) allows the tracker without any third-party exception.
 - The Matomo container is bound to **loopback only** (`127.0.0.1:8081`). nginx exposes **only** the two tracker endpoints (`/matomo/matomo.php`, `/matomo/matomo.js`) publicly. The installer and admin UI are not routed publicly (they 404), so the PHP admin surface is never on the internet. The **admin UI is never public** — reach it through an SSH tunnel.
 - The tracker renders only when `MATOMO_SITE_ID` is set, so dev and CI stay clean.
+- Matomo and its MariaDB run on a container network of their own (`matomo`), separate from PostgreSQL and Redis (`hub`). A flaw in Matomo's PHP, which serves the public tracker, then reaches MariaDB and nothing of the hub's. MariaDB's root password is generated on the host and differs from the Matomo user's.
+- Redis requires a password (`requirepass`), generated on the host by the playbook and written to both `.env` files; the hub's `REDIS_URL` carries it.
+- nginx sets the forwarded headers Matomo trusts (`X-Forwarded-For` to the client's address, `X-Forwarded-Host` to the requested host) rather than passing on what the client sent, so a visitor cannot choose the address or host Matomo records.
 
 ## First-run setup (once, after the containers are up)
 
