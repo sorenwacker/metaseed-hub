@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.89.0] - 261202
 
 ### Fixed
 - The browser tests in CI run the development stack in debug mode. Since the hub refuses to start outside debug mode with development settings, every browser test on `main` had failed because the app did not start; a test now fails when a CI job starts the app without debug mode or deployment settings.
