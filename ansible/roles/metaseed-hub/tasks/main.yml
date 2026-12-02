@@ -185,12 +185,43 @@
     timeout: 60
   tags: setup
 
+# A pinned release checked against its published SHA-256, rather than an
+# install script piped into a shell. Only where uv is absent: deploy.sh runs
+# the uv that is there.
+- name: Check for uv
+  ansible.builtin.stat:
+    path: "{{ app_dir }}/.local/bin/uv"
+  register: uv_binary
+  tags: setup
+
+- name: Create the directory uv is installed in
+  ansible.builtin.file:
+    path: "{{ app_dir }}/.local/bin"
+    state: directory
+    owner: "{{ app_user }}"
+    group: "{{ app_group }}"
+    mode: "0755"
+  when: not uv_binary.stat.exists
+  tags: setup
+
+- name: Download uv
+  become_user: "{{ app_user }}"
+  ansible.builtin.get_url:
+    url: "https://github.com/astral-sh/uv/releases/download/{{ uv_version }}/uv-{{ ansible_architecture }}-unknown-linux-gnu.tar.gz"
+    dest: "/tmp/uv-{{ uv_version }}.tar.gz"
+    checksum: "sha256:{{ uv_sha256[ansible_architecture] }}"
+    mode: "0600"
+  when: not uv_binary.stat.exists
+  tags: setup
+
 - name: Install uv
   become_user: "{{ app_user }}"
-  ansible.builtin.shell: |
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-  args:
-    creates: "{{ app_dir }}/.local/bin/uv"
+  ansible.builtin.unarchive:
+    src: "/tmp/uv-{{ uv_version }}.tar.gz"
+    dest: "{{ app_dir }}/.local/bin"
+    remote_src: true
+    extra_opts: ["--strip-components=1"]
+  when: not uv_binary.stat.exists
   tags: setup
 
 - name: Check if repo exists
