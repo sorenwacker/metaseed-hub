@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- Container image updates for production wait for a person to merge them. Renovate used to merge minor and patch image bumps itself once CI passed, and the host applies the pins on `main` the next morning, so an upstream image reached production with nobody looking (security review 261202). Python package and GitHub Actions updates still merge themselves.
 - The hub depends on `metaseed[all]`, where it named only the DCAT and SEEK extras. From metaseed 0.78 the standard profiles and the ENA, PRIDE, MetaboLights and BrAPI adapters are separate distributions installed through metaseed's extras; without them a fresh install of the hub would have no MIAPPE, ISA or archive importers.
 
 ## [0.88.1] - 261201
