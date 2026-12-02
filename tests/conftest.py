@@ -1,7 +1,8 @@
 """Pytest fixtures for metaseed-hub tests."""
 
 import os
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
+from contextlib import contextmanager
 from typing import Any
 
 import pytest
@@ -36,6 +37,39 @@ def _test_database_url() -> str:
 # flag, rebuild the schema, and race the others. Point workers at separate
 # databases via METASEED_HUB_TEST_DB_URL before parallelising.
 _schema_created = False
+
+
+#: Security settings of a deployment. Outside debug mode the application refuses
+#: to start without them (tests/test_startup_refuses_unsafe_settings.py), so a
+#: test that starts it -- a TestClient used as a context manager -- runs with
+#: these, as CI has no .env setting DEBUG.
+_DEPLOYED_ENVIRONMENT = {
+    "SECRET_KEY": "a-generated-secret-for-the-test-run",
+    "OIDC_ISSUER": "https://sso.example.org",
+    "ADMIN_ROLE": "urn:mace:surf.nl:sram:group:example:hub:hub-admin",
+}
+
+
+@contextmanager
+def deployed_environment() -> Iterator[None]:
+    """Run the enclosed code with a deployment's security settings."""
+    from metaseed_hub.config import get_settings
+
+    with pytest.MonkeyPatch.context() as patch:
+        for name, value in _DEPLOYED_ENVIRONMENT.items():
+            patch.setenv(name, value)
+        get_settings.cache_clear()
+        try:
+            yield
+        finally:
+            get_settings.cache_clear()
+
+
+@pytest.fixture
+def deployed_settings() -> Iterator[None]:
+    """A deployment's security settings, for a test that starts the application."""
+    with deployed_environment():
+        yield
 
 
 @pytest_asyncio.fixture

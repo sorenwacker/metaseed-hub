@@ -29,8 +29,9 @@ db-migrate: db-wait
 
 dev: up db-migrate
 	# --reload-dir scopes the watcher to the source: a restart on a test edit
-	# cut a running background job short mid-test.
-	uv run uvicorn metaseed_hub.main:app --reload --reload-dir src --host 0.0.0.0 --port 7001
+	# cut a running background job short mid-test. 127.0.0.1 because the
+	# development SECRET_KEY is public (docs/developer/architecture.md).
+	uv run uvicorn metaseed_hub.main:app --reload --reload-dir src --host 127.0.0.1 --port 7001
 
 test:
 	uv run pytest -m "not selenium"

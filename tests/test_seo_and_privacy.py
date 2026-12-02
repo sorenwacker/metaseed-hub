@@ -10,9 +10,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from metaseed_hub.main import create_app
+
+pytestmark = pytest.mark.usefixtures("deployed_settings")
 
 TEMPLATES = Path("src/metaseed_hub/ui/templates")
 
