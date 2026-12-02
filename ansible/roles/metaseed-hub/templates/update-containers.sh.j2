@@ -73,6 +73,15 @@ if [ -f "$LIVE_COMPOSE" ] && cmp -s "$STAGED_COMPOSE" "$LIVE_COMPOSE"; then
     exit 0  # Pins unchanged; nothing to apply.
 fi
 
+# Only image pins are applied unattended. Anything else on main -- a network,
+# a port, a mount, a new service -- waits for the playbook, which also writes
+# the settings such a change may need. A comparison that cannot run refuses.
+if [ -f "$LIVE_COMPOSE" ] && ! "$APP_DIR/.venv/bin/python" -m metaseed_hub.compose_changes "$LIVE_COMPOSE" "$STAGED_COMPOSE" 2>&1 | tee -a "$LOG_FILE"; then
+    log_error "the compose file on main changes more than image pins; apply it with the playbook (docs/container-updates.md)"
+    rm -f "$STAGED_COMPOSE"
+    exit 1
+fi
+
 log "========================================="
 log "Container pins changed; applying"
 diff "$LIVE_COMPOSE" "$STAGED_COMPOSE" 2>/dev/null | grep '^[<>].*image:' | tee -a "$LOG_FILE" || true
