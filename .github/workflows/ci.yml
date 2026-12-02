@@ -125,6 +125,11 @@ jobs:
       KC_DEMO_USER: demo
       KC_DEMO_PASSWORD: ${{ secrets.CI_KC_DEMO_PASSWORD }}
       APP_URL: http://localhost:7001
+      # This is the development stack: the Keycloak issuer is localhost and no
+      # SECRET_KEY or full ADMIN_ROLE is set, so outside debug mode the app
+      # refuses to start (docs/administration.md, Security warnings), as on
+      # main from #333 until this was set. A local .env for `make dev` sets it too.
+      DEBUG: "true"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Install uv
