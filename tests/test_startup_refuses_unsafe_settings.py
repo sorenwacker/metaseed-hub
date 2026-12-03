@@ -93,27 +93,6 @@ def test_make_dev_listens_on_this_machine_only() -> None:
     assert "0.0.0.0" not in dev  # noqa: S104
 
 
-def test_the_production_configuration_passes() -> None:
-    """A release must not stop the hosted hub: its role sets all three."""
-    import yaml
-
-    ansible = Path(__file__).resolve().parent.parent / "ansible"
-    variables = yaml.safe_load((ansible / "group_vars" / "all.yml").read_text())
-    env = (ansible / "roles" / "metaseed-hub" / "templates" / "env.j2").read_text()
-    for line in (
-        "SECRET_KEY={{ secret_key }}",
-        "OIDC_ISSUER={{ oidc_url }}",
-        "ADMIN_ROLE={{ admin_role }}",
-        "DEBUG=false",
-    ):
-        assert line in env
-    settings = _settings(
-        oidc_issuer=variables["oidc_url"],
-        admin_role=variables["admin_role"],
-    )
-    assert startup_refusals(settings) == []
-
-
 def test_every_ci_job_that_starts_the_app_can_start_it() -> None:
     """The selenium job ran the development stack without DEBUG, the app refused
     to start, and every browser test on main failed from #333 on unnoticed."""

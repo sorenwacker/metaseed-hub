@@ -5,8 +5,8 @@ unattended. An image bump is what that path is for; anything else -- a network,
 a port, a mount, a privilege, a new service -- can depend on settings only the
 playbook writes, and a merge to ``main`` should not change what the host runs
 beyond the versions. ``update-containers.sh`` asks this module first and
-refuses on anything but 0 (docs/container-updates.md, *Guards on the unattended
-update*).
+refuses on anything but 0 (the deployment's container-update documentation,
+*Guards on the unattended update*).
 
 Run it as ``python -m metaseed_hub.compose_changes DEPLOYED INCOMING``.
 """

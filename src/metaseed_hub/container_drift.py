@@ -18,7 +18,7 @@ running images instead (:func:`check_recorded`), which the update script writes
 on every run with ``--record``.
 
 Run it with ``python -m metaseed_hub.container_drift``; see
-``docs/container-updates.md`` for what to do when it reports drift.
+the deployment's container-update documentation for what to do when it reports drift.
 """
 
 from __future__ import annotations

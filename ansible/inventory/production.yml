@@ -1,8 +1,0 @@
-all:
-  hosts:
-    metaseed:
-      # The full name: the keys in known_hosts are pinned under it, and a short
-      # name would resolve through whatever DNS search domain the network sets.
-      ansible_host: metaseed.ewi.tudelft.nl
-      ansible_user: "{{ lookup('env', 'ANSIBLE_USER') | default('sdrwacker', true) }}"
-      ansible_become: true

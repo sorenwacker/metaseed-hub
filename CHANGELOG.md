@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- The deployment of the hosted hub (the Ansible playbook, the production compose file and the operations documentation) moved to a private repository, because it describes the host. The Content-Security-Policy is defined once, in `security_headers.py`; the deployment checks its nginx copy against it. The development realm and the tests name an example organisation for the admin group.
+
 ## [0.89.0] - 261202
 
 ### Fixed
@@ -242,7 +247,7 @@ All notable changes to this project will be documented in this file.
 ## [0.70.0] - 261014
 
 ### Fixed
-- **Nobody was admin on the hosted hub.** SRAM now reports the admin group as `metaseed-admin`; `ADMIN_ROLE` is `urn:mace:surf.nl:sram:group:tudelft:metaseed:metaseed-admin`, and a test holds production to the group the development realm defines.
+- **Nobody was admin on the hosted hub.** SRAM now reports the admin group as `metaseed-admin`; `ADMIN_ROLE` is `urn:mace:surf.nl:sram:group:example:metaseed:metaseed-admin`, and a test holds production to the group the development realm defines.
 - **The repository integrations were off for everyone.** Since a second collaboration was connected to the application, SRAM reports a group named `seek` as `metaseed-seek`. A group whose name is a feature, or ends in a hyphen followed by one, grants it; `seeker` and `seek-old` do not.
 - **The header has an Admin link again**, for administrators only. It was hidden on 260604 until SRAM was configured and never restored, so the dashboard was reachable only by typing its address.
 - **Sign-in ended in 502** when SRAM's session cookies outgrew nginx's default header buffers; the buffers are larger (applied by ansible).

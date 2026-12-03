@@ -10,7 +10,7 @@ each recent day, week, and month. The tiers overlap, and a dump is removed only
 when it falls outside all of them.
 
 Run it with ``python -m metaseed_hub.backup --directory /var/backups/...``; see
-``docs/backups.md`` for the operational procedure and how to restore.
+the deployment's backup documentation for the procedure and how to restore.
 """
 
 from __future__ import annotations
@@ -199,7 +199,8 @@ def take_dump(
         raise RuntimeError(msg)
 
     # Read back by the container's pg_restore, like the dump itself: the host
-    # carries no PostgreSQL packages to fall behind the image (docs/backups.md).
+    # carries no PostgreSQL packages to fall behind the image (see the
+    # deployment's backup documentation).
     with partial.open("rb") as dumped:
         listing = subprocess.run(  # noqa: S603 - fixed argv, no shell
             ["docker", "exec", "-i", container, "pg_restore", "--list"],  # noqa: S607

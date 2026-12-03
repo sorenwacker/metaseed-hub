@@ -65,7 +65,7 @@ The project follows document-driven and test-driven development: a change starts
 | Sign-in | OIDC through Keycloak, SRAM, or SURFconext |
 | Interface | Jinja2 templates with HTMX |
 | Real-time | WebSockets with Redis |
-| Deployment | Docker Compose on a host provisioned with Ansible, deployed on every release tag |
+| Deployment | Kept in a separate, private repository; the hosted hub deploys every release tag |
 
 [ARCHITECTURE.md](ARCHITECTURE.md) and the [developer documentation](https://sorenwacker.github.io/metaseed-hub/developer/architecture/) go deeper.
 

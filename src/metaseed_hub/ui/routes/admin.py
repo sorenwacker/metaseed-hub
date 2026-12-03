@@ -426,7 +426,7 @@ async def admin_dashboard(
             # Drift means a merged image pin has not reached this host, which is
             # invisible from every other page. This process has no Docker
             # access, so it compares the pins with the record the update
-            # script writes (docs/container-updates.md). File reads, hence the
+            # script writes (the deployment's container-update documentation). File reads, hence the
             # thread rather than the event loop.
             "container_drift": await run_in_threadpool(check_container_drift),
             "nav_active": "admin",

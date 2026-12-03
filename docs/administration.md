@@ -1,6 +1,6 @@
 # Administration
 
-The admin dashboard provides aggregated usage statistics. It is available only to members of the SRAM group named by `ADMIN_ROLE`, matched exactly against the group URNs SRAM reports at sign-in; it does not appear in the navigation for other users. The hosted hub uses the `metaseed-admin` group of the metaseed collaboration, `urn:mace:surf.nl:sram:group:tudelft:metaseed:metaseed-admin`; the development Keycloak defines the same group.
+The admin dashboard provides aggregated usage statistics. It is available only to members of the SRAM group named by `ADMIN_ROLE`, matched exactly against the group URNs SRAM reports at sign-in; it does not appear in the navigation for other users. The development Keycloak defines such a group, `metaseed-admin`, and its `admin` user is a member.
 
 Open it at `/hub/admin/`.
 
@@ -145,12 +145,7 @@ The hosted hub signs in through SRAM. SRAM is replacing its eduTEAMS proxy with 
 | `OIDC_USER_ID_CLAIM` | `sub` | `voperson_id`, the SRAM user identifier; EngineBlock's `sub` is a different value |
 | `OIDC_CLIENT_SECRET` | the old secret | a new secret generated in SRAM |
 
-Moving the hosted hub, in this order:
-
-1. **Check the identifiers.** The hub matches SRAM application tokens to accounts by the SRAM user identifier, which suggests the proxy's `sub`, the stored account key, already is that identifier. Confirm it on the production database before switching: every `users.keycloak_id` should have the form `<hex>@sram.surf.nl`. If any does not, stop: those accounts need a mapping before the switch.
-2. **In SRAM** (Metaseed Hub service, **Details & settings**): enable OpenID Connect for the new connection, set the redirect URL to `https://metaseed.ewi.tudelft.nl/hub/auth/callback` exactly, generate a new client secret, and note the client ID. The client ID goes in `oidc_client_id` in `ansible/group_vars/all.yml`; the secret goes in `oidc_client_secret` in `ansible/secrets.yml`, which is not committed and which `deploy.yml` reads. Change both only together with the settings of step 3: the eduTEAMS proxy does not accept the new secret.
-3. **Deploy** with the settings in the right-hand column, through Ansible, and sign in once to confirm the account, its datasets and its collaborations are the ones from before.
-4. **Confirm the migration in SRAM** for the service.
+Moving a deployment from one provider to the other changes the client secret as well as these settings, so the two are changed together, and the stored account keys are checked first: an account whose key does not have the form `<hex>@sram.surf.nl` needs a mapping before the switch.
 
 SRAM application tokens are checked by SRAM's introspection endpoint, which does not change.
 

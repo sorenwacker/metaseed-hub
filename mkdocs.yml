@@ -72,11 +72,7 @@ nav:
   - Reference:
     - Supported profiles: reference/profiles.md
     - Ontology lookup: reference/ontology-lookup.md
-  - Administration:
-    - Overview: administration.md
-    - Backups and restore: backups.md
-    - Container updates: container-updates.md
-    - Operating system updates: os-updates.md
+  - Administration: administration.md
   - Developer:
     - Architecture: developer/architecture.md
     - API Reference: developer/api.md

@@ -1,7 +1,8 @@
 """The unattended update applies a compose change only when it changes image pins.
 
 Anything else on ``main`` waits for the operator's playbook run
-(docs/container-updates.md, *Guards on the unattended update*).
+(the deployment's container-update documentation, *Guards on the unattended
+update*); the deployment repository checks that its script asks this first.
 """
 
 from __future__ import annotations
@@ -78,13 +79,3 @@ def test_the_command_refuses_what_it_cannot_read(tmp_path: Path) -> None:
     staged = tmp_path / "staged.yml"
     staged.write_text("services: [not, a, mapping")
     assert main([str(tmp_path / "absent.yml"), str(staged)]) == 1
-
-
-def test_the_update_script_asks_before_it_applies() -> None:
-    script = (
-        Path(__file__).resolve().parent.parent
-        / "ansible/roles/metaseed-hub/templates/update-containers.sh.j2"
-    ).read_text()
-    check = script.index("-m metaseed_hub.compose_changes")
-    assert check < script.index('mv "$STAGED_COMPOSE" "$LIVE_COMPOSE"')
-    assert check < script.index("pull 2>&1")
