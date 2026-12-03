@@ -5,4 +5,8 @@ all:
       # name would resolve through whatever DNS search domain the network sets.
       ansible_host: metaseed.ewi.tudelft.nl
       ansible_user: "{{ lookup('env', 'ANSIBLE_USER') | default('sdrwacker', true) }}"
+      # Port 22 answers only from the TU Delft bastion. The jump uses the
+      # operator's own ssh setup for the bastion (its key and known_hosts);
+      # the server's keys are still checked against ansible/known_hosts.
+      ansible_ssh_common_args: "-o ProxyJump={{ ansible_user }}@linux-bastion-ex.tudelft.nl"
       ansible_become: true

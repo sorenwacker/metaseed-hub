@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- The playbook reaches the server again. Since 0.89.0 the inventory named the server by its full name, which ssh dialled directly and timed out on, because port 22 answers only from the TU Delft bastion; the jump existed only in an operator's ssh config under the short name. The inventory now jumps through `linux-bastion-ex.tudelft.nl` itself, and the server's keys are still checked against `ansible/known_hosts`.
+
 ## [0.89.0] - 261202
 
 ### Fixed

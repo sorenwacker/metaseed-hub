@@ -44,6 +44,18 @@ def test_the_server_s_keys_are_pinned_under_the_name_ansible_connects_to() -> No
     assert {e[1] for e in entries if e[0] == host} >= {"ssh-ed25519"}
 
 
+def test_ansible_reaches_the_server_through_the_bastion() -> None:
+    """Port 22 is closed from outside; only the TU Delft bastion reaches it.
+
+    The full name alone made ssh dial the server directly and time out (261203):
+    the jump lived only in an operator's ssh config, under the short alias.
+    """
+    inventory = yaml.safe_load((_ANSIBLE / "inventory" / "production.yml").read_text())
+    args = inventory["all"]["hosts"]["metaseed"].get("ansible_ssh_common_args", "")
+    assert "-o ProxyJump=" in args
+    assert "linux-bastion-ex.tudelft.nl" in args
+
+
 def _tasks() -> list[dict]:
     tasks = _ANSIBLE / "roles" / "metaseed-hub" / "tasks" / "main.yml"
     return yaml.safe_load(tasks.read_text())

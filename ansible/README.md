@@ -42,7 +42,7 @@ Run it from `ansible/`: `ansible.cfg` and the relative `known_hosts` are read fr
 
 ### Host keys
 
-Ansible connects to `metaseed.ewi.tudelft.nl` by its full name and accepts only the host keys in `ansible/known_hosts` (`StrictHostKeyChecking=yes`). A server presenting another key is refused, so an impostor on the network path does not receive the secrets the playbook sends. When the server is rebuilt and its keys change, confirm the new keys with the server's administrators before replacing the file.
+Ansible connects to `metaseed.ewi.tudelft.nl` by its full name, through the TU Delft bastion `linux-bastion-ex.tudelft.nl` (port 22 is closed from elsewhere), and accepts only the host keys in `ansible/known_hosts` (`StrictHostKeyChecking=yes`). The jump to the bastion uses your own ssh setup for it: your key, and the bastion's key in your `~/.ssh/known_hosts`. A server presenting another key is refused, so an impostor on the network path does not receive the secrets the playbook sends. When the server is rebuilt and its keys change, confirm the new keys with the server's administrators before replacing the file.
 
 ### Secrets
 
