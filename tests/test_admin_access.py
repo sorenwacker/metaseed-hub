@@ -45,7 +45,7 @@ class TestRealmRolesGrantNothing:
 
 class TestSramGroupAdmin:
     def test_an_admin_group_grants_admin(self) -> None:
-        assert is_admin(_user(entitlements=["urn:mace:surf.nl:sram:group:tudelft:metaseed:admin"]))
+        assert is_admin(_user(entitlements=["urn:mace:surf.nl:sram:group:example:metaseed:admin"]))
 
     def test_it_grants_admin_whatever_realm_roles_say(self) -> None:
         # The old fallback read entitlements only when roles was empty, so an
@@ -53,18 +53,18 @@ class TestSramGroupAdmin:
         assert is_admin(
             _user(
                 roles=["offline_access"],
-                entitlements=["urn:mace:surf.nl:sram:group:tudelft:metaseed:admin"],
+                entitlements=["urn:mace:surf.nl:sram:group:example:metaseed:admin"],
             )
         )
 
     def test_an_ordinary_group_does_not(self) -> None:
         assert not is_admin(
-            _user(entitlements=["urn:mace:surf.nl:sram:group:tudelft:metaseed:ena"])
+            _user(entitlements=["urn:mace:surf.nl:sram:group:example:metaseed:ena"])
         )
 
     def test_a_group_merely_containing_admin_does_not(self) -> None:
         assert not is_admin(
-            _user(entitlements=["urn:mace:surf.nl:sram:group:tudelft:metaseed:admins"])
+            _user(entitlements=["urn:mace:surf.nl:sram:group:example:metaseed:admins"])
         )
 
 
@@ -76,19 +76,19 @@ class TestRolesAreNotEntitlements:
         # Membership now has its own field, read unconditionally.
         from metaseed_hub.auth import entitlement_list
 
-        payload = {"eduperson_entitlement": ["urn:mace:surf.nl:sram:group:tudelft:metaseed:admin"]}
+        payload = {"eduperson_entitlement": ["urn:mace:surf.nl:sram:group:example:metaseed:admin"]}
         assert entitlement_list(payload) == payload["eduperson_entitlement"]
 
     def test_an_entitlement_in_roles_does_not_grant_admin(self) -> None:
         # If a stale token or misconfigured mapper puts URNs into roles, that
         # must not be an alternative road to admin.
-        assert not is_admin(_user(roles=["urn:mace:surf.nl:sram:group:tudelft:metaseed:admin"]))
+        assert not is_admin(_user(roles=["urn:mace:surf.nl:sram:group:example:metaseed:admin"]))
 
 
 class TestUrnConfiguredAdmin:
     """Production sets ``admin_role`` to the full SRAM group URN."""
 
-    URN = "urn:mace:surf.nl:sram:group:tudelft:metaseed:admin"
+    URN = "urn:mace:surf.nl:sram:group:example:metaseed:admin"
 
     @pytest.fixture(autouse=True)
     def _urn_admin_role(self, monkeypatch: pytest.MonkeyPatch):
@@ -115,7 +115,7 @@ class TestTheDevRealmHasAnAdmin:
         realm = json.loads(
             (Path(__file__).parent.parent / "docker" / "keycloak-realm.json").read_text()
         )
-        urn = "urn:mace:surf.nl:sram:group:tudelft:metaseed:metaseed-admin"
+        urn = "urn:mace:surf.nl:sram:group:example:metaseed:metaseed-admin"
         assert any(g["name"] == urn for g in realm["groups"])
         admin = next(u for u in realm["users"] if u["username"] == "admin")
         assert f"/{urn}" in admin.get("groups", [])
@@ -128,7 +128,7 @@ class TestTheHeaderLinksTheDashboard:
     restored, so the dashboard was reachable only by typing its address.
     """
 
-    URN = "urn:mace:surf.nl:sram:group:tudelft:metaseed:metaseed-admin"
+    URN = "urn:mace:surf.nl:sram:group:example:metaseed:metaseed-admin"
 
     @pytest.fixture(autouse=True)
     def _urn_admin_role(self, monkeypatch: pytest.MonkeyPatch):

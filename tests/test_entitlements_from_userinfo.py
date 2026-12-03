@@ -15,7 +15,7 @@ import pytest
 from metaseed_hub.auth import OIDCAuth
 from metaseed_hub.config import get_settings
 
-URN = "urn:mace:surf.nl:sram:group:tudelft:metaseed:ena"
+URN = "urn:mace:surf.nl:sram:group:example:metaseed:ena"
 
 
 @pytest.fixture

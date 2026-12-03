@@ -1,9 +1,8 @@
 """The pages work under the Content-Security-Policy the site actually serves.
 
-The policy is set by nginx, in
-``ansible/roles/metaseed-hub/templates/nginx.conf.j2``, and by nothing else:
-development, the test client and the rest of the Selenium suite all run against
-an application that sends no CSP. So a violation is invisible to every other
+The policy was set by nginx and by nothing else, so development, the test
+client and the rest of the Selenium suite all ran against an application that
+sent no CSP. So a violation is invisible to every other
 test, and three separate ones reached production and stayed there --
 
 * ``hx-headers`` on ``<body>``, which htmx compiles with ``new Function``, so
@@ -17,14 +16,13 @@ test, and three separate ones reached production and stayed there --
 them returning. It cannot catch the next thing that needs eval or another
 origin. This can: it applies the real policy and asks the browser.
 
-The policy is read from the nginx template rather than copied, so the two cannot
-drift; a test asserting a policy the site does not serve proves nothing.
+The policy is read from ``security_headers.py``, whose value the deployment
+repository checks against its nginx template, so the two cannot drift.
 """
 
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 import pytest
 
@@ -37,14 +35,6 @@ from tests.test_selenium_export import BASE, _login, driver  # noqa: F401, E402
 
 pytestmark = pytest.mark.selenium
 
-NGINX = (
-    Path(__file__).resolve().parents[1]
-    / "ansible"
-    / "roles"
-    / "metaseed-hub"
-    / "templates"
-    / "nginx.conf.j2"
-)
 
 #: A console entry is a policy violation if it says so. Chrome words a blocked
 #: resource and a blocked eval differently, so match both.
@@ -55,14 +45,14 @@ VIOLATION = re.compile(
 
 
 def production_csp() -> str:
-    """The policy the deployed site sends, read from the nginx template."""
-    text = NGINX.read_text()
-    match = re.search(r'add_header Content-Security-Policy "([^"]+)"', text)
-    assert match, f"no Content-Security-Policy found in {NGINX.name}"
-    return match.group(1)
+    """The policy the deployed site sends: the application's own, which the
+    deployment's nginx repeats and is checked against."""
+    from metaseed_hub.security_headers import CONTENT_SECURITY_POLICY
+
+    return CONTENT_SECURITY_POLICY
 
 
-def test_the_nginx_template_still_declares_a_policy() -> None:
+def test_the_application_still_declares_a_policy() -> None:
     """If the policy moves, this suite must fail rather than quietly pass."""
     policy = production_csp()
 

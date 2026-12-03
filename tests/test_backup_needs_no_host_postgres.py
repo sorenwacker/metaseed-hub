@@ -2,7 +2,8 @@
 
 A PostgreSQL client on the host follows Ubuntu's release schedule, not the
 pinned image's, and the scan of 261130 reported its 16.15 against the host
-after the container was already on 16.16. See docs/backups.md.
+after the container was already on 16.16. The deployment repository checks
+that the host carries no PostgreSQL packages.
 """
 
 from __future__ import annotations
@@ -12,7 +13,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 from metaseed_hub import backup
 
@@ -56,23 +56,3 @@ def test_an_unreadable_dump_is_not_kept(tmp_path: Path, monkeypatch) -> None:
     with pytest.raises(RuntimeError, match="not readable"):
         backup.take_dump(tmp_path, container="metaseed-postgres", database="db", user="u")
     assert list(tmp_path.iterdir()) == []
-
-
-def test_the_host_gets_no_postgresql_packages() -> None:
-    tasks = yaml.safe_load((ROOT / "ansible/roles/metaseed-hub/tasks/main.yml").read_text())
-    installed = [
-        name
-        for task in tasks
-        if (task.get("ansible.builtin.apt") or {}).get("state") == "present"
-        for name in task["ansible.builtin.apt"]["name"]
-    ]
-    removal = [
-        task["ansible.builtin.apt"]
-        for task in tasks
-        if (task.get("ansible.builtin.apt") or {}).get("state") == "absent"
-    ]
-
-    assert not [p for p in installed if "postgresql" in p or "libpq" in p]
-    assert any("postgresql-client-16" in r["name"] and r.get("autoremove") for r in removal), (
-        "hosts that already have the client must lose it"
-    )

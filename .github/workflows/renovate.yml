@@ -12,9 +12,8 @@ name: Renovate
 
 on:
   schedule:
-    # Daily (UTC). Renovate cannot see CVEs in container images, so how often
-    # it looks is what bounds how long a fixed image waits. See
-    # docs/container-updates.md.
+    # Daily (UTC). The production images are watched from the deployment
+    # repository; here Renovate updates Python packages and actions.
     - cron: "0 3 * * *"
   workflow_dispatch:
     inputs:

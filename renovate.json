@@ -32,18 +32,6 @@
       "groupName": "github actions"
     },
     {
-      "description": "Production images: one grouped PR, pinned to digests, merged by a person because the host applies main's pins the next morning; a major (PostgreSQL 16 -> 17, MariaDB 11 -> 12) is separately planned work.",
-      "automerge": false,
-      "matchManagers": [
-        "docker-compose",
-        "dockerfile"
-      ],
-      "matchFileNames": [
-        "ansible/roles/metaseed-hub/files/**"
-      ],
-      "groupName": "production images"
-    },
-    {
       "matchManagers": [
         "docker-compose",
         "dockerfile"

@@ -11,9 +11,8 @@ and the request is abandoned. `hx-headers` sat on `<body>`, so it applied to
 every request in the application: forms submitted and nothing happened, with the
 failure visible only in a browser console on the deployed site.
 
-Nothing caught it because the CSP is set by nginx
-(`ansible/roles/metaseed-hub/templates/nginx.conf.j2`), so it exists in
-production and nowhere else -- not in development, not in the test client, not
+Nothing caught it because the CSP was set only by the production nginx, so it
+existed in production and nowhere else -- not in development, not in the test client, not
 in the Selenium suite, which all serve no CSP at all.
 
 Headers belong in an `htmx:configRequest` listener instead, which needs no eval:

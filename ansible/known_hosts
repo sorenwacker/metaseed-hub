@@ -1,6 +1,0 @@
-# metaseed.ewi.tudelft.nl host keys, as the operator's known_hosts trusted them on 261202.
-# Ansible connects with StrictHostKeyChecking=yes against this file only (ansible.cfg);
-# a host whose key is not listed here is refused. Replace these when the server is rebuilt.
-metaseed.ewi.tudelft.nl ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIM1e3frJHwZ0NMXX0Auh29Z7dBH+xo8QAUPvHaH5eRRD
-metaseed.ewi.tudelft.nl ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCyd96XYPLpgp4cZ9ShRhfpO1v/NDwoXerMmGYkp15uwMz8f5AsaxtI15TZQenfuXLegcS0p2Y4g8zgCpb7XisHMt2ILMJseX5QgT85Vou5eOdNCtShlKe4nZJYRhOhe5p6vLi7v9Ln0raUotSbRd40xnL4aDl8dSF2x/jiXb6x71hSndjDMw+R8uE/i1XhhAHshgmlyIzObsFS1POhQLk/JriyI/fOqzoPQN9iIUenA+zm/f7ZtGnURwkh67PcXdLYRgcUqFEMIbIblOCyLf8P0RPEcnJzyN+Kfym4CZ1s1lxWdrzYbiPmm6E+EyrIJZI8m1vyNR1YwCL+MNmIV3cdZE1742Xewpreko+xreRPO2QjdSUA7rodO/PbC3TD75haoPse8dCuiwBQ9qZnef6ZCPIK6jBfafebs92IERqyeTMFseL+r+DL6+UYjeVzNoODsVuCKisXaVko+1zxpoW1uwoBP7CucYR6GLwAzLB7HphNj+BpcXUIpINu2Mi1/tM=
-metaseed.ewi.tudelft.nl ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBL4WjpjCoZMj293H2hEjIUrLtdj1Gh4wprNZGPF5OaObuXT4jbg2VgKwBxHXRjaMPj2UL76baOIws3ZPMe2kzeA=

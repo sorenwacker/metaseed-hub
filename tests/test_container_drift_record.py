@@ -1,9 +1,8 @@
 """The dashboard compares the pins with a record of the running images.
 
-The web process has no Docker access (ansible/README.md, *Users and
-privileges*), so the update script, which does, records the running images on
-every run, and the dashboard reads that record (docs/container-updates.md,
-*Checking for drift*).
+The web process has no Docker access, so the host's update script, which does,
+records the running images on every run, and the dashboard reads that record
+(the deployment's container-update documentation, *Checking for drift*).
 """
 
 from __future__ import annotations
@@ -126,3 +125,18 @@ def test_the_dashboard_reads_the_record() -> None:
     from metaseed_hub.ui.routes import admin
 
     assert admin.check_container_drift is check_recorded
+
+
+def test_drift_is_visible_on_the_dashboard() -> None:
+    """Pins in the deployment prove nothing about what is running; the comparison
+    has to be reachable without shell access."""
+    dashboard = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "metaseed_hub"
+        / "ui"
+        / "templates"
+        / "admin"
+        / "dashboard.html"
+    ).read_text()
+    assert "container_drift" in dashboard, "drift is not visible on the admin dashboard"

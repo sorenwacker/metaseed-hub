@@ -65,14 +65,14 @@ class TestTheGroups:
     def test_the_plugins_each_have_a_group(self, realm: dict) -> None:
         names = {g["name"] for g in realm["groups"]}
         for plugin in ("seek", "ena", "pride", "brapi", "metabolights", "dcat"):
-            assert f"{SRAM_GROUP_PREFIX}tudelft:metaseed:{plugin}" in names
+            assert f"{SRAM_GROUP_PREFIX}example:metaseed:{plugin}" in names
 
     def test_no_other_group_exists(self, realm: dict) -> None:
         # A group that grants nothing (beta-testers did, until 261011) only
         # suggests a privilege the hub does not have.
         names = {g["name"] for g in realm["groups"]}
         expected = {
-            f"{SRAM_GROUP_PREFIX}tudelft:metaseed:{name}"
+            f"{SRAM_GROUP_PREFIX}example:metaseed:{name}"
             for name in ("seek", "ena", "pride", "brapi", "metabolights", "dcat", "metaseed-admin")
         }
         assert names == expected
