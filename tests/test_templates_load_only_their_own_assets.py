@@ -8,16 +8,19 @@ from pathlib import Path
 _TEMPLATES = Path(__file__).resolve().parent.parent / "src" / "metaseed_hub" / "ui" / "templates"
 
 
-def test_no_hub_template_loads_a_cdn_script() -> None:
+_EXTERNAL_SCRIPT = re.compile(r"<script\b[^>]*\bsrc=[\"'](?:https?:)?//", re.IGNORECASE)
+
+
+def test_no_hub_template_loads_a_script_from_another_origin() -> None:
     """Hub templates self-host JS, not reintroduce a supply-chain CDN origin."""
     pages = list(_TEMPLATES.rglob("*.html"))
     assert pages
     offenders = [
         p.relative_to(_TEMPLATES).as_posix()
         for p in pages
-        if "unpkg.com" in p.read_text() or "cdn.jsdelivr" in p.read_text()
+        if _EXTERNAL_SCRIPT.search(p.read_text(encoding="utf-8"))
     ]
-    assert not offenders, f"templates load an external CDN: {offenders}"
+    assert not offenders, f"templates load a script from another origin: {offenders}"
 
 
 def test_no_static_asset_is_versioned_by_hand() -> None:
