@@ -116,6 +116,29 @@ def example_version_dir(examples_dir: Path, profile: str, version: str) -> Path 
     return candidate
 
 
+def find_example_dir(profile: str, version: str) -> Path | None:
+    """The example directory for a profile version in any installed plugin.
+
+    Each metaseed plugin distribution carries its own examples (metaseed ADR
+    007); every root is checked by ``example_version_dir``, so free-text
+    profile and version values cannot leave it.
+
+    Args:
+        profile: Profile name carried by the dataset.
+        version: Profile version carried by the dataset.
+
+    Returns:
+        The first directory holding example YAML, or None.
+    """
+    from metaseed import adapters
+
+    for root in adapters.examples_dirs():
+        found = example_version_dir(root, profile, version)
+        if found is not None and any(found.glob("*.yaml")):
+            return found
+    return None
+
+
 def _no_example_message(profile: str, version: str, *, found: bool) -> str:
     """Why no example could be loaded, with the profile and version escaped.
 
@@ -139,10 +162,8 @@ async def dataset_new(
     tenant, db_user = await ensure_tenant_and_user(session, user)
 
     # Get available profiles and versions from metaseed
-    import metaseed
 
     loader = SpecLoader()
-    examples_dir = Path(metaseed.__file__).parent / "examples"
     profiles_data = []
     for profile_name in loader.list_profiles():
         versions = loader.list_versions(profile_name)
@@ -167,8 +188,7 @@ async def dataset_new(
         # Check if examples exist for this profile (check latest version)
         has_example = False
         if versions:
-            example_path = examples_dir / profile_name / versions[0]
-            has_example = example_path.exists() and any(example_path.glob("*.yaml"))
+            has_example = find_example_dir(profile_name, versions[0]) is not None
 
         profiles_data.append(
             {
@@ -577,7 +597,6 @@ async def dataset_create(
     load_example: Annotated[str | None, Form()] = None,
 ) -> RedirectResponse:
     """Create a new dataset."""
-    import metaseed
     import yaml
     from metaseed.specs.loader import SpecLoader
 
@@ -620,8 +639,7 @@ async def dataset_create(
         f"dataset_create: load_example={load_example!r}, profile={profile}, version={version}"
     )
     if load_example == "true":
-        examples_dir = Path(metaseed.__file__).parent / "examples"
-        version_dir = example_version_dir(examples_dir, profile, version)
+        version_dir = find_example_dir(profile, version)
         yaml_files = list(version_dir.glob("*.yaml")) if version_dir else []
 
         if yaml_files:
@@ -730,7 +748,6 @@ async def dataset_load_example(
     user: CurrentUser,
 ) -> Response:
     """Load example data into a dataset from YAML files."""
-    import metaseed
     import yaml
     from metaseed.specs.loader import SpecLoader
 
@@ -743,8 +760,7 @@ async def dataset_load_example(
     dataset = await get_dataset_for_editor(dataset_id, session, user)
 
     # Find example YAML file
-    examples_dir = Path(metaseed.__file__).parent / "examples"
-    version_dir = example_version_dir(examples_dir, dataset.profile, dataset.version)
+    version_dir = find_example_dir(dataset.profile, dataset.version)
 
     if version_dir is None:
         return HTMLResponse(
