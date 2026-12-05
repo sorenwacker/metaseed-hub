@@ -41,7 +41,11 @@ from metaseed_hub.ui.spec_builder.access import (
     delete_draft as delete_draft_row,
 )
 from metaseed_hub.ui.spec_builder.cache import state_cache
-from metaseed_hub.ui.spec_builder.versioning import bump_refusal, latest_published_spec
+from metaseed_hub.ui.spec_builder.versioning import (
+    bump_refusal,
+    latest_published_spec,
+    published_spelling_of,
+)
 from metaseed_hub.ui.spec_builder_helpers import (
     create_empty_spec,
     slugify_spec_name,
@@ -238,6 +242,25 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
                     "spec_builder/partials/save_result.html",
                     {"refusal": refusal},
                 )
+
+        alias = await published_spelling_of(
+            session,
+            tenant_id=draft.tenant_id,
+            name=builder.spec.name,
+            version=builder.spec.version,
+        )
+        if alias is not None:
+            return templates.TemplateResponse(
+                request,
+                "spec_builder/partials/save_result.html",
+                {
+                    "error": (
+                        f"'{builder.spec.name}' {builder.spec.version} is the same "
+                        f"version as the published {alias}. Bump the version to "
+                        f"release again."
+                    )
+                },
+            )
 
         try:
             audience = await audience_for_publisher(session, user_id, audience_urn)

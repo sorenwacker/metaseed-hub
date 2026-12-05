@@ -39,11 +39,11 @@ Narrowing does not retract anything already copied: someone who forked the speci
 
 ## The version bump gate
 
-A profile version is `MAJOR.MINOR`. MAJOR means a dataset that validated under the previous version may fail under the new one; MINOR means every dataset valid under the previous version stays valid. Which changes are breaking, and why there is no patch component, is defined by metaseed — see [Profile versioning](https://sorenwacker.github.io/metaseed/api/schema-specs/#profile-versioning).
+A profile version is `MAJOR.MINOR` or `MAJOR.MINOR.PATCH`, for example `1.2` or `1.2.1`. MAJOR means a dataset that validated under the previous version may fail under the new one; MINOR means every dataset valid under the previous version stays valid; PATCH means only descriptions, display names, labels or examples changed. `1.2` and `1.2.0` are the same version, so publishing one when the other is already published from your account is refused. Which changes are breaking is defined by metaseed — see [Profile versioning](https://sorenwacker.github.io/metaseed/api/schema-specs/#profile-versioning).
 
 Publishing is the release event, so this is where the hub checks that the version you declared matches what actually changed. The gate is per account, whatever the audience: a name and version already published from your account is never replaced, whether it went to a collaboration or to everyone. When a draft's profile name matches a specification already published in the same account, the hub compares the draft against the **latest published version** of that name and works out the bump the content requires:
 
-- **A sufficient bump is published unchanged.** Declaring 2.0 for a breaking change, or 1.2 for a compatible one, publishes normally. Declaring a larger bump than required is allowed — a MAJOR bump for a purely compatible change is a judgement call, not an error.
+- **A sufficient bump is published unchanged.** Declaring 2.0 for a breaking change, 1.2 for a compatible one, or 1.1.1 for a change to wording only, publishes normally. Declaring a larger bump than required is allowed — a MAJOR bump for a purely compatible change is a judgement call, not an error.
 - **An insufficient bump is refused.** Publishing stops, nothing is written, and the draft is left exactly as it was. The message lists the breaking changes it found (for example `Sample.tissue became required`) and names the version to declare instead.
 
 A brand-new profile name has nothing to compare against, so it publishes at whatever version it declares. So does the first release after every earlier version of that name has been unpublished.
@@ -56,9 +56,9 @@ Change the draft's version to the one the message names — **Profile Settings**
 
 ## Versions the hub cannot read
 
-`MAJOR.MINOR` has been the rule since metaseed 0.22, so a specification stored earlier may carry something else — `v1.0`, `1`, `1.0.0`, or `1.0-beta`. Opening one reports a fixable problem naming the stored value and the rule, instead of failing with a server error.
+A version has had to be numeric since metaseed 0.22, so a specification stored earlier may carry something else — `v1.0`, `1`, or `1.0-beta`. Opening one reports a fixable problem naming the stored value and the rule, instead of failing with a server error.
 
-Existing rows were normalized in place when the hub upgraded: a leading `v` is stripped, a bare `1` becomes `1.0`, a pre-release or build suffix is dropped, and a third component is truncated (`1.2.3` becomes `1.2`). A value with no leading number — `draft`, `latest` — is never guessed at; it is left as it is and reported when opened, so you can decide what it should have been. Fix it in **Profile Settings** and save.
+Existing rows were normalized in place when the hub upgraded: a leading `v` is stripped, a bare `1` becomes `1.0`, a pre-release or build suffix is dropped, and a third component was truncated (`1.2.3` became `1.2`), since PATCH was not yet allowed. A value with no leading number — `draft`, `latest` — is never guessed at; it is left as it is and reported when opened, so you can decide what it should have been. Fix it in **Profile Settings** and save.
 
 ## Content hash
 

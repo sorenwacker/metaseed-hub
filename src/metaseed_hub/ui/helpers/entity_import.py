@@ -53,7 +53,7 @@ def _containment_fields(facade: Any, entity_type: str) -> set[str]:
     Returns:
         The containment field names, empty when the type is unknown.
     """
-    helper = getattr(facade, entity_type, None)
+    helper = facade.get_helper(entity_type)
     if helper is None:
         return set()
     names: set[str] = set()
@@ -67,7 +67,7 @@ def _containment_fields(facade: Any, entity_type: str) -> set[str]:
 
 def _child_types(facade: Any, entity_type: str) -> set[str]:
     """The entity types contained by ``entity_type`` through a list/entity field."""
-    helper = getattr(facade, entity_type, None)
+    helper = facade.get_helper(entity_type)
     if helper is None:
         return set()
     children: set[str] = set()
@@ -148,7 +148,7 @@ def _holding_node(
     """
     if field:
         for node_id, entity_type in candidates:
-            helper = getattr(facade, entity_type, None)
+            helper = facade.get_helper(entity_type)
             if (getattr(helper, "child_fields", {}) or {}).get(field) == child_type:
                 return node_id
     return candidates[0][0] if candidates else None
@@ -233,7 +233,7 @@ def add_entities_in_order(
                     # Only the declared identifier joins the parent map: any
                     # other value matching by coincidence would file some later
                     # child under the wrong parent.
-                    helper_for = getattr(facade, entity_type, None)
+                    helper_for = facade.get_helper(entity_type)
                     id_field = getattr(helper_for, "identifier_field", None)
                     identifier = clean_data.get(id_field) if id_field else None
                     if isinstance(identifier, str) and identifier:

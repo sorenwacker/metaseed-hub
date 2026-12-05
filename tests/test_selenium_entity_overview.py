@@ -69,12 +69,12 @@ def test_levels_fold_and_unfold(driver) -> None:  # noqa: F811
 def _study_file(tmp_path, samples: int):
     """The shipped ENA example with ``samples`` samples, as a file to upload."""
     import copy
-    from pathlib import Path
 
-    import metaseed
     import yaml
 
-    example = next((Path(metaseed.__file__).parent / "examples" / "ena" / "1.0").glob("*.yaml"))
+    from metaseed_hub.ui.routes.dataset.crud import find_example_dir
+
+    example = next(find_example_dir("ena", "1.0").glob("*.yaml"))
     study = yaml.safe_load(example.read_text())
     first = study["samples"][0]
     study["samples"] = [

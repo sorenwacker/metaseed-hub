@@ -50,7 +50,7 @@ def test_added_row_is_serialized() -> None:
     state, inv_id = _state_with_investigation()
 
     # What _add_entity_list_row does: add an incomplete draft child via the facade.
-    study_model = state.facade.Study._model
+    study_model = state.facade.require_helper("Study").model
     draft = study_model.model_construct(unique_id="STU-1", title="S")
     state.add_node("Study", draft, parent_id=inv_id, skip_validation=True)
 
@@ -69,7 +69,7 @@ def test_cache_only_node_fails_loudly_not_silently() -> None:
     state, inv_id = _state_with_investigation()
 
     parent_node = state.nodes_by_id[inv_id]
-    study_model = state.facade.Study._model
+    study_model = state.facade.require_helper("Study").model
     child = TreeNode(
         id=str(uuid.uuid4()),
         entity_type="Study",
@@ -92,7 +92,7 @@ def test_add_row_flow_writes_to_facade() -> None:
     """
     state, inv_id = _state_with_investigation()
 
-    study_model = state.facade.Study._model
+    study_model = state.facade.require_helper("Study").model
     draft = study_model.model_construct(unique_id="STU-1", title="S")
     state.add_node("Study", draft, parent_id=inv_id, skip_validation=True)
 

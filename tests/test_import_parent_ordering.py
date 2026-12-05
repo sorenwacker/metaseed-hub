@@ -40,11 +40,14 @@ class _FakeFacade:
             "Assay": _FakeHelper({}),
         }
 
-    def __getattr__(self, name: str) -> _FakeHelper:
+    def get_helper(self, name: str) -> _FakeHelper | None:
+        return self._helpers.get(name)
+
+    def require_helper(self, name: str) -> _FakeHelper:
         try:
             return self._helpers[name]
         except KeyError as exc:
-            raise AttributeError(name) from exc
+            raise ValueError(name) from exc
 
 
 def test_a_parent_type_is_ordered_before_the_types_it_contains() -> None:

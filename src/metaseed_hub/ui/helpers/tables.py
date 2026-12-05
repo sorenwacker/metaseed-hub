@@ -455,8 +455,8 @@ def build_inline_tables(
 
         # Get helper for the nested entity type
         try:
-            helper = getattr(facade, item_type)
-        except AttributeError:
+            helper = facade.require_helper(item_type)
+        except ValueError:
             inline_tables[field_name] = {
                 "columns": [],
                 "rows": [],

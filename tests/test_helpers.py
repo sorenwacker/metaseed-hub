@@ -612,7 +612,7 @@ def test_form_fields_carry_the_note_their_label_shows() -> None:
 
     client = MetaseedClient("miappe", "1.2")
     state = AppState(profile="miappe", version="1.2")
-    helper = client.facade.Investigation
+    helper = client.facade.require_helper("Investigation")
 
     result = build_entity_form_context(state, helper)
 

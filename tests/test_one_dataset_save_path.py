@@ -118,7 +118,7 @@ async def test_a_save_first_records_previous_contents_no_version_holds(
     state = await ensure_dataset_facade(dataset, session)
     node_id = next(iter(state.nodes_by_id))
     node = state.nodes_by_id[node_id]
-    helper = getattr(state.get_or_create_facade(), node.entity_type)
+    helper = state.get_or_create_facade().require_helper(node.entity_type)
     update_entity_node(state, node_id, {"unique_id": "INV-1", "title": "edited"}, helper)
 
     await save_dataset_state(session, dataset, state, None)
@@ -136,7 +136,7 @@ async def test_a_save_does_not_duplicate_a_previous_state_a_version_already_hold
     state.invalidate_cache()
     await save_dataset_state(session, dataset, state, None)
     node_id = next(iter(state.nodes_by_id))
-    helper = state.get_or_create_facade().Investigation
+    helper = state.get_or_create_facade().require_helper("Investigation")
     update_entity_node(state, node_id, {"unique_id": "INV-1", "title": "two"}, helper)
 
     await save_dataset_state(session, dataset, state, None)

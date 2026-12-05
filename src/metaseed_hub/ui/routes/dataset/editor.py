@@ -66,7 +66,7 @@ async def _build_dataset_context(
     try:
         facade = state.get_or_create_facade()
         for entity_name in facade.entities:
-            helper = getattr(facade, entity_name, None)
+            helper = facade.get_helper(entity_name)
             if helper:
                 entity_descriptions[entity_name] = helper.description or ""
 

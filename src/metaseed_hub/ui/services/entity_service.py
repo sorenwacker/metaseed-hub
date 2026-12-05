@@ -178,7 +178,7 @@ class EntityService:
             )
 
         # Return helper for backward compatibility (still needs facade access)
-        return getattr(self._client.facade, entity_type)
+        return self._client.facade.require_helper(entity_type)
 
     async def create_or_update_entity(
         self,

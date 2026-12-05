@@ -69,7 +69,7 @@ def add_entity_node(
     """
     facade = state.get_or_create_facade()
     if helper is None:
-        helper = getattr(facade, entity_type)
+        helper = facade.require_helper(entity_type)
 
     # Create instance using model_construct (skips validation)
     instance = helper.model.model_construct(**data)
@@ -190,8 +190,8 @@ def create_nested_nodes(
     """
     errors: list[str] = []
     try:
-        helper = getattr(facade, entity_type)
-    except AttributeError:
+        helper = facade.require_helper(entity_type)
+    except ValueError:
         logger.warning(f"No helper for {entity_type}")
         return errors
 
@@ -215,7 +215,7 @@ def create_nested_nodes(
 
         items = field_data if isinstance(field_data, list) else [field_data]
 
-        nested_helper = getattr(facade, nested_type, None)
+        nested_helper = facade.get_helper(nested_type)
         if not nested_helper:
             logger.warning(f"No helper for nested type {nested_type}")
             continue

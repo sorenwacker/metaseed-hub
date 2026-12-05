@@ -69,7 +69,7 @@ async def add_table_row(
 
     # Get the nested entity type from the parent's field info
     try:
-        parent_helper = getattr(facade, parent_node.entity_type)
+        parent_helper = facade.require_helper(parent_node.entity_type)
         if field_name not in set(parent_helper.all_fields):
             # field_info raises KeyError, which this try does not catch.
             return HTMLResponse("<tr><td>Invalid field</td></tr>")
@@ -98,8 +98,8 @@ async def add_table_row(
             response.headers["HX-Trigger"] = "entityChanged"
             return response
 
-        nested_helper = getattr(facade, nested_type)
-    except AttributeError:
+        nested_helper = facade.require_helper(nested_type)
+    except ValueError:
         return HTMLResponse("<tr><td>Unknown entity type</td></tr>")
 
     return await _add_entity_list_row(
@@ -218,8 +218,8 @@ async def update_table_cell(
     facade = state.get_or_create_facade()
 
     try:
-        helper = getattr(facade, node.entity_type)
-    except AttributeError:
+        helper = facade.require_helper(node.entity_type)
+    except ValueError:
         return HTMLResponse(status_code=400)
 
     form_data = await request.form()
@@ -292,8 +292,8 @@ async def update_primitive_list_item(
     facade = state.get_or_create_facade()
 
     try:
-        helper = getattr(facade, node.entity_type)
-    except AttributeError:
+        helper = facade.require_helper(node.entity_type)
+    except ValueError:
         return HTMLResponse(status_code=400)
 
     # Get form data
@@ -339,7 +339,7 @@ def _inline_table_fragment(
     """
     node = state.nodes_by_id[node_id]
     facade = state.get_or_create_facade()
-    helper = getattr(facade, node.entity_type)
+    helper = facade.require_helper(node.entity_type)
     info = helper.field_info(field_name)
     field = {
         "name": field_name,
@@ -386,8 +386,8 @@ async def delete_primitive_list_item(
     facade = state.get_or_create_facade()
 
     try:
-        helper = getattr(facade, node.entity_type)
-    except AttributeError:
+        helper = facade.require_helper(node.entity_type)
+    except ValueError:
         return HTMLResponse(status_code=400)
 
     # Get current values and remove from list
@@ -441,8 +441,8 @@ async def update_single_entity_field(
     facade = state.get_or_create_facade()
 
     try:
-        helper = getattr(facade, node.entity_type)
-    except AttributeError:
+        helper = facade.require_helper(node.entity_type)
+    except ValueError:
         return HTMLResponse(status_code=400)
 
     # field_name is caller-controlled; field_info raises KeyError -> 500 for a
@@ -462,7 +462,7 @@ async def update_single_entity_field(
     # Build the nested entity data from form fields
     nested_data: dict[str, Any] = {}
     try:
-        nested_helper = getattr(facade, nested_type)
+        nested_helper = facade.require_helper(nested_type)
         for fname in nested_helper.all_fields:
             if fname in form_data:
                 raw_value = str(form_data.get(fname, ""))
@@ -529,8 +529,8 @@ async def delete_single_entity_field(
     facade = state.get_or_create_facade()
 
     try:
-        helper = getattr(facade, node.entity_type)
-    except AttributeError:
+        helper = facade.require_helper(node.entity_type)
+    except ValueError:
         return HTMLResponse(status_code=400)
 
     # field_name reaches field_info when the cleared table is re-rendered
@@ -611,7 +611,7 @@ async def lookup_entities(
     state = await ensure_dataset_facade(dataset, session)
     facade = state.get_or_create_facade()
 
-    helper = getattr(facade, entity_type, None)
+    helper = facade.get_helper(entity_type)
     if helper is None:
         return JSONResponse({"results": []})
 

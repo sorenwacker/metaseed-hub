@@ -50,7 +50,7 @@ def test_export_creates_sheet_per_entity_type_with_rows() -> None:
     inv_sheet = workbook["Investigation"]
     header = [cell.value for cell in inv_sheet[1]]
     # The root is held by nothing, so its sheet has no Belongs to column.
-    assert header == list(getattr(facade, "Investigation").all_fields)
+    assert header == list(facade.require_helper("Investigation").all_fields)
     row = dict(zip(header, [cell.value for cell in inv_sheet[2]], strict=True))
     assert row["unique_id"] == "inv-1"
     assert row["title"] == "Trial"
@@ -58,8 +58,11 @@ def test_export_creates_sheet_per_entity_type_with_rows() -> None:
     study_header = [cell.value for cell in study_sheet[1]]
     study_row = dict(zip(study_header, [cell.value for cell in study_sheet[2]], strict=True))
     assert study_row["unique_id"] == "st-1"
-    # A held type's sheet places each row by the record that holds it.
-    assert study_row["Belongs to"] == "Investigation: inv-1"
+    # A held type's sheet places each row by the record that holds it: the bare
+    # identifier, a join key, with the holder's type in a column of its own
+    # (metaseed 0.78, #487).
+    assert study_row["Belongs to"] == "inv-1"
+    assert study_row.get("Belongs to type") in ("Investigation", None)
 
 
 def test_a_heading_note_says_what_a_valid_value_is() -> None:

@@ -96,7 +96,7 @@ def register_profile_tools(
         facade = ProfileFacade(spec.name, spec=spec)
         hierarchy: dict[str, Any] = {}
         for entity_name, entity_def in spec.entities.items():
-            helper = getattr(facade, entity_name, None)
+            helper = facade.get_helper(entity_name)
             children = sorted(set(helper.nested_fields.values())) if helper else []
             cross_references = (
                 {
