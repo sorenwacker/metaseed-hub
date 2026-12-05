@@ -101,7 +101,7 @@ async def _browser_edit(
         dataset = (await s.execute(select(Dataset).where(Dataset.id == dataset_id))).scalar_one()
         state = await ensure_dataset_facade_for_write(dataset, s)
         node = state.nodes_by_id[node_id]
-        helper = getattr(state.get_or_create_facade(), node.entity_type)
+        helper = state.get_or_create_facade().require_helper(node.entity_type)
         values = node.instance.model_dump(exclude_none=True)
         values[field] = value
         update_entity_node(state, node_id, values, helper)

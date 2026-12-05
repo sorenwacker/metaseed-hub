@@ -23,10 +23,8 @@ from __future__ import annotations
 
 import copy
 from io import BytesIO
-from pathlib import Path
 from typing import Any
 
-import metaseed
 import yaml
 from metaseed.profiles import ProfileFactory
 from metaseed.ui.services.export import build_workbook_from_facade
@@ -34,10 +32,11 @@ from metaseed.ui.services.export import build_workbook_from_facade
 from metaseed_hub.ui.helpers import add_entities_in_order, parse_workbook_sheets
 from metaseed_hub.ui.helpers.entity_import import _child_types, _containment_order
 from metaseed_hub.ui.metaseed_ui import AppState
+from metaseed_hub.ui.routes.dataset.crud import find_example_dir
 
-#: The ENA example metaseed ships, read from the installed package: it is the
+#: The ENA example metaseed-ena ships, read from the installed plugin: it is the
 #: dataset a user actually round-trips, and it exercises every entity type.
-EXAMPLE = Path(metaseed.__file__).parent / "examples/ena/1.0/arabidopsis-drought-rnaseq.yaml"
+EXAMPLE = find_example_dir("ena", "1.0") / "arabidopsis-drought-rnaseq.yaml"
 
 
 def _ena_facade() -> Any:

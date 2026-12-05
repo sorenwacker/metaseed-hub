@@ -69,7 +69,7 @@ def test_entity_list_row_survives_facade_save() -> None:
     state, inv = _state_with_investigation()
 
     # What _add_entity_list_row does: an incomplete draft child via the facade.
-    study_model = state.facade.Study._model
+    study_model = state.facade.require_helper("Study").model
     draft = study_model.model_construct(unique_id="STU-1")
     state.add_node("Study", draft, parent_id=inv.id, skip_validation=True)
 
@@ -87,8 +87,8 @@ def test_primitive_list_row_survives_facade_save() -> None:
     parent = state.nodes_by_id[inv.id]
     update_data = parent.instance.model_dump(exclude_none=True)
     update_data["associated_publications"] = ["https://doi.org/10.1000/x"]
-    helper = state.facade.Investigation
-    state.update_node(inv.id, helper._model.model_construct(**update_data))
+    helper = state.facade.require_helper("Investigation")
+    state.update_node(inv.id, helper.model.model_construct(**update_data))
 
     tree = serialize_tree(state)["tree"]
     assert tree[0]["data"]["associated_publications"] == ["https://doi.org/10.1000/x"]
