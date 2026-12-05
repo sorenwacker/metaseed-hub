@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.90.0] - 261205
 
 ### Changed
 - **Runs on metaseed 0.78.** The standard profiles and the ENA, PRIDE, MetaboLights and BrAPI adapters now come from metaseed's plugin distributions, and the example datasets from the plugins that carry them.
