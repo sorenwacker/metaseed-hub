@@ -1,7 +1,8 @@
 """Profile versions and content hashes, where the hub has to act on them.
 
-What a profile version *means* is metaseed's: ``MAJOR.MINOR``, MAJOR when a
-dataset valid under the previous version may now fail, and
+What a profile version *means* is metaseed's: ``MAJOR.MINOR`` or
+``MAJOR.MINOR.PATCH``, MAJOR when a dataset valid under the previous version may
+now fail, PATCH when only wording changed, and
 :mod:`metaseed.specs.compare` decides which edits force which bump. None of that
 is restated here.
 
@@ -28,7 +29,11 @@ from typing import TYPE_CHECKING, Any
 
 from fastapi.responses import HTMLResponse
 from metaseed.specs import compare_specs, declared_bump, required_bump
-from metaseed.specs.versioning import check_profile_version, parse_profile_version
+from metaseed.specs.versioning import (
+    check_profile_version,
+    other_spelling,
+    parse_profile_version,
+)
 
 if TYPE_CHECKING:
     from fastapi import Request
@@ -40,12 +45,12 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-_BUMP_RANK = {"downgrade": -1, "none": 0, "minor": 1, "major": 2}
+_BUMP_RANK = {"downgrade": -1, "none": 0, "patch": 1, "minor": 2, "major": 3}
 """How much compatibility each bump claims, so claims can be compared."""
 
 
 class SpecVersionError(Exception):
-    """A stored profile version is not ``MAJOR.MINOR``.
+    """A stored profile version is not ``MAJOR.MINOR`` or ``MAJOR.MINOR.PATCH``.
 
     Carries the offending value and metaseed's own explanation of the rule, so
     whatever surfaces it can tell the author what to change. Raised instead of
@@ -154,8 +159,12 @@ class BumpRefusal:
 
 def _next_version(published: str, bump: str) -> str:
     """The lowest version that honestly claims ``bump`` over ``published``."""
-    major, minor = parse_profile_version(published)
-    return f"{major + 1}.0" if bump == "major" else f"{major}.{minor + 1}"
+    major, minor, patch = parse_profile_version(published)
+    if bump == "major":
+        return f"{major + 1}.0"
+    if bump == "minor":
+        return f"{major}.{minor + 1}"
+    return f"{major}.{minor}.{patch + 1}"
 
 
 def bump_refusal(old: ProfileSpec, new: ProfileSpec) -> BumpRefusal | None:
@@ -200,9 +209,10 @@ async def latest_published_spec(session: AsyncSession, *, tenant_id: str, name: 
     thing per account and two accounts may legitimately publish unrelated
     profiles under the same name.
 
-    Ordered on the parsed ``(major, minor)`` pair, not the string, so ``1.10``
-    comes after ``1.9``. A row whose version cannot be parsed has no place in
-    that order and is skipped with a warning rather than guessed at.
+    Ordered on the parsed ``(major, minor, patch)`` triple, not the string, so
+    ``1.10`` comes after ``1.9`` and ``1.2.10`` after ``1.2.9``. A row whose
+    version cannot be parsed has no place in that order and is skipped with a
+    warning rather than guessed at.
 
     Args:
         session: Database session.
@@ -225,7 +235,7 @@ async def latest_published_spec(session: AsyncSession, *, tenant_id: str, name: 
             Spec.deleted_at.is_(None),
         )
     )
-    ranked: list[tuple[tuple[int, int], Spec]] = []
+    ranked: list[tuple[tuple[int, int, int], Spec]] = []
     for row in result.scalars().all():
         try:
             ranked.append((parse_profile_version(row.version), row))
@@ -239,3 +249,40 @@ async def latest_published_spec(session: AsyncSession, *, tenant_id: str, name: 
     if not ranked:
         return None
     return max(ranked, key=lambda pair: pair[0])[1]
+
+
+async def published_spelling_of(
+    session: AsyncSession, *, tenant_id: str, name: str, version: str
+) -> str | None:
+    """The other spelling of ``version`` already published under this name, if any.
+
+    ``1.2`` and ``1.2.0`` are one version (metaseed's ``other_spelling``), but
+    the unique index on published specs compares strings, so it would accept
+    both and two releases would claim one version.
+
+    Args:
+        session: Database session.
+        tenant_id: The account publishing.
+        name: The profile name, matched case-insensitively.
+        version: The version about to be published.
+
+    Returns:
+        The stored spelling, or None when the other spelling is not published.
+    """
+    from sqlalchemy import func, select
+
+    from metaseed_hub.models import Spec, SpecStatus
+
+    alias = other_spelling(version)
+    if alias is None:
+        return None
+    found = await session.execute(
+        select(Spec.version).where(
+            Spec.tenant_id == tenant_id,
+            func.lower(Spec.name) == name.lower(),
+            Spec.version == alias,
+            Spec.status == SpecStatus.PUBLISHED,
+            Spec.deleted_at.is_(None),
+        )
+    )
+    return found.scalars().first()

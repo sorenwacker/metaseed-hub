@@ -18,10 +18,13 @@
         <div class="form-group compact">
             <label class="form-label">Version <span class="required">*</span></label>
             <input type="text" name="version" class="form-input" value="{{ spec.version or '1.0' }}" placeholder="1.0" required
+                   pattern="{{ profile_version_pattern }}"
+                   title="MAJOR.MINOR or MAJOR.MINOR.PATCH, for example 1.2 or 1.2.1"
                    hx-post="/hub/spec-builder/{{ draft_id }}/profile-metadata"
                    hx-trigger="change, keyup delay:500ms changed"
                    hx-target="#profile-metadata-panel"
                    hx-include="#profile-metadata-form">
+            <p class="form-help">MAJOR.MINOR or MAJOR.MINOR.PATCH, for example 1.2 or 1.2.1</p>
         </div>
     </div>
 

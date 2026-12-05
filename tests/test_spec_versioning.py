@@ -246,9 +246,9 @@ class TestMalformedStoredVersions:
 
         tenant, user = await _account(session, "bad-version-spec")
         stored = _stored(_spec("1.0"))
-        stored["spec"]["version"] = "1.0.0"
+        stored["spec"]["version"] = "1.0-beta"
         row = make_spec(
-            tenant=tenant, created_by=user, name="cinema", version="1.0.0", spec_data=stored
+            tenant=tenant, created_by=user, name="cinema", version="1.0-beta", spec_data=stored
         )
         session.add(row)
         await session.commit()
@@ -257,7 +257,7 @@ class TestMalformedStoredVersions:
         with pytest.raises(SpecVersionError) as caught:
             await view(_request("GET"), row.id, session, (user.id, tenant.id))
 
-        assert "1.0.0" in str(caught.value)
+        assert "1.0-beta" in str(caught.value)
         assert "MAJOR.MINOR" in str(caught.value)
 
     async def test_opening_a_draft_reports_a_fixable_problem(self, session: AsyncSession) -> None:
@@ -287,12 +287,12 @@ class TestMalformedStoredVersions:
         )
 
         response = handle_spec_version_error(
-            _request("GET"), SpecVersionError(version="1.0.0", subject="cinema")
+            _request("GET"), SpecVersionError(version="1.0-beta", subject="cinema")
         )
 
         assert response.status_code == 400
         body = response.body.decode()
-        assert "1.0.0" in body
+        assert "1.0-beta" in body
         assert "MAJOR.MINOR" in body
 
     def test_a_hostile_stored_version_cannot_script_the_error_page(self) -> None:
@@ -320,3 +320,76 @@ class TestMalformedStoredVersions:
         app = create_app()
         hub = next(r for r in app.routes if getattr(r, "path", "") == "/hub")
         assert SpecVersionError in hub.app.exception_handlers  # type: ignore[attr-defined]
+
+
+class TestPatchVersions:
+    """metaseed 0.78 adds a PATCH component for wording-only changes (#340)."""
+
+    async def test_a_wording_change_publishes_as_a_patch(self, session: AsyncSession) -> None:
+        tenant, user = await _account(session, "patch-wording")
+        await _published(session, tenant, user, _spec("1.0"))
+        reworded = _spec("1.0.1")
+        reworded.entities["Sample"].description = "a tissue sample"
+        draft = await _draft(session, tenant, user, reworded)
+
+        body = await _publish(session, draft, user)
+
+        assert "published successfully" in body, body
+
+    async def test_the_latest_published_version_is_ordered_by_patch(
+        self, session: AsyncSession
+    ) -> None:
+        """1.2.10 is after 1.2.9, so the comparison runs against 1.2.10."""
+        tenant, user = await _account(session, "patch-ordering")
+        await _published(session, tenant, user, _spec("1.2.9", tissue_required=True))
+        await _published(session, tenant, user, _spec("1.2.10"))
+        draft = await _draft(session, tenant, user, _spec("1.2.11", tissue_required=True))
+
+        body = await _publish(session, draft, user)
+
+        assert "became required" in body, body
+        assert "2.0" in body, body
+
+    async def test_the_other_spelling_of_a_published_version_is_refused(
+        self, session: AsyncSession
+    ) -> None:
+        """1.2 and 1.2.0 are one version; the unique index compares strings."""
+        tenant, user = await _account(session, "patch-spelling")
+        await _published(session, tenant, user, _spec("1.2"))
+        draft = await _draft(session, tenant, user, _spec("1.2.0"))
+
+        body = await _publish(session, draft, user)
+
+        assert "same version as the published 1.2" in body, body
+        assert (
+            await session.execute(select(Spec).where(Spec.version == "1.2.0"))
+        ).scalar_one_or_none() is None
+
+
+def test_a_refusal_after_a_patch_release_names_the_next_minor() -> None:
+    from metaseed_hub.ui.spec_builder.versioning import bump_refusal
+
+    old = _spec("1.2.1")
+    new = _spec("1.2.2")
+    new.entities["Sample"].fields.append(FieldSpec(name="site", type=FieldType.STRING))
+
+    refusal = bump_refusal(old, new)
+
+    assert refusal is not None
+    assert refusal.required == "minor"
+    assert refusal.suggested_version == "1.3"
+
+
+def test_the_version_field_states_and_checks_the_format() -> None:
+    from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
+
+    from metaseed_hub.ui.app import register_filters
+
+    templates = Jinja2Templates(directory="src/metaseed_hub/ui/templates")
+    register_filters(templates)
+    html = templates.env.get_template("spec_builder/partials/profile_metadata_form.html").render(
+        spec=_spec("1.2.1"), draft_id="d-1"
+    )
+
+    assert f'pattern="{PROFILE_VERSION_PATTERN.pattern.strip("^$")}"' in html
+    assert "MAJOR.MINOR or MAJOR.MINOR.PATCH" in html

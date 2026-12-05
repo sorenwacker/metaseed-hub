@@ -16,6 +16,7 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import ChoiceLoader, FileSystemLoader
 from metaseed.dcat import spdx_license_uri
 from metaseed.logging import OneLineFormatter
+from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -103,6 +104,8 @@ def register_filters(templates: Jinja2Templates) -> None:
     template that renders in the app renders in a test.
     """
     templates.env.filters["escape_pattern"] = escape_pattern_hyphen
+    # The builder's Version field checks metaseed's own rule, not a copy of it.
+    templates.env.globals["profile_version_pattern"] = PROFILE_VERSION_PATTERN.pattern.strip("^$")
     templates.env.filters["humanize"] = humanize_field_name
     # A profile's slug alone reads as a typo ("jerm"); show its display
     # name when that is the same name, differently cased.

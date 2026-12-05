@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Changed
+- **Runs on metaseed 0.78.** The standard profiles and the ENA, PRIDE, MetaboLights and BrAPI adapters now come from metaseed's plugin distributions, and the example datasets from the plugins that carry them.
+- **Profile versions may carry a PATCH component** (#340): `1.2.1` for a change to descriptions, display names, labels or examples only. The publish gate accepts a PATCH bump for such a change, orders published versions by all three parts (`1.2.10` after `1.2.9`), and refuses `1.2.0` when `1.2` is already published, and the other way round, since they are the same version. The builder's Version field states the format and checks it as you type.
+- **Excel export:** `Belongs to` holds the bare identifier of the holding record, with its type in a `Belongs to type` column (metaseed #487), so sheets join on it directly.
 - The deployment of the hosted hub (the Ansible playbook, the production compose file and the operations documentation) moved to a private repository, because it describes the host. The Content-Security-Policy is defined once, in `security_headers.py`; the deployment checks its nginx copy against it. The development realm and the tests name an example organisation for the admin group.
 
 ## [0.89.0] - 261202
