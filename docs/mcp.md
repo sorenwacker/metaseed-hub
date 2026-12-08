@@ -44,6 +44,18 @@ claude mcp add --transport http metaseed-hub https://metaseed.ewi.tudelft.nl/hub
 | `get_profile_schema` | A profile's entity types and their fields. A field carries the `example` value its specification gives, so an agent sees the expected form of a value before writing one; a field whose specification gives none carries no `example` |
 | `get_profile_relationships` | A profile's hierarchy: each entity's identifier, children, and cross-references |
 
+### Reading a dataset's history and sharing
+
+| Tool | |
+| --- | --- |
+| `list_dataset_members` | Who has access to a dataset: each person's display name, email and role, and each collaboration grant's URN and role |
+| `list_dataset_comments` | A dataset's comments, oldest first, with their parent, author, text, time and reaction counts |
+| `list_dataset_versions` | A dataset's versions, newest first: number, time, author, name, note and specification, without contents |
+| `get_dataset_version` | One version's stored contents |
+| `list_dataset_releases` | A dataset's releases, newest first: number, audience, content hash, dataset version, licence, publication and withdrawal |
+
+They return what the REST routes of the same names return ([API reference](developer/api.md#reading-a-datasets-history-and-sharing)) and, like every tool here, reach only datasets in your own account. None of them changes anything: sharing, publishing and commenting stay in the web interface.
+
 ### Editing entities
 
 | Tool | |
