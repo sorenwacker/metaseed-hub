@@ -76,6 +76,7 @@ nav:
   - Developer:
     - Architecture: developer/architecture.md
     - API Reference: developer/api.md
+    - Contributing: developer/contributing.md
 
 markdown_extensions:
   - tables
