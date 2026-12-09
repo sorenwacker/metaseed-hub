@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- **A dataset's members, comments, versions and releases are readable through the REST API and the MCP endpoint**, read-only: `GET /api/datasets/{id}/members`, `/comments`, `/versions`, `/versions/{number}` and `/releases`, and the tools `list_dataset_members`, `list_dataset_comments`, `list_dataset_versions`, `get_dataset_version` and `list_dataset_releases`. A script or agent can now see what a dataset holds beyond its entities before replacing it. Sharing, publishing and commenting stay in the web interface.
+
 ## [0.90.0] - 261205
 
 ### Changed

@@ -36,6 +36,7 @@ from metaseed_hub.audience import visible_specs
 from metaseed_hub.auth import verify_token as verify_oidc_token
 from metaseed_hub.database import db
 from metaseed_hub.mcp._entity_tools import register_entity_tools
+from metaseed_hub.mcp._history_tools import register_history_tools
 from metaseed_hub.mcp._ontology_tools import register_ontology_tools
 from metaseed_hub.mcp._profile_tools import register_profile_tools
 from metaseed_hub.mcp._rule_tools import register_rule_tools
@@ -835,6 +836,7 @@ def create_mcp_server(name: str = "metaseed-hub") -> FastMCP:
         loaded_client=_loaded_client,
         validation_report=_validation_report,
     )
+    register_history_tools(mcp, caller=_caller, owned_dataset=_owned_dataset)
     register_spec_tools(
         mcp,
         caller=_caller,
