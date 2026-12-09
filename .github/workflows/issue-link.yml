@@ -1,0 +1,16 @@
+name: Issue link
+
+# A pull request's description names its issue: `Closes #N`, `Part of #N` or
+# `No issue` (docs/developer/contributing.md). metaseed's check, not a copy:
+# the workflow and the script it checks out come from the same pinned commit.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  issue-link:
+    uses: sorenwacker/metaseed/.github/workflows/issue-link.yml@bc8a1e081718449aef4637873828788ff47362ab
+    with:
+      metaseed-ref: bc8a1e081718449aef4637873828788ff47362ab
