@@ -15,8 +15,14 @@ from typing import Any
 import pytest
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
-from metaseed.seek.roles import SEEK_ROLES
-from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec, SeekEntityConfig
+from metaseed.specs.schema import (
+    SEEK_ROLES,
+    EntityDefSpec,
+    FieldSpec,
+    FieldType,
+    ProfileSpec,
+    SeekEntityConfig,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.ui.spec_builder.routes.entity_routes import register_entity_routes

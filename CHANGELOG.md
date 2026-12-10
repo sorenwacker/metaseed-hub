@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Runs on metaseed 0.79.** The SEEK adapter now comes from the `metaseed-seek` distribution. With it: a field's allowed values entered under *Options* show as a dropdown in the entity form; a push to SEEK reuses a sample only when its values equal the row's, and reports which records were created and which were already on SEEK; **Check SEEK** compares Study and Assay types by content and reads them faster; the ISA Templates file is named with the specification version; the Spec Builder warns about a template title without the version; and a field saved with the pattern `None` by an earlier Spec Builder accepts its values again (metaseed #541).
+
 ## [0.91.0] - 261210
 
 ### Added

@@ -53,7 +53,7 @@ dependencies = [
     # MetaboLights and BrAPI adapters are distributions of their own, installed
     # only through metaseed's extras (metaseed ADR 007). The hub offers every
     # profile and adapter, so it takes them all.
-    "metaseed[all]>=0.78,<1",
+    "metaseed[all]>=0.79,<1",
     "mcp>=1.30,<2",
     "types-pyyaml>=6.0.12.20260408,<7",
 ]

@@ -5,9 +5,14 @@ from __future__ import annotations
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
-from metaseed.seek.roles import SEEK_ROLES
 from metaseed.specs.builder import SpecBuilder
-from metaseed.specs.schema import EntityDefSpec, FieldType, SeekEntityConfig, ValidationRuleSpec
+from metaseed.specs.schema import (
+    SEEK_ROLES,
+    EntityDefSpec,
+    FieldType,
+    SeekEntityConfig,
+    ValidationRuleSpec,
+)
 
 from metaseed_hub.ui.spec_builder_helpers import validate_entity_name
 
