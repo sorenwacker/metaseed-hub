@@ -37,9 +37,9 @@ The instance must be reachable from the hub server. The key is stored encrypted 
 SEEK's ISA-JSON export reads an ISA Template for each Sample Type. Templates cannot be installed over the API: a SEEK administrator installs them once per specification and version.
 
 1. Click **ISA templates** for the dataset, on the SEEK page or in the dataset sidebar. The hub builds the templates from the dataset's specification and downloads them as one JSON file.
-2. A SEEK administrator uploads the file under **Templates**, **Populate Templates**. The upload runs as a background job, and uploading again keeps the templates that exist.
+2. A SEEK administrator uploads the file under **Server admin**, **Enable/disable features**, **Add default Templates**. The upload runs as a background job, and uploading again keeps the templates that exist.
 
-The **Populate Templates** page exists only when *Compliance with ISA-JSON schemas* is enabled on the instance, which requires *Single page*, *ISA* and *Samples*.
+The **Add default Templates** button appears only while *Compliance with ISA-JSON schemas* is enabled on that page, which requires *Single page*, *ISA* and *Samples*.
 
 ### Template titles carry the version
 

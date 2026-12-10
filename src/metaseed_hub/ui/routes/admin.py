@@ -32,6 +32,7 @@ from metaseed_hub.ui.dependencies import require_user
 from metaseed_hub.ui.helpers import validate_csrf_token
 from metaseed_hub.ui.render import init_templates as _init_render_templates
 from metaseed_hub.ui.render import render_template
+from metaseed_hub.ui.spec_builder.refused import refused_specifications
 
 logger = logging.getLogger("metaseed_hub")
 
@@ -411,6 +412,7 @@ async def admin_dashboard(
             "dataset_counts": await _dataset_counts_by_user(session),
             "spec_counts": await _spec_counts_by_user(session),
             "specs_in_use": specs_in_use,
+            "refused_specs": await refused_specifications(session),
             "active_users": await usage_stats.active_users(session, now=datetime.now(UTC)),
             "users_by_month": await usage_stats.users_by_month(session, now=datetime.now(UTC)),
             "spec_totals": await usage_stats.spec_counts(

@@ -150,6 +150,37 @@
     <!-- Errors -->
 
     <!-- User Directory -->
+    <section class="admin-section" data-testid="admin-refused-specs">
+        <h2>Specifications that do not load</h2>
+        <p class="section-description">
+            Stored drafts and published specifications that the running metaseed refuses,
+            typically because an upgrade added a rule they break. Their pages say so instead
+            of failing, so they do not appear under Errors. A draft is repaired from its
+            Repair page; a published specification by publishing a corrected version.
+        </p>
+        {% if refused_specs %}
+        <table class="admin-table admin-table-full">
+            <thead>
+                <tr><th>Specification</th><th>Version</th><th>Kind</th><th>Owner</th><th>Problems</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for refused in refused_specs %}
+                <tr>
+                    <td>{{ refused.name }}</td>
+                    <td>{{ refused.version }}</td>
+                    <td>{{ refused.kind }}</td>
+                    <td>{{ refused.owner_email or 'Unknown' }}</td>
+                    <td><ul>{% for problem in refused.problems %}<li>{{ problem }}</li>{% endfor %}</ul></td>
+                    <td>{% if refused.repair_url %}<a class="btn btn-secondary" href="{{ refused.repair_url }}">Repair page</a>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty-state">Every stored specification loads.</p>
+        {% endif %}
+    </section>
+
     <section class="admin-section">
         <h2>Published Specifications</h2>
         <p class="section-description">

@@ -85,6 +85,10 @@ Administrators are told of new errors through the [notification bell](collaborat
 
 Records are removed automatically 30 days after they occur. Recording never interferes with the error itself: the exception propagates unchanged, so the usual 500 response and the log line are exactly as before, and a failure to record is logged rather than raised.
 
+## Specifications the installed metaseed refuses
+
+A metaseed upgrade can add a rule to the specification format that a stored specification breaks, such as a pattern on a list field without an item type (refused since metaseed 0.69.0). Such a specification is not an error the hub can recover from on its own: its draft opens on a Repair page (see the Spec Builder's *A draft that no longer opens*), and datasets built on it cannot be opened until it is repaired. These pages answer normally rather than failing, so they do not reach the error list above. The section **Specifications that do not load** on the overview lists every stored draft and published specification that the running metaseed refuses, with its owner, the problems, and for a draft a link to its Repair page. Check it after every metaseed upgrade: it is the set of specifications the new rules made unusable, and their owners need to be told.
+
 ## Removing a dataset or specification
 
 An administrator can remove a dataset or a published specification belonging to any user, for content published or created by mistake, or on request from the person who owns it.

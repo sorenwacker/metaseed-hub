@@ -294,6 +294,18 @@ def create_hub_app() -> FastAPI:
 
     app.add_exception_handler(SpecVersionError, handle_spec_version_error)
 
+    # Any other rule of the specification format that a stored spec breaks:
+    # the page names the entity and field and links to the draft's Repair page,
+    # and a dataset on such a draft says why it cannot open (metaseed #540).
+    from metaseed_hub.ui.services.exceptions import (
+        DatasetDataLoadError,
+        handle_dataset_data_load_error,
+    )
+    from metaseed_hub.ui.spec_builder.state import StoredSpecError, handle_stored_spec_error
+
+    app.add_exception_handler(StoredSpecError, handle_stored_spec_error)
+    app.add_exception_handler(DatasetDataLoadError, handle_dataset_data_load_error)
+
     # Create Jinja2 with multiple template directories (hub first, then
     # metaseed's Explorer templates)
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))

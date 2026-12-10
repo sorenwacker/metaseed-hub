@@ -5,7 +5,14 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- **A draft that the installed metaseed refuses opens on a Repair page** (metaseed #540). A rule added to the specification format applies to drafts saved before it: a draft with a `list` field holding a pattern and no item type, refused since metaseed 0.69.0, answered every page with a server error, and so did the datasets built on it, with no way for the author to fix it. The page lists each problem by entity and field and shows the stored specification as YAML; an editor corrects and saves it, checked against the current rules before it is stored. Any other page reading such a draft names the problems and links to the Repair page, and a dataset built on it says why it cannot open and offers **Repair the specification**.
+- **Admins see every stored specification the running metaseed refuses**, under **Specifications that do not load** on the dashboard, with its owner, the problems and the Repair page. These pages no longer fail, so they do not reach the error list; after a metaseed upgrade this is the set the new rules made unusable.
+- **A user FAQ** in the documentation: SEEK set-up for a new model, pushing part of a dataset, how the Explorer matches entities and fields, copying from another specification, and allowed values shown as text boxes.
 - **A dataset's members, comments, versions and releases are readable through the REST API and the MCP endpoint**, read-only: `GET /api/datasets/{id}/members`, `/comments`, `/versions`, `/versions/{number}` and `/releases`, and the tools `list_dataset_members`, `list_dataset_comments`, `list_dataset_versions`, `get_dataset_version` and `list_dataset_releases`. A script or agent can now see what a dataset holds beyond its entities before replacing it. Sharing, publishing and commenting stay in the web interface.
+
+### Changed
+- **The SEEK page and docs name SEEK 1.18's path for uploading ISA Templates**: Server admin, Enable/disable features, Add default Templates (metaseed #530). *Templates, Populate Templates* does not exist there.
+- The SEEK documentation explains why profile-named ISA Template titles carry the version.
 
 ## [0.90.0] - 261205
 

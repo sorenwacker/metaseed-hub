@@ -115,8 +115,8 @@ def handle_spec_version_error(request: Request, exc: Exception) -> Response:
         "<div class='notification notification-error'>"
         "<strong>This specification's version needs fixing before it can be "
         f"opened.</strong><p>{html.escape(exc.problem)}</p>"
-        "<p>Correct it under Profile Settings in the draft editor, or ask the "
-        "person who published it to.</p>"
+        "<p>Open the draft: it shows the stored specification for repair. A "
+        "published specification is corrected by publishing a new version.</p>"
         "</div>",
         status_code=400,
     )

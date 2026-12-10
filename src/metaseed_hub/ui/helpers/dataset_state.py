@@ -33,9 +33,13 @@ def _client_from_spec_data(raw_data: dict[str, Any]) -> "MetaseedClient":
     """
     from metaseed import MetaseedClient
 
+    from metaseed_hub.ui.spec_builder.state import dict_to_spec
+
     if isinstance(raw_data, dict) and "spec" in raw_data:
         raw_data = raw_data["spec"]
-    return MetaseedClient.from_spec(raw_data)
+    # Through the hub's one reader of stored specs, so a refusal names the
+    # entity and field rather than Pydantic's location path.
+    return MetaseedClient.from_spec(dict_to_spec(raw_data))
 
 
 def _has_stored_entities(data: dict[str, Any] | None) -> bool:
@@ -105,6 +109,11 @@ async def ensure_dataset_facade(
     # cause (a profile version that no longer exists, a draft with no spec data)
     # is exactly what the owner needs to hear.
     load_failure: str | None = None
+    # The Repair page of a draft the installed metaseed refuses (metaseed #540).
+    repair_url: str | None = None
+
+    from metaseed_hub.ui.spec_builder.state import StoredSpecError
+    from metaseed_hub.ui.spec_builder.versioning import SpecVersionError
 
     # Load spec from database FIRST if dataset uses a user-defined spec
     if dataset.spec_draft_id:
@@ -122,6 +131,10 @@ async def ensure_dataset_facade(
                     f"No spec data found for dataset {dataset.id} "
                     f"spec_draft_id={dataset.spec_draft_id}"
                 )
+        except (StoredSpecError, SpecVersionError) as e:
+            load_failure = f"its specification no longer meets the current rules: {e}"
+            repair_url = f"/hub/spec-builder/{dataset.spec_draft_id}"
+            logger.warning(f"Draft spec of dataset {dataset.id} is refused: {e}")
         except Exception as e:
             load_failure = f"its draft specification could not be loaded: {e}"
             logger.error(f"Failed to load spec for dataset {dataset.id}: {e}")
@@ -174,6 +187,7 @@ async def ensure_dataset_facade(
                     f"This dataset's schema could not be loaded because {reason}. "
                     "Editing is disabled to protect the stored data."
                 ),
+                repair_url=repair_url,
             )
 
     if holds_entities:
