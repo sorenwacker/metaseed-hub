@@ -12,7 +12,7 @@ Answers to questions users have asked about working with the hub. For connecting
 4. The Study and Assay types (Extended Metadata Types) must be installed on SEEK under the titles the specification names. The hub does not build their files yet; an administrator creates them in SEEK.
 5. **Push to SEEK** creates the dataset's records in the chosen project.
 
-**Can I push only some fields, for example the ones I just added to my model?** No. A push sends every record of the dataset with all its fields. A record that already exists on SEEK under the same title (Investigation, Study, Assay or sample) is reused as it is, not updated, so a field added to an existing record does not reach SEEK by pushing again. Adding fields to a model means a new model version, its templates and types installed on SEEK, and a push of the dataset on that version. Reusing a sample also does not yet compare its values with the record being pushed ([metaseed #536](https://github.com/sorenwacker/metaseed/issues/536)).
+**Can I push only some fields, for example the ones I just added to my model?** No. A push sends every record of the dataset with all its fields. A record that already exists on SEEK under the same title (Investigation, Study, Assay or sample) is reused as it is, not updated, so a field added to an existing record does not reach SEEK by pushing again. Adding fields to a model means a new model version, its templates and types installed on SEEK, and a push of the dataset on that version. A sample is reused only when its values equal the row being pushed; a row whose title matches a sample with other values is not uploaded, and the push result names the differing fields.
 
 ## Explorer
 
@@ -24,4 +24,4 @@ Answers to questions users have asked about working with the hub. For connecting
 
 ## Datasets
 
-**Why do I get a text box where I expect a list of allowed values?** A field can hold its allowed values in two settings of the Spec Builder: *Allowed values* (one per line) and *Options* (comma-separated). The dataset table shows a dropdown for either, but the entity form shows one only for *Allowed values*, so a field whose values were entered under *Options* gets a text box in the form ([metaseed #535](https://github.com/sorenwacker/metaseed/issues/535)). Until that is fixed, enter the values under *Allowed values*. A field with neither setting is a free-text field by design.
+**Why do I get a text box where I expect a list of allowed values?** A field with allowed values, entered under either *Allowed values* or *Options* in the Spec Builder, shows a dropdown in the entity form and in the dataset table. A field with neither setting is a free-text field by design.
