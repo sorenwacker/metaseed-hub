@@ -112,6 +112,12 @@ Each edit to an entity, field, or rule is saved as you make it; there is no unsa
 
 A save rewrites the draft's entire specification, so it is refused when the draft has changed elsewhere since you opened it — in another tab, or by a collaborator who has access to it. You get "This spec changed somewhere else since you opened it" rather than a success, because applying your copy would silently discard the other change. Reload the page to pick up the current version and reapply your edit.
 
+## A draft that no longer opens
+
+A newer metaseed can refuse a specification it used to accept: a rule added to the specification format applies to every stored draft, including drafts saved before the rule existed. Such a draft opens on a **Repair** page instead of the editor. The page lists each problem with the entity and field it is in, and shows the stored specification as YAML. Correct the YAML and press **Save repaired specification**: the hub checks it against the current rules, saves it if it passes, and opens the editor. If it still fails, the page lists what remains. Only people who may edit the draft can save; others see the problems and who owns the draft.
+
+A dataset built on such a draft cannot be opened until the draft is repaired; its page names the problem and links to the Repair page. A published specification is never changed in place: its page lists the problems, and the author publishes a corrected version.
+
 ## Next
 
 - [Validation rules](validation-rules.md) — add custom constraints
