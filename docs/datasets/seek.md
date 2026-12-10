@@ -41,6 +41,10 @@ SEEK's ISA-JSON export reads an ISA Template for each Sample Type. Templates can
 
 The **Populate Templates** page exists only when *Compliance with ISA-JSON schemas* is enabled on the instance, which requires *Single page*, *ISA* and *Samples*.
 
+### Template titles carry the version
+
+SEEK finds a template by its title: its API returns neither the template's group nor its version, and an installed template cannot be deleted. Every version of a specification is installed next to the earlier ones, so each title must name its version, or the push finds several templates of one title and stops before sending anything, naming the title and the template ids. Templates the hub generates are titled `<specification> <level> (<version>)`. A specification that names installed templates itself, as the CropXR specifications do (`seek: {template: ...}`), must write the version into each title too, for example `CropXR source (3.0.0)`.
+
 The download is refused for a specification that cannot be pushed, and for one with no entities that describe samples, since there is no material chain to build templates from.
 
 ## Checking the instance
