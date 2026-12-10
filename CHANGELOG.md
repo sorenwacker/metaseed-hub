@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 
 ### Fixed
+- **Forking a published specification follows its audience** (#363). The fork copied any specification by id, so a signed-in non-member holding the id of a collaboration-only specification, or of a withdrawn one, got the whole document as a draft. It now forks only a published specification the caller may see, and answers 404 otherwise.
 - Deleting a spec draft that datasets use no longer tells the user to migrate them; the hub has no way to move a dataset to another profile version.
 
 ## [0.92.0] - 261210

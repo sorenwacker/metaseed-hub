@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from starlette.responses import Response
 
-from metaseed_hub.audience import audience_for_publisher
+from metaseed_hub.audience import audience_for_publisher, visible_specs
 from metaseed_hub.collaborations import NotInCollaborationError, collaborations_of
 from metaseed_hub.models import Dataset, Spec, SpecDraft, SpecDraftMember, SpecStatus, User
 from metaseed_hub.notifications import collaboration_reached
@@ -508,17 +508,24 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         """Create a draft from a published spec for editing."""
         user_id, tenant_id = user_ctx
 
+        # Anyone who may see a published specification may fork it; that is the
+        # point of publishing one. Seeing is the audience rule every listing
+        # applies (#363): one published to a collaboration is forked only by its
+        # members, and a withdrawn one by no one. No tenant check, and the copy
+        # is created below in the forker's own account.
         result = await session.execute(
-            select(Spec).where(Spec.id == spec_id, Spec.deleted_at.is_(None))
+            select(Spec).where(
+                Spec.id == spec_id,
+                Spec.deleted_at.is_(None),
+                Spec.status == SpecStatus.PUBLISHED,
+                await visible_specs(session, user_id),
+            )
         )
         spec = result.scalar_one_or_none()
 
         if not spec:
             raise HTTPException(status_code=404, detail="Spec not found")
 
-        # Anyone may fork a published specification; that is the point of
-        # publishing one. No tenant check, and the copy is created below in the
-        # forker's own account rather than the original author's.
         builder = state_of(spec)
 
         if builder.spec is None:
