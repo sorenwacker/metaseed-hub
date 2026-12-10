@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.91.0] - 261210
 
 ### Added
 - **A draft that the installed metaseed refuses opens on a Repair page** (metaseed #540). A rule added to the specification format applies to drafts saved before it: a draft with a `list` field holding a pattern and no item type, refused since metaseed 0.69.0, answered every page with a server error, and so did the datasets built on it, with no way for the author to fix it. The page lists each problem by entity and field and shows the stored specification as YAML; an editor corrects and saves it, checked against the current rules before it is stored. Any other page reading such a draft names the problems and links to the Repair page, and a dataset built on it says why it cannot open and offers **Repair the specification**.
