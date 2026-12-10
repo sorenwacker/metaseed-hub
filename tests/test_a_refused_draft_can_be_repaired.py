@@ -220,3 +220,55 @@ def test_another_page_reading_the_draft_names_the_problem_and_the_repair() -> No
     assert response.status_code == 400
     assert "Sample.agents" in body
     assert 'href="/hub/spec-builder/x"' in body
+
+
+async def test_admins_see_every_stored_specification_that_is_refused(
+    session: AsyncSession,
+) -> None:
+    from metaseed_hub.ui.spec_builder.refused import refused_specifications
+    from tests.factories import make_spec
+
+    tenant, user, row = await _draft(session, "refused-draft-admin")
+    published = make_spec(
+        tenant=tenant, created_by=user, name="cinema-pub", version="1.0", spec_data=_refused()
+    )
+    fine = make_spec(
+        tenant=tenant,
+        created_by=user,
+        name="cinema-ok",
+        version="1.0",
+        spec_data=_stored(_spec("1.0")),
+    )
+    session.add_all([published, fine])
+    await session.commit()
+
+    refused = await refused_specifications(session)
+
+    by_name = {r.name: r for r in refused}
+    assert set(by_name) == {"cinema", "cinema-pub"}
+    assert by_name["cinema"].repair_url == f"/hub/spec-builder/{row.id}"
+    assert by_name["cinema-pub"].repair_url is None
+    assert any("Sample.agents" in p for p in by_name["cinema"].problems)
+    assert by_name["cinema"].owner_email == user.email
+
+
+async def test_the_admin_dashboard_lists_them(session: AsyncSession) -> None:
+    from metaseed_hub.auth import TokenUser
+    from metaseed_hub.ui.app import create_hub_app
+    from metaseed_hub.ui.routes.admin import admin_dashboard
+
+    create_hub_app()
+    _tenant, _user, row = await _draft(session, "refused-draft-dashboard")
+    request = Mock()
+    request.url.path = "/hub/admin/"
+    request.headers, request.cookies = {}, {}
+
+    response = await admin_dashboard(
+        request=request,
+        session=session,
+        user=TokenUser(sub="admin-kc", email="a@example.org", name="A", roles=["admin"]),
+    )
+
+    section = response.body.decode().split('data-testid="admin-refused-specs"')[1][:3000]
+    assert "Sample.agents" in section
+    assert f'href="/hub/spec-builder/{row.id}"' in section
