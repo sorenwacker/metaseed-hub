@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Repair {{ draft.name }} - Metaseed Hub{% endblock %}
+
+{% block nav %}
+<a href="/hub/spec-builder" class="nav-item">Builder</a>
+<span class="nav-sep">/</span>
+<span class="nav-item active">Repair {{ draft.name }} {{ draft.version }}</span>
+{% endblock %}
+
+{% block content %}
+{# A draft the installed metaseed refuses (metaseed #540): rules added to the
+   specification format apply to drafts saved before them, and such a draft
+   could not be opened, not even to fix it. #}
+<div class="new-spec-page" data-testid="spec-repair">
+    <div class="page-header">
+        <h1>Repair {{ draft.name }} {{ draft.version }}</h1>
+        <p>This draft no longer meets the rules of the specification format, so the editor cannot open it. Datasets built on it cannot be opened either until it is repaired.</p>
+    </div>
+
+    <div class="alert alert-error" data-testid="spec-repair-problems">
+        <strong>What is wrong</strong>
+        <ul>
+            {% for problem in problems %}<li>{{ problem }}</li>{% endfor %}
+        </ul>
+    </div>
+
+    {% if may_edit %}
+    <form action="/hub/spec-builder/{{ draft_id }}/repair" method="POST" class="new-spec-form">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+        <div class="form-section">
+            <h2>Stored specification</h2>
+            <p class="form-help">Correct the entries named above, then save. The hub checks the specification against the current rules before it stores it, and opens the editor once it passes.</p>
+            <textarea name="spec_yaml" class="form-input" rows="30" spellcheck="false"
+                      style="font-family: monospace; width: 100%;" data-testid="spec-repair-yaml">{{ spec_yaml }}</textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" data-testid="spec-repair-save">Save repaired specification</button>
+    </form>
+    {% else %}
+    <p data-testid="spec-repair-viewer">Only people who may edit this draft can repair it{% if draft_owner %}; its owner is {{ draft_owner.display_name or draft_owner.name or "the person who created it" }}{% endif %}.</p>
+    <pre class="form-input" style="white-space: pre-wrap;">{{ spec_yaml }}</pre>
+    {% endif %}
+</div>
+{% endblock %}

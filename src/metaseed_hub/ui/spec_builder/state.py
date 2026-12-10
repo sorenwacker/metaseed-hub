@@ -6,9 +6,11 @@ specification, current editing context, and change tracking.
 
 from __future__ import annotations
 
+import html
 from dataclasses import dataclass
 from typing import Any, Self
 
+from fastapi.responses import HTMLResponse
 from metaseed.specs.schema import ProfileSpec
 from pydantic import ValidationError
 
@@ -21,6 +23,75 @@ def spec_to_dict(spec: ProfileSpec) -> dict[str, Any]:
     """
     result: dict[str, Any] = spec.model_dump(mode="json", exclude_none=True)
     return result
+
+
+class StoredSpecError(Exception):
+    """A stored specification that the installed metaseed refuses.
+
+    A rule added to the specification format applies to every stored spec,
+    including those saved before it existed. Letting the ``ValidationError``
+    escape turned each such draft into a server error on the very page its
+    author needed to fix it from (metaseed #540); this carries what is wrong,
+    in the author's terms, so the page can show it and offer the repair.
+
+    Attributes:
+        problems: One line per error, naming the entity and field it is in.
+        data: The stored payload, as found.
+        repair_url: Where the draft is repaired, set when a draft row was read.
+    """
+
+    def __init__(self, error: ValidationError, data: dict[str, Any]) -> None:
+        self.data = data
+        self.problems = [_problem(e, data) for e in error.errors()]
+        self.repair_url: str | None = None
+        super().__init__("; ".join(self.problems))
+
+
+def handle_stored_spec_error(request: Any, exc: Exception) -> HTMLResponse:
+    """List why a stored specification is refused, and where to repair it.
+
+    Registered app-wide, so every page that reads a refused draft (its checks,
+    its settings, a dataset built on it) says the same thing instead of
+    answering with a server error (metaseed #540).
+
+    Args:
+        request: Unused; the signature is Starlette's.
+        exc: The raised :class:`StoredSpecError`.
+
+    Returns:
+        A 400 fragment listing the problems, with a link to the Repair page
+        when a draft was read.
+    """
+    del request
+    assert isinstance(exc, StoredSpecError)
+    items = "".join(f"<li>{html.escape(p)}</li>" for p in exc.problems)
+    repair = (
+        f'<p><a class="btn btn-secondary" href="{html.escape(exc.repair_url)}">'
+        "Repair the specification</a></p>"
+        if exc.repair_url
+        else "<p>A published specification is not changed in place: publish a "
+        "corrected version.</p>"
+    )
+    return HTMLResponse(
+        "<div class='notification notification-error'><strong>This specification "
+        "no longer meets the rules of the specification format.</strong>"
+        f"<ul>{items}</ul>{repair}</div>",
+        status_code=400,
+    )
+
+
+def _problem(error: Any, data: dict[str, Any]) -> str:
+    """``Entity.field: message`` for one validation error of a stored spec."""
+    loc = list(error.get("loc", ()))
+    where = ".".join(str(p) for p in loc)
+    if len(loc) >= 4 and loc[0] == "entities" and loc[2] == "fields":
+        entity = (data.get("entities") or {}).get(loc[1]) or {}
+        fields = entity.get("fields") or []
+        index = loc[3]
+        if isinstance(index, int) and index < len(fields):
+            where = f"{loc[1]}.{fields[index].get('name', index)}"
+    message = str(error.get("msg", "")).removeprefix("Value error, ")
+    return f"{where}: {message}"
 
 
 def dict_to_spec(data: dict[str, Any]) -> ProfileSpec:
@@ -42,17 +113,17 @@ def dict_to_spec(data: dict[str, Any]) -> ProfileSpec:
             server error on the very page the author needs to fix them from.
             Every reader of stored spec data goes through here, so they all
             report it the same way.
-        ValidationError: If the payload is unusable for any other reason.
+        StoredSpecError: If the payload is unusable for any other reason.
     """
     from metaseed_hub.ui.spec_builder.versioning import SpecVersionError
 
     try:
         return ProfileSpec.model_validate(data)
-    except ValidationError:
+    except ValidationError as error:
         problem = SpecVersionError.in_stored_spec(data)
         if problem is not None:
             raise problem from None
-        raise
+        raise StoredSpecError(error, data) from None
 
 
 @dataclass

@@ -22,7 +22,7 @@ from metaseed_hub.models import Dataset, Spec, SpecDraft
 from metaseed_hub.sharing import EDIT_ROLES, Role, resource_for, role_of
 
 from .cache import state_cache
-from .state import SpecBuilderState
+from .state import SpecBuilderState, StoredSpecError
 
 logger = logging.getLogger(__name__)
 
@@ -303,7 +303,13 @@ def state_of(source: Any) -> SpecBuilderState:
         The state, empty when the row holds nothing.
     """
     data = source if source is None or isinstance(source, dict) else source.spec_data
-    return SpecBuilderState.from_dict(data) if data else SpecBuilderState()
+    try:
+        return SpecBuilderState.from_dict(data) if data else SpecBuilderState()
+    except StoredSpecError as error:
+        # A draft can be repaired by whoever may edit it; say where (#540).
+        if isinstance(source, SpecDraft):
+            error.repair_url = f"/hub/spec-builder/{source.id}"
+        raise
 
 
 async def load_state_for_draft(

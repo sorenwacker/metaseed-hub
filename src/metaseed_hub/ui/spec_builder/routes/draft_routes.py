@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from typing import Annotated
+from typing import Annotated, Any
 from urllib.parse import quote
 
+import yaml
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
@@ -22,7 +23,7 @@ from metaseed_hub.collaborations import NotInCollaborationError, collaborations_
 from metaseed_hub.models import Dataset, Spec, SpecDraft, SpecDraftMember, SpecStatus, User
 from metaseed_hub.notifications import collaboration_reached
 from metaseed_hub.sharing import account_owner, resource_for
-from metaseed_hub.ui.helpers import validate_csrf_token
+from metaseed_hub.ui.helpers import get_or_create_csrf_token, validate_csrf_token
 from metaseed_hub.ui.helpers.text import safe_filename
 from metaseed_hub.ui.spec_builder.access import (
     SpecInUseError,
@@ -31,6 +32,8 @@ from metaseed_hub.ui.spec_builder.access import (
     create_draft_at_a_free_name,
     datasets_using_spec,
     load_state_for_draft,
+    require_draft_access,
+    require_edit_role,
     require_owner_role,
     require_visible_spec,
     save_state_to_draft,
@@ -41,7 +44,13 @@ from metaseed_hub.ui.spec_builder.access import (
     delete_draft as delete_draft_row,
 )
 from metaseed_hub.ui.spec_builder.cache import state_cache
+from metaseed_hub.ui.spec_builder.state import (
+    StoredSpecError,
+    dict_to_spec,
+    spec_to_dict,
+)
 from metaseed_hub.ui.spec_builder.versioning import (
+    SpecVersionError,
     bump_refusal,
     latest_published_spec,
     published_spelling_of,
@@ -91,7 +100,12 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         """Edit a specific draft."""
         user_id, tenant_id = user_ctx
 
-        builder, draft = await load_state_for_draft(session, draft_id, user_id)
+        try:
+            builder, draft = await load_state_for_draft(session, draft_id, user_id)
+        except (StoredSpecError, SpecVersionError) as error:
+            # The access check ran before the spec was read, so the caller may
+            # see the draft: show what is wrong and let an editor repair it.
+            return await _repair_page(request, session, draft_id, user_id, error)
 
         if builder.spec is None:
             builder.spec = create_empty_spec()
@@ -136,6 +150,87 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
                 "publish_audiences": await collaborations_of(session, user_id),
             },
         )
+
+    async def _repair_page(
+        request: Request,
+        session: Any,
+        draft_id: str,
+        user_id: str,
+        error: Exception,
+        *,
+        spec_yaml: str | None = None,
+        status_code: int = 200,
+    ) -> Response:
+        """The page that lists why a stored draft is refused and takes its repair."""
+        draft = await require_draft_access(session, draft_id, user_id)
+        stored = (draft.spec_data or {}).get("spec") or {}
+        problems = list(error.problems) if isinstance(error, StoredSpecError) else [str(error)]
+        owner = (
+            await session.execute(select(User).where(User.id == draft.user_id))
+        ).scalar_one_or_none()
+        response = await render(
+            request,
+            "spec_builder/repair.html",
+            {
+                "draft": draft,
+                "draft_id": draft_id,
+                "problems": problems,
+                "spec_yaml": spec_yaml
+                if spec_yaml is not None
+                else yaml.safe_dump(stored, sort_keys=False, allow_unicode=True),
+                "may_edit": await can_edit_draft(session, draft, user_id),
+                "draft_owner": owner,
+                "csrf_token": get_or_create_csrf_token(request),
+            },
+        )
+        response.status_code = status_code
+        return response
+
+    @router.post("/{draft_id}/repair", response_model=None)
+    async def repair_draft(
+        request: Request,
+        draft_id: str,
+        session: SessionDep,
+        user_ctx: UserContextDep,
+        spec_yaml: str = Form(""),
+        csrf_token: Annotated[str | None, Form(alias="_csrf_token")] = None,
+    ) -> Response:
+        """Store a corrected specification for a draft the current rules refuse (#540).
+
+        The YAML is checked against the installed metaseed before it is
+        stored; a draft is never saved in a state that cannot be opened.
+        """
+        user_id, _tenant_id = user_ctx
+        if not validate_csrf_token(request, csrf_token):
+            raise HTTPException(status_code=403, detail="CSRF validation failed")
+        draft = await require_draft_access(session, draft_id, user_id)
+        await require_edit_role(session, draft, user_id)
+        try:
+            data = yaml.safe_load(spec_yaml)
+            if not isinstance(data, dict):
+                raise ValueError("the YAML must describe a specification: a mapping")
+            spec = dict_to_spec(data)
+        except (StoredSpecError, SpecVersionError) as error:
+            return await _repair_page(
+                request, session, draft_id, user_id, error, spec_yaml=spec_yaml, status_code=400
+            )
+        except (yaml.YAMLError, ValueError) as error:
+            return await _repair_page(
+                request,
+                session,
+                draft_id,
+                user_id,
+                ValueError(f"The YAML could not be read: {error}"),
+                spec_yaml=spec_yaml,
+                status_code=400,
+            )
+        stored = dict(draft.spec_data or {})
+        stored["spec"] = spec_to_dict(spec)
+        state = state_of(stored)
+        # The refused draft was never cached, so the revision to guard against a
+        # concurrent change is the one read here.
+        await save_state_to_draft(session, state, draft, expected_revision=draft.updated_at)
+        return RedirectResponse(url=f"/hub/spec-builder/{draft_id}", status_code=303)
 
     @router.delete("/{draft_id}", response_model=None)
     async def delete_draft(
