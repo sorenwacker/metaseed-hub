@@ -57,3 +57,14 @@ def test_no_route_module_interpolates_bare_html_error_divs() -> None:
                 offenders.append(f"{path.relative_to(SRC)}:{i}")
 
     assert not offenders, f"unescaped value in an error div: {offenders}"
+
+
+def test_the_delete_draft_error_offers_no_migration_the_hub_lacks() -> None:
+    """The message said "Delete or migrate the datasets first", but no
+    control moves a dataset to another profile version."""
+    from metaseed_hub.ui.spec_builder.routes.draft_routes import _dependent_datasets_message
+
+    message = _dependent_datasets_message(["hazel"])
+
+    assert "migrate" not in message
+    assert "must be deleted first" in message

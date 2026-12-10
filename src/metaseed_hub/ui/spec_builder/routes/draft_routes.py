@@ -81,7 +81,8 @@ def _dependent_datasets_message(names: list[str]) -> str:
         shown += f" and {len(names) - 3} more"
     return (
         f"Cannot delete: {len(names)} dataset(s) are using this spec "
-        f"({shown}). Delete or migrate the datasets first."
+        f"({shown}). They must be deleted first; a dataset cannot move to "
+        "another version of its profile."
     )
 
 

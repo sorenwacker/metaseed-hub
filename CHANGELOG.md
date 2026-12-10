@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Fixed
+- Deleting a spec draft that datasets use no longer tells the user to migrate them; the hub has no way to move a dataset to another profile version.
+
 ## [0.92.0] - 261210
 
 ### Changed
