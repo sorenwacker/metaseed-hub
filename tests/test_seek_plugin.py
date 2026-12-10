@@ -838,3 +838,17 @@ class TestThePushSaysItIsWorking:
         )
         assert 'data-testid="seek-result-nothing"' in html
         assert 'data-testid="seek-result-ok"' not in html
+
+
+def test_the_template_upload_is_named_as_seek_1_18_shows_it() -> None:
+    """The hub said Templates, Populate Templates: SEEK 1.18.3 has no such entry;
+    the upload is the Add default Templates button under Enable/disable features
+    (metaseed #530)."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for path in (root / "docs/datasets/seek.md", root / "src/metaseed_hub/ui/templates/seek.html"):
+        text = " ".join(path.read_text().split())
+        assert "Enable/disable features" in text, path
+        assert "Add default Templates" in text, path
+        assert "Populate Templates" not in text, path
