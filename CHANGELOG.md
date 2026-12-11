@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## Unreleased
 
+### Changed
+- **Runs on metaseed 0.80.** A push to SEEK puts an assay with no materials in a stream of its own, instead of next to another assay whose materials SEEK then refused; a re-push puts a new assay in a stream of its own and reports an assay SEEK linked elsewhere instead of failing on each of its samples; Check SEEK and Set up match a vocabulary by its set of terms, in any order. The SEEK import brings back every sample of a study, including those no assay uses, and nests a data file under its material.
+
 ### Fixed
 - **Forking a published specification follows its audience** (#363). The fork copied any specification by id, so a signed-in non-member holding the id of a collaboration-only specification, or of a withdrawn one, got the whole document as a draft. It now forks only a published specification the caller may see, and answers 404 otherwise.
 - Deleting a spec draft that datasets use no longer tells the user to migrate them; the hub has no way to move a dataset to another profile version.
