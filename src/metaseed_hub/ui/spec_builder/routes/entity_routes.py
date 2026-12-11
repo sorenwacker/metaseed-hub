@@ -198,21 +198,17 @@ def register_entity_routes(router: APIRouter, templates: Jinja2Templates) -> Non
         # Applied only now that the rename (if any) succeeded.
         entity.description = description.strip()
         entity.ontology_term = ontology_term.strip() or None
-        # The editor shows three of the four SEEK settings; the groups it does
-        # not show are carried over, so saving the form cannot drop them.
-        groups = entity.seek.extended_metadata_groups if entity.seek else None
-        template = seek_template.strip() or None
-        extended_metadata = seek_extended_metadata.strip() or None
-        entity.seek = (
-            SeekEntityConfig(
-                role=role,
-                template=template,
-                extended_metadata=extended_metadata,
-                extended_metadata_groups=groups,
-            )
-            if any((role, template, extended_metadata, groups))
-            else None
+        # The editor shows three SEEK settings, so a save changes those three:
+        # every other one (the groups, an Assay's measurement and technology
+        # type, any added later) is kept, and the block goes only when empty.
+        updated = (entity.seek or SeekEntityConfig()).model_copy(
+            update={
+                "role": role,
+                "template": seek_template.strip() or None,
+                "extended_metadata": seek_extended_metadata.strip() or None,
+            }
         )
+        entity.seek = updated if updated.model_dump(exclude_none=True) else None
         await ctx.save(session)
 
         return templates.TemplateResponse(

@@ -225,3 +225,37 @@ class TestTheMappingIsSet:
         builder, _ = await load_state_for_draft(session, draft.id, owner.id)
         seek = builder.spec.entities["Note"].seek
         assert seek is not None and seek.template == "CropXR phenotyping data file"
+
+
+async def test_an_assays_measurement_and_technology_type_survive_an_update(
+    session: AsyncSession,
+) -> None:
+    """The editor has no control for an Assay's SEEK types (#372); a save kept
+    the four settings it knew and dropped these two."""
+    spec = _spec()
+    spec.entities["Assay"] = EntityDefSpec(
+        description="an assay",
+        fields=[FieldSpec(name="title", type=FieldType.STRING)],
+        seek=SeekEntityConfig(
+            role="Assay",
+            measurement_type="test measurement",
+            technology_type="test technology",
+        ),
+    )
+    draft, tenant, owner = await _owned_draft(session, spec)
+    ctx = await _context(session, draft, tenant, owner)
+
+    await _endpoint("/entity/{name}", "PUT")(
+        request=_request("PUT"),
+        name="Assay",
+        ctx=ctx,
+        session=session,
+        **_update_form(description="edited", seek_role="Assay"),
+    )
+
+    seek = ctx.spec.entities["Assay"].seek
+    assert seek is not None
+    assert (seek.measurement_type, seek.technology_type) == (
+        "test measurement",
+        "test technology",
+    )
