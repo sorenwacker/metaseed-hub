@@ -14,7 +14,15 @@ from sqlalchemy.ext.asyncio import (
     create_async_engine,
 )
 
+from metaseed_hub.config import Settings, get_settings
 from metaseed_hub.models import Base
+
+# The checkout's .env holds a deployment's or a developer's values; CI has
+# none. Read, it changed what the tests saw: an ADMIN_ROLE naming a real group
+# failed admin tests locally that CI passed (#365). The session runs on the
+# defaults and on what a test sets itself, as CI does.
+Settings.model_config["env_file"] = None
+get_settings.cache_clear()
 
 
 def _test_database_url() -> str:
