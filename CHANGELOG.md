@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## [0.93.0] - 261211
 
 ### Changed
 - **Runs on metaseed 0.80.** A push to SEEK puts an assay with no materials in a stream of its own, instead of next to another assay whose materials SEEK then refused; a re-push puts a new assay in a stream of its own and reports an assay SEEK linked elsewhere instead of failing on each of its samples; Check SEEK and Set up match a vocabulary by its set of terms, in any order. The SEEK import brings back every sample of a study, including those no assay uses, and nests a data file under its material.
