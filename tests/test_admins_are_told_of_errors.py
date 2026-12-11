@@ -7,6 +7,7 @@ repeating on every request does not bury the bell.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -16,6 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import Request
 
 from metaseed_hub.collaborations import record_memberships
+from metaseed_hub.config import get_settings
 from metaseed_hub.errors import record_error
 from metaseed_hub.models import ErrorEvent, Notification
 from metaseed_hub.notifications import open_list
@@ -25,6 +27,16 @@ pytestmark = pytest.mark.asyncio
 
 ADMINS = "urn:mace:surf.nl:sram:group:tudelft:admin"
 OTHERS = "urn:mace:surf.nl:sram:group:tudelft:cropxr"
+
+
+@pytest.fixture(autouse=True)
+def _admins_are_the_admin_group(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The admin group these tests put their admins in, whatever the
+    environment names (#348)."""
+    monkeypatch.setenv("ADMIN_ROLE", ADMINS)
+    get_settings.cache_clear()
+    yield
+    get_settings.cache_clear()
 
 
 def _request(path: str) -> Request:
