@@ -22,7 +22,7 @@ from metaseed_hub.models import Dataset, Spec, SpecDraft
 from metaseed_hub.sharing import EDIT_ROLES, Role, resource_for, role_of
 
 from .cache import state_cache
-from .state import SpecBuilderState, StoredSpecError
+from .state import SpecBuilderState, SpecNotSavedError, StoredSpecError, checked_spec_data
 
 logger = logging.getLogger(__name__)
 
@@ -381,11 +381,21 @@ async def save_state_to_draft(
             the intervening edit while reporting success.
         ValueError: If the state holds no spec; there is nothing meaningful to
             persist and writing it would empty the draft.
+        SpecNotSavedError: If the spec would not load again; the row is left
+            as it was and the cached copy is dropped.
     """
     from sqlalchemy.orm.attributes import flag_modified
 
     if state.spec is None:
         raise ValueError("Cannot save a state with no spec")
+
+    try:
+        spec_data = checked_spec_data(state)
+    except SpecNotSavedError:
+        # The route changed the cached copy in place; the next read rebuilds
+        # from the row, which still holds the last specification that loads.
+        state_cache.pop(draft.id, None)
+        raise
 
     if expected_revision is _UNSET_REVISION:
         expected_revision = state_cache.revision(draft.id)
@@ -395,8 +405,6 @@ async def save_state_to_draft(
         # handing the same doomed state back.
         state_cache.pop(draft.id, None)
         raise DraftConflictError(draft.id)
-
-    spec_data = state.to_dict()
 
     # A name is a label in a list; another draft holding it must not cost the
     # user this save. See free_draft_name.
@@ -456,7 +464,7 @@ async def create_new_draft(
         source_spec_id=source_spec_id,
         name=name,
         version=spec.version,
-        spec_data=state.to_dict(),
+        spec_data=checked_spec_data(state),
         template_source=(f"{template_source[0]}:{template_source[1]}" if template_source else None),
     )
     session.add(draft)
@@ -653,7 +661,7 @@ async def unpublish_spec(
         )
     state = SpecBuilderState()
     state.spec = builder.spec
-    existing.spec_data = state.to_dict()
+    existing.spec_data = checked_spec_data(state)
     existing.source_spec_id = spec.id
     await session.commit()
     await session.refresh(existing)

@@ -46,6 +46,7 @@ from metaseed_hub.ui.spec_builder.access import (
 from metaseed_hub.ui.spec_builder.cache import state_cache
 from metaseed_hub.ui.spec_builder.state import (
     StoredSpecError,
+    checked_spec_data,
     dict_to_spec,
     spec_to_dict,
 )
@@ -373,7 +374,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
             name=builder.spec.name,
             version=builder.spec.version,
             description=builder.spec.description,
-            spec_data=builder.to_dict(),
+            spec_data=checked_spec_data(builder),
             # A version says how a specification relates to its predecessor; it
             # does not identify one. Two releases can declare the same version
             # and differ, so the hash is what datasets record and compare.
