@@ -880,8 +880,9 @@ def register_spec_tools(  # noqa: C901
             version: That profile's version.
 
         Returns:
-            JSON with ``filename``, ``media_type``, ``encoding`` and
-            ``content``: the text for Markdown, base64 for a workbook.
+            The Markdown text, or for a workbook JSON with ``filename``,
+            ``media_type``, ``encoding`` and the base64 ``content``, as
+            metaseed's own MCP server returns them.
         """
         import base64
 
@@ -902,18 +903,12 @@ def register_spec_tools(  # noqa: C901
                 )
         content = profile_documentation(spec, format)
         if format == "markdown":
-            return json.dumps(
-                {
-                    "filename": f"{spec.name}-{spec.version}.md",
-                    "media_type": "text/markdown",
-                    "encoding": "utf-8",
-                    "content": content.decode(),
-                }
-            )
+            markdown: str = content.decode()
+            return markdown
         return json.dumps(
             {
                 "filename": f"{spec.name}-{spec.version}.xlsx",
-                "media_type": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+                "media_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 "encoding": "base64",
                 "content": base64.b64encode(content).decode("ascii"),
             }
