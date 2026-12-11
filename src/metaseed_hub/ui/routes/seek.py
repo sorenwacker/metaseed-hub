@@ -386,8 +386,9 @@ async def seek_isa_templates(dataset_id: str, session: DbSession, user: SeekUser
     """Download the ISA Templates of a dataset's specification.
 
     Sample Types and controlled vocabularies are provisioned by the push
-    itself. Templates are not: only an administrator can install them, under
-    *Templates -> populate*, and SEEK's ISA-JSON exporter reads them to tell an
+    itself. Templates are not: only an administrator can install them, through
+    *Add default Templates* (*Enable/disable features* in SEEK's server
+    administration), and SEEK's ISA-JSON exporter reads them to tell an
     assay data file from an assay material. Without them a pushed dataset is in
     SEEK but cannot be exported as ISA-JSON, which is the whole point of
     putting it there.
