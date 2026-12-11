@@ -92,6 +92,7 @@ Each of these reports what is still missing after the change, using the profile'
 | `spec_status` | A summary of the draft: name, version, root, entities, rules |
 | `spec_validate` | What is wrong with the draft, under `problems`, and what merely looks unintended, under `warnings` |
 | `spec_preview_yaml` | The draft as YAML |
+| `spec_export` | A specification as documentation, `markdown` or `xlsx`: one of your drafts (`draft`), or a built-in or published profile you can see (`profile` and `version`). The same documentation the spec builder and the explorer download; returns `{filename, media_type, encoding, content}`, the content as text for Markdown and base64 for a workbook |
 | `list_spec_drafts` | Your drafts |
 | `spec_delete_draft` | Remove one of your own drafts |
 
