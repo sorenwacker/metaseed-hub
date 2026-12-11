@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **Saving an entity in the Spec Builder keeps its SEEK measurement and technology type** (#372). The editor rebuilt the entity's SEEK mapping from the settings it shows, so a description edit of an Assay dropped both. A save now changes only what the form shows.
+
 ## [0.94.0] - 261211
 
 ### Changed
