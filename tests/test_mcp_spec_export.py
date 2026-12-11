@@ -37,12 +37,11 @@ class TestSpecExport:
         export = await _tool(server, "spec_export")
 
         with _calling_with(secret):
-            result = json.loads(await export("markdown", draft="Exported"))
+            markdown = await export("markdown", draft="Exported")
 
-        assert result["filename"] == "Exported-1.0.md"
-        assert result["media_type"] == "text/markdown"
-        assert result["encoding"] == "utf-8"
-        assert "Study" in result["content"] and "Its title." in result["content"]
+        # Text, as metaseed's own MCP server returns it.
+        assert markdown.startswith("# Exported 1.0")
+        assert "Study" in markdown and "Its title." in markdown
 
     async def test_a_draft_exports_as_a_workbook(self, server, session: AsyncSession) -> None:
         secret = await _built(server, session, slug="export02", name="Workbook")
@@ -63,9 +62,9 @@ class TestSpecExport:
         export = await _tool(server, "spec_export")
 
         with _calling_with(secret):
-            result = json.loads(await export("markdown", profile="miappe", version="1.2"))
+            markdown = await export("markdown", profile="miappe", version="1.2")
 
-        assert result["content"] == profile_markdown(SpecLoader().load_profile("1.2", "miappe"))
+        assert markdown == profile_markdown(SpecLoader().load_profile("1.2", "miappe"))
 
     async def test_another_users_draft_is_not_exported(self, server, session: AsyncSession) -> None:
         await _built(server, session, slug="export04", name="Private")
