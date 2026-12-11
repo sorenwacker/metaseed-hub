@@ -45,6 +45,8 @@ These settings are what makes a dataset pushable: the SEEK controls appear on a 
 
 The section shows the settings a specification already carries, including one imported from YAML, so a specification's SEEK mapping is visible wherever its entities are edited.
 
+Saving the section changes only the three settings it shows. The settings it has no control for, an Extended Metadata Type's groups and an Assay's measurement and technology type, stay as they are, and the entity's SEEK mapping is removed only when nothing is left in it (#372).
+
 ### Fields
 
 Add fields to an entity with **+ Field**. The diagram follows every field edit without a reload: adding, changing, moving or removing a field redraws that entity's box and its relationship lines, and the other entities keep their positions. Each field has:
