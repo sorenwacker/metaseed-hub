@@ -304,6 +304,12 @@ def create_hub_app() -> FastAPI:
     from metaseed_hub.ui.spec_builder.state import StoredSpecError, handle_stored_spec_error
 
     app.add_exception_handler(StoredSpecError, handle_stored_spec_error)
+
+    # A change that would leave a stored specification unloadable is not saved
+    # (metaseed #540); the field editor says so in its form, other routes here.
+    from metaseed_hub.ui.spec_builder.state import SpecNotSavedError, handle_spec_not_saved
+
+    app.add_exception_handler(SpecNotSavedError, handle_spec_not_saved)
     app.add_exception_handler(DatasetDataLoadError, handle_dataset_data_load_error)
 
     # Create Jinja2 with multiple template directories (hub first, then

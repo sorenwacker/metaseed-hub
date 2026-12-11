@@ -7,7 +7,9 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from metaseed.specs.schema import ISA_TAGS, FieldSpec, FieldType
 
+from metaseed_hub.ui.spec_builder.access import state_of
 from metaseed_hub.ui.spec_builder.forms import FieldFormData
+from metaseed_hub.ui.spec_builder.state import SpecNotSavedError
 from metaseed_hub.ui.spec_builder_helpers import validate_field_name
 
 from ._common import DraftContextDep, SessionDep
@@ -305,7 +307,26 @@ def register_field_routes(router: APIRouter, templates: Jinja2Templates) -> None
         field.options = [o.strip() for o in options.split(",") if o.strip()] or None
 
         ctx.builder.editing_field_idx = None
-        await ctx.save(session)
+        try:
+            await ctx.save(session)
+        except SpecNotSavedError as refused:
+            # The field was changed on the cached copy, which the save dropped;
+            # the editor shows the draft as stored, with what kept the edit out.
+            stored = state_of(ctx.draft).spec
+            assert stored is not None  # the draft held a spec when it was read
+            return templates.TemplateResponse(
+                request,
+                "spec_builder/partials/entity_editor.html",
+                {
+                    "draft_id": ctx.draft.id,
+                    "spec": stored,
+                    "entity_name": entity_name,
+                    "entity": stored.entities[entity_name],
+                    "editing_field_idx": None,
+                    "field_types": [t.value for t in FieldType],
+                    "error": str(refused),
+                },
+            )
 
         return templates.TemplateResponse(
             request,

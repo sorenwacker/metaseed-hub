@@ -30,7 +30,7 @@ from metaseed_hub.models import Spec, SpecDraft, SpecStatus, User
 from metaseed_hub.notifications import collaboration_reached
 from metaseed_hub.sharing import resource_for
 from metaseed_hub.ui.spec_builder.access import delete_draft, state_of
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import SpecBuilderState, checked_spec_data
 from metaseed_hub.ui.spec_builder.versioning import bump_refusal, latest_published_spec
 from metaseed_hub.ui.spec_builder_helpers import parse_spec_from_yaml, spec_to_yaml
 
@@ -263,7 +263,7 @@ async def _push_draft(
         tenant_id=caller.tenant_id,
         name=spec.name,
         version=spec.version,
-        spec_data=state.to_dict(),
+        spec_data=checked_spec_data(state),
     )
     session.add(draft)
     await session.commit()
@@ -329,7 +329,7 @@ async def _publish(
         name=spec.name,
         version=spec.version,
         description=spec.description,
-        spec_data=state.to_dict(),
+        spec_data=checked_spec_data(state),
         content_hash=digest,
         status=SpecStatus.PUBLISHED,
         created_by_id=caller.id,

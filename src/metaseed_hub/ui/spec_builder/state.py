@@ -10,6 +10,7 @@ import html
 from dataclasses import dataclass
 from typing import Any, Self
 
+from fastapi import Request
 from fastapi.responses import HTMLResponse
 from metaseed.specs.schema import ProfileSpec
 from pydantic import ValidationError
@@ -78,6 +79,83 @@ def handle_stored_spec_error(request: Any, exc: Exception) -> HTMLResponse:
         f"<ul>{items}</ul>{repair}</div>",
         status_code=400,
     )
+
+
+class SpecNotSavedError(Exception):
+    """A specification kept out of storage because it would not load again.
+
+    Routes change a ``ProfileSpec`` in place, and Pydantic runs a model's
+    validators when the model is built, not when an attribute is assigned. The
+    field editor could therefore set a pattern on a ``list`` field without an
+    item type and store a draft that every later read refused (metaseed #540).
+
+    Attributes:
+        problems: One line per broken rule, naming the entity and field.
+    """
+
+    def __init__(self, problems: list[str]) -> None:
+        self.problems = problems
+        super().__init__("Not saved: " + "; ".join(problems))
+
+
+def checked_spec_data(state: SpecBuilderState) -> dict[str, Any]:
+    """The stored form of ``state``, once it is known to load again.
+
+    Every row that stores a specification takes its ``spec_data`` from here,
+    so nothing is written that :func:`dict_to_spec` would refuse on the next
+    read.
+
+    Args:
+        state: The state to store.
+
+    Returns:
+        ``state.to_dict()``.
+
+    Raises:
+        SpecNotSavedError: If the serialised spec breaks a rule of the
+            specification format.
+    """
+    from metaseed_hub.ui.spec_builder.versioning import SpecVersionError
+
+    data = state.to_dict()
+    if data["spec"] is not None:
+        try:
+            dict_to_spec(data["spec"])
+        except StoredSpecError as error:
+            raise SpecNotSavedError(error.problems) from None
+        except SpecVersionError as error:
+            raise SpecNotSavedError([str(error)]) from None
+    return data
+
+
+def handle_spec_not_saved(request: Request, exc: Exception) -> HTMLResponse:
+    """Say that a change was not saved, and which rules it breaks.
+
+    Registered app-wide for the spec-builder routes that do not show the
+    refusal in their own form. htmx swaps only a successful response, so an
+    htmx request gets the notification in the page's notification area, as the
+    refused draft deletion does; any other caller gets 422.
+
+    Args:
+        request: The request whose save was refused.
+        exc: The raised :class:`SpecNotSavedError`.
+
+    Returns:
+        A notification listing the problems.
+    """
+    assert isinstance(exc, SpecNotSavedError)
+    items = "".join(f"<li>{html.escape(p)}</li>" for p in exc.problems)
+    content = (
+        "<div class='notification notification-error'><strong>Not saved: the change "
+        "breaks a rule of the specification format.</strong>"
+        f"<ul>{items}</ul><p>The draft keeps what it held before.</p></div>"
+    )
+    if request.headers.get("HX-Request") == "true":
+        return HTMLResponse(
+            content,
+            headers={"HX-Reswap": "beforeend", "HX-Retarget": "#notification-container"},
+        )
+    return HTMLResponse(content, status_code=422)
 
 
 def _problem(error: Any, data: dict[str, Any]) -> str:
