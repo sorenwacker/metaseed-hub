@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
+- **`spec_export` on the MCP endpoint returns a specification as Markdown or an Excel workbook**: one of the caller's drafts, or a built-in or published profile they can see. It is the documentation the spec builder and the explorer download, written by metaseed's exporter (metaseed#565); needs metaseed 0.83.
 - **The explorer downloads the comparison of two profiles** (#408). While two profiles are compared, **MD** and **CSV** give metaseed's comparison report (for two versions of one profile, the change report: version bump, breaking changes, compatible changes; CSV one row per change) and **HTML** opens it as a page in place of **XLSX**. The report is metaseed's `comparison_report`, read through the loader the explorer compares with, so it covers the specifications the caller may open. Needs the metaseed release that carries metaseed #768.
 - **`make next` runs the hub against metaseed's unreleased main** in a container on `localhost:7001`: metaseed's wheels built from a checkout, installed over the locked environment as a deploy installs the hub, against the development stack, so the browser tests show before a metaseed release what the hub must change to take it (`docs/developer/contributing.md`). The port is published on the host's 127.0.0.1 only and the build context is an allowlist without `.env`; `tests/test_the_next_metaseed_container_stays_local.py` holds both.
 
