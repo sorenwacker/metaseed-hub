@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **The Spec Builder no longer stores a specification it cannot open again** (metaseed #540). The field editor changed the field in place without the checks metaseed applies when a specification loads, so a `list` field could be saved with a pattern and no item type, and the draft then opened only on the Repair page and its datasets not at all. Every save, draft creation, restore and publish now checks that the result loads; a change that breaks a rule is not stored, the field editor names the field and the rule, and the draft keeps what it held.
 - **Saving an entity in the Spec Builder keeps its SEEK measurement and technology type** (#372). The editor rebuilt the entity's SEEK mapping from the settings it shows, so a description edit of an Assay dropped both. A save now changes only what the form shows.
 
 ## [0.94.0] - 261211
