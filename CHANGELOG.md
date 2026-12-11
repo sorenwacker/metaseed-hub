@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Changed
+- **Runs on metaseed 0.81.** A public MetaboLights study, PRIDE project, BrAPI trial or ENA project imported from the repository import page (for users with that feature) now passes its profile: the importers were measured against the real services and corrected. Large ENA projects no longer fail on a timeout.
+
 ## [0.93.0] - 261211
 
 ### Changed
