@@ -865,6 +865,61 @@ def register_spec_tools(  # noqa: C901
             return json.dumps({"draft": draft, "yaml": builder.to_yaml()})
 
     @mcp.tool()
+    async def spec_export(
+        format: str, draft: str = "", profile: str = "", version: str = ""
+    ) -> str:
+        """Return a specification as documentation: Markdown or an Excel workbook.
+
+        The documentation the spec builder and the explorer download. Name
+        either one of your drafts, or a profile and version from list_profiles.
+
+        Args:
+            format: ``markdown`` or ``xlsx``.
+            draft: The draft's name in the caller's account.
+            profile: A built-in or published profile's name.
+            version: That profile's version.
+
+        Returns:
+            JSON with ``filename``, ``media_type``, ``encoding`` and
+            ``content``: the text for Markdown, base64 for a workbook.
+        """
+        import base64
+
+        from metaseed.specs.documentation import DOCUMENTATION_FORMATS, profile_documentation
+
+        if format not in DOCUMENTATION_FORMATS:
+            raise ValueError(f"format must be one of {', '.join(DOCUMENTATION_FORMATS)}")
+        if bool(draft) == bool(profile):
+            raise ValueError("Name either a draft, or a profile and its version.")
+        if profile and not version:
+            raise ValueError(f"Give the version of {profile} to export.")
+        async with caller() as (session, user):
+            if draft:
+                spec = _loaded_spec(await owned_draft(session, user, draft), draft)
+            else:
+                spec = await profile_spec(
+                    session, profile, version, prefer_tenant=user.tenant_id, for_user_id=user.id
+                )
+        content = profile_documentation(spec, format)
+        if format == "markdown":
+            return json.dumps(
+                {
+                    "filename": f"{spec.name}-{spec.version}.md",
+                    "media_type": "text/markdown",
+                    "encoding": "utf-8",
+                    "content": content.decode(),
+                }
+            )
+        return json.dumps(
+            {
+                "filename": f"{spec.name}-{spec.version}.xlsx",
+                "media_type": ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+                "encoding": "base64",
+                "content": base64.b64encode(content).decode("ascii"),
+            }
+        )
+
+    @mcp.tool()
     async def spec_delete_draft(draft: str) -> str:
         """Delete one of your own draft specifications.
 
