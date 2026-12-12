@@ -89,6 +89,8 @@ A dataset is deleted the way the Delete button deletes it, which marks the row d
 
 `tests/test_browser_tests_clean_up.py` is in the default suite and holds the rule in place: it fails when a browser test writes a `selenium-` name by hand instead of calling `record_name()`, and when a `driver` fixture does not call `delete_records()`.
 
+A test that creates a record waits for the record's page with `wait_for_created()` from `tests/selenium_waits.py`. These waits time out on CI now and then with no server error, and pass on a rerun (#203). On a timeout the helper reports the browser's address, any open alert, the page's notifications, the browser console, the requests the page completed, and the database sessions that are busy, waiting on a lock or holding a transaction, read at the moment of the stall. `tests/test_browser_tests_explain_timeouts.py` fails when a browser test writes this wait by hand. When the job fails, CI prints the hub's request lines, warnings and errors; the full log is mostly SQL statements, since the job runs the hub in debug mode.
+
 ## Dataset persistence
 
 `dataset.data` (JSONB) stores a `{profile, version, spec_hash, tree: [...]}` envelope. The `{profile, version, tree}` part is produced by metaseed's `MetaseedClient.serialize(format="tree")`; each tree node carries `id`, `entity_type`, `label`, `data`, and `children`.
