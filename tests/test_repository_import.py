@@ -329,6 +329,45 @@ class TestTheJob:
         assert job.outcomes[0]["status"] == "failed"
         assert "could not be built" in job.outcomes[0]["detail"]
 
+    async def test_no_transaction_is_open_while_the_repository_is_asked(
+        self, session, tenant
+    ) -> None:
+        """A fetch can take minutes; a transaction held across it holds a pooled
+        connection and its locks for that long (#383)."""
+        from metaseed_hub.database import db
+
+        opened: list[AsyncSession] = []
+        open_during_fetch: list[bool] = []
+
+        def factory() -> AsyncSession:
+            opened.append(db.session_factory())
+            return opened[-1]
+
+        def importer(accession: str, **_kw: object) -> MetaseedClient:
+            open_during_fetch.append(any(s.in_transaction() for s in opened))
+            return _study(accession, title=f"Study {accession}")
+
+        await db.connect(_test_database_url())
+        try:
+            job = await start_job(
+                session,
+                tenant_id=tenant.id,
+                user_id=await _db_user_id(session),
+                profile="metabolights",
+                identifiers=["MTBLS1", "MTBLS2"],
+            )
+            await session.commit()
+            job_id = job.id
+            with patch(IMPORTER, importer):
+                await run_job(job_id, _token(), factory)
+        finally:
+            await db.disconnect()
+
+        assert open_during_fetch == [False, False]
+        session.expire_all()
+        job = await session.get(ImportJob, job_id)
+        assert [o["status"] for o in job.outcomes] == ["imported", "imported"]
+
     async def test_a_job_cut_off_by_a_restart_is_closed_at_startup(self, session, tenant) -> None:
         job = await start_job(
             session,
