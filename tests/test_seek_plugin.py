@@ -145,7 +145,7 @@ def _installed_templates() -> dict[str, str]:
     spec = SpecLoader().load_profile("3.0", "seek-ready-template")
     titles = [t["metadata"]["name"] for t in to_isa_template_json(spec)["data"]]
     titles += [title.replace("seek-ready-template", HUB_SPEC) for title in titles]
-    return {title: str(index) for index, title in enumerate(titles, 1)}
+    return {title: [str(index)] for index, title in enumerate(titles, 1)}
 
 
 async def _post(path: str, factory_setup=None, **patches) -> httpx.Response:
@@ -157,7 +157,7 @@ async def _post(path: str, factory_setup=None, **patches) -> httpx.Response:
         stack.enter_context(_signed_in())
         factory = stack.enter_context(patch("metaseed.seek.client_from_settings"))
         # A push checks the templates first; installed unless a test says otherwise.
-        factory.return_value.template_ids_by_title.return_value = _installed_templates()
+        factory.return_value.template_ids_per_title.return_value = _installed_templates()
         if factory_setup:
             factory_setup(factory)
         for target, replacement in patches.items():
@@ -730,7 +730,7 @@ class TestTheReadinessCheck:
 
         app = create_app()
         with _signed_in(), patch("metaseed.seek.client_from_settings") as factory:
-            factory.return_value.template_ids_by_title.return_value = {}
+            factory.return_value.template_ids_per_title.return_value = {}
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app), base_url="https://test"
             ) as client:
@@ -752,7 +752,7 @@ class TestTheReadinessCheck:
 
         app = create_app()
         with _signed_in(), patch("metaseed.seek.client_from_settings") as factory:
-            factory.return_value.template_ids_by_title.return_value = installed
+            factory.return_value.template_ids_per_title.return_value = installed
             async with httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=app), base_url="https://test"
             ) as client:
@@ -773,7 +773,7 @@ class TestTheReadinessCheck:
 
         app = create_app()
         with _signed_in(), patch("metaseed.seek.client_from_settings") as factory:
-            factory.return_value.template_ids_by_title.side_effect = httpx.HTTPStatusError(
+            factory.return_value.template_ids_per_title.side_effect = httpx.HTTPStatusError(
                 "503",
                 request=httpx.Request("GET", "https://seek.example.org/templates"),
                 response=httpx.Response(503),
