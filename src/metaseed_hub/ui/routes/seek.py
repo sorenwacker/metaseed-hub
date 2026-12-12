@@ -453,34 +453,46 @@ async def seek_choose_project(
     return _back()
 
 
-def _templates_present_and_missing(
+def _templates_present_missing_and_doubled(
     client: Any, profile: ProfileSpec
-) -> tuple[list[str], list[str]]:
-    """The profile's ISA Templates that this SEEK has, and those it lacks.
+) -> tuple[list[str], list[str], list[str]]:
+    """The profile's ISA Templates this SEEK has, those it lacks, and those it doubles.
 
     The titles are read from the document the ISA templates button downloads,
-    which is what an administrator installs and what the push looks up. Titles
-    built here from the profile's name agreed with neither: the generated assay
-    template is "... assay - data file", and a template-bound profile's
-    templates carry the titles its entities name.
+    which is what an administrator installs, and each is looked up as the push
+    looks it up (#350): a generated Template also by its title from before the
+    version was added, and a title several Templates carry is refused with
+    their ids rather than counted as present.
     """
-    from metaseed.seek.templates import to_isa_template_json
+    from metaseed.seek.templates import installed_templates
 
-    installed = set(client.template_ids_by_title())
-    wanted = [template["metadata"]["name"] for template in to_isa_template_json(profile)["data"]]
-    return [t for t in wanted if t in installed], [t for t in wanted if t not in installed]
+    present: list[str] = []
+    missing: list[str] = []
+    ambiguous: list[str] = []
+    for template in installed_templates(profile, client.template_ids_per_title()):
+        if template.ambiguous is not None:
+            ambiguous.append(str(template.ambiguous))
+        elif template.template_id is None:
+            missing.append(template.title)
+        else:
+            present.append(template.title)
+    return present, missing, ambiguous
 
 
-def _missing_templates_message(missing: list[str], url: str) -> str:
-    return (
-        f"{len(missing)} ISA Template(s) are not installed on this SEEK: "
-        + ", ".join(missing)
-        + ". Download them with the ISA templates button and have a "
-        "SEEK administrator install them at "
-        f"{url}/templates/default_templates. That page "
-        "exists only once 'Compliance with ISA-JSON schemas' is "
-        "enabled, which itself needs Single page, ISA and Samples."
-    )
+def _template_problems(missing: list[str], doubled: list[str], url: str) -> str | None:
+    """What stops a push on the Templates, or None when every one is found."""
+    problems = list(doubled)
+    if missing:
+        problems.append(
+            f"{len(missing)} ISA Template(s) are not installed on this SEEK: "
+            + ", ".join(missing)
+            + ". Download them with the ISA templates button and have a "
+            "SEEK administrator install them at "
+            f"{url}/templates/default_templates. That page "
+            "exists only once 'Compliance with ISA-JSON schemas' is "
+            "enabled, which itself needs Single page, ISA and Samples."
+        )
+    return " ".join(problems) or None
 
 
 @router.post("/datasets/{dataset_id}/check", response_class=HTMLResponse)
@@ -512,15 +524,16 @@ async def seek_readiness(
         return _panel(request, error="Configure your SEEK connection first.")
 
     try:
-        present, missing = await run_in_threadpool(
-            _templates_present_and_missing, _client_for(connection), profile
+        present, missing, doubled = await run_in_threadpool(
+            _templates_present_missing_and_doubled, _client_for(connection), profile
         )
     except Exception as exc:
         logger.info("SEEK readiness check failed: %s", exc)
         return _panel(request, error=_push_failure(exc, connection.url))
 
-    if missing:
-        return _panel(request, error=_missing_templates_message(missing, connection.url))
+    problems = _template_problems(missing, doubled, connection.url)
+    if problems:
+        return _panel(request, error=problems)
     return _panel(request, message=f"Ready: {len(present)} template(s) installed.")
 
 
@@ -563,17 +576,15 @@ async def seek_push(
     # the Investigation and the Studies and then refuses every sample table,
     # once per Study, leaving half a dataset behind.
     try:
-        _present, missing = await run_in_threadpool(
-            _templates_present_and_missing, _client_for(connection), profile
+        _present, missing, doubled = await run_in_threadpool(
+            _templates_present_missing_and_doubled, _client_for(connection), profile
         )
     except Exception as exc:
         logger.info("SEEK push stopped at the readiness check: %s", exc)
         return _panel(request, error=f"Push failed. {_push_failure(exc, connection.url)}")
-    if missing:
-        return _panel(
-            request,
-            error="Nothing was sent. " + _missing_templates_message(missing, connection.url),
-        )
+    problems = _template_problems(missing, doubled, connection.url)
+    if problems:
+        return _panel(request, error="Nothing was sent. " + problems)
 
     state = await ensure_dataset_facade(dataset, session)
     facade = state.get_or_create_facade()
