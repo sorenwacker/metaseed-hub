@@ -20,8 +20,7 @@
     },
     {
       "matchManagers": [
-        "pep621",
-        "uv"
+        "pep621"
       ],
       "groupName": "python dependencies"
     },
@@ -44,8 +43,7 @@
     {
       "description": "A major bump of a Python dependency is a migration, not an update. Held for explicit approval and kept out of the routine groups so it cannot be merged as routine: in metaseed a widened mcp bound admitted 2.x, which had removed the API the code imports, and every locked test suite stayed green.",
       "matchManagers": [
-        "pep621",
-        "uv"
+        "pep621"
       ],
       "matchUpdateTypes": [
         "major"
