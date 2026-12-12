@@ -9,7 +9,6 @@ progress, which is when a save is refused.
 from __future__ import annotations
 
 import asyncio
-import re
 
 import pytest
 
@@ -19,6 +18,7 @@ from selenium.webdriver.support import expected_conditions as EC  # noqa: E402, 
 from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 
 from tests.selenium_records import record_name  # noqa: E402
+from tests.selenium_waits import wait_for_created  # noqa: E402
 from tests.test_selenium_export import BASE, _login, driver  # noqa: E402, F401
 
 pytestmark = pytest.mark.selenium
@@ -80,10 +80,7 @@ def test_a_save_refused_for_a_change_elsewhere_is_shown(driver) -> None:  # noqa
     WebDriverWait(driver, 10).until(EC.visibility_of_element_located((By.ID, "spec-name")))
     driver.find_element(By.ID, "spec-name").send_keys(record_name("conflict"))
     driver.find_element(By.CSS_SELECTOR, '[data-testid="name-dialog-create"]').click()
-    WebDriverWait(driver, 45).until(
-        lambda d: re.search(r"/hub/spec-builder/[0-9a-f-]{36}", d.current_url)
-    )
-    draft_id = re.search(r"/hub/spec-builder/([0-9a-f-]{36})", driver.current_url).group(1)
+    draft_id = wait_for_created(driver, "spec")
     save = WebDriverWait(driver, 20).until(
         EC.element_to_be_clickable((By.CSS_SELECTOR, '[data-testid="spec-save"]'))
     )

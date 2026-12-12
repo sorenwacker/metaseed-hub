@@ -27,6 +27,7 @@ from selenium.webdriver.support import expected_conditions as EC  # noqa: E402, 
 from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 
 from tests.selenium_records import delete_records, record_name  # noqa: E402
+from tests.selenium_waits import wait_for_created  # noqa: E402
 
 pytestmark = pytest.mark.selenium
 
@@ -123,8 +124,9 @@ def test_pride_adapter_exports_are_usable_end_to_end(driver) -> None:
     field.send_keys(record_name("export"))
     driver.find_element(By.CSS_SELECTOR, '[data-testid="name-dialog-create"]').click()
 
+    wait_for_created(driver, "dataset")
     # On the dataset page the adapter export buttons must render.
-    WebDriverWait(driver, 45).until(
+    WebDriverWait(driver, 20).until(
         EC.presence_of_element_located((By.CSS_SELECTOR, '[data-testid="btn-export-pride"]'))
     )
     assert not driver.find_elements(By.CSS_SELECTOR, '[data-testid="btn-export-pride-sdrf"]'), (
