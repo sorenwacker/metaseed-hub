@@ -145,13 +145,38 @@ def test_the_user_is_told_rather_than_shown_a_success() -> None:
         "a refused save would surface as an unhandled 500"
     )
 
-    response = handle_draft_conflict(None, DraftConflictError("draft-1"))
+    response = handle_draft_conflict(_request(htmx=False), DraftConflictError("draft-1"))
     body = response.body.decode()
 
     assert response.status_code == 409
     assert "notification-error" in body
     assert "success" not in body.lower()
     assert "Reload" in body, "the message must say what to do next"
+
+
+def _request(*, htmx: bool):
+    from starlette.requests import Request
+
+    headers = [(b"hx-request", b"true")] if htmx else []
+    return Request({"type": "http", "method": "POST", "path": "/", "headers": headers})
+
+
+def test_inside_htmx_the_refusal_lands_in_the_notifications() -> None:
+    """htmx swaps no error response, so a 409 to the editor showed nothing and
+    the edit was refused without a word (#376). Inside htmx the refusal is a
+    swappable answer aimed at the notification container, as a save refused for
+    breaking a rule is."""
+    from metaseed_hub.ui.spec_builder.access import (
+        DraftConflictError,
+        handle_draft_conflict,
+    )
+
+    response = handle_draft_conflict(_request(htmx=True), DraftConflictError("draft-1"))
+
+    assert response.status_code == 200
+    assert response.headers["HX-Retarget"] == "#notification-container"
+    assert response.headers["HX-Reswap"] == "beforeend"
+    assert "changed somewhere else" in response.body.decode()
 
 
 async def test_a_new_draft_is_cached_at_its_row_revision(session: AsyncSession) -> None:

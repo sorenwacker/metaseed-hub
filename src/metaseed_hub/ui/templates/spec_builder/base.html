@@ -51,7 +51,7 @@
                   onsubmit="return confirm('Clear all entities and start fresh?')">
                 <button type="submit" class="btn btn-sm" title="Reset specification">New</button>
             </form>
-            <button class="btn btn-sm btn-primary"
+            <button class="btn btn-sm btn-primary" data-testid="spec-save"
                     hx-post="/hub/spec-builder/{{ draft_id }}/save"
                     hx-target="#notification-container"
                     hx-swap="beforeend"

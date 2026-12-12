@@ -83,18 +83,25 @@ class DraftConflictError(Exception):
 def handle_draft_conflict(request: Request, exc: Exception) -> Response:
     """Report a refused save to the user instead of a false success.
 
-    Rendered as the same notification partial the editing routes swap in, so the
-    message lands where the user is looking whichever control they used.
+    htmx swaps no error response, so inside htmx the notification is a
+    successful answer aimed at the notification container, whichever control
+    made the request (#376); a 409 showed nothing and refused the edit without a
+    word. Outside htmx it is a 409.
     """
     logger.warning("Refused a spec-draft save that would overwrite a newer edit: %s", exc)
-    return HTMLResponse(
+    content = (
         "<div class='notification notification-error'>"
         "This spec changed somewhere else since you opened it, so saving would "
         "have discarded that change. Reload the page to pick up the current "
         "version, then reapply your edit."
-        "</div>",
-        status_code=409,
+        "</div>"
     )
+    if request.headers.get("HX-Request") == "true":
+        return HTMLResponse(
+            content,
+            headers={"HX-Reswap": "beforeend", "HX-Retarget": "#notification-container"},
+        )
+    return HTMLResponse(content, status_code=409)
 
 
 async def get_user_context(
