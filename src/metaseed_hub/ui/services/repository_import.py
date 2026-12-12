@@ -295,8 +295,12 @@ async def run_job(
         if job is None or job.status != "running":
             return
         tenant_id, profile = job.tenant_id, job.profile
-        for index in range(len(job.outcomes), len(job.identifiers)):
-            identifier = job.identifiers[index]
+        identifiers, start = list(job.identifiers), len(job.outcomes)
+        # No transaction across a fetch: the repository can take minutes, and
+        # an open one holds a pooled connection and its locks that long (#383).
+        # Each outcome below is recorded in a short transaction of its own.
+        await session.commit()
+        for identifier in identifiers[start:]:
             try:
                 outcome = await import_record(session, tenant_id, profile, identifier, user)
             except LookupError:

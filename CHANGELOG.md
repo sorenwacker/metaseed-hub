@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
+- **A repository import job no longer holds a database transaction while the repository answers** (#383). Its first read opened a transaction that stayed open across the first fetch, holding a pooled connection and its locks for as long as the repository took.
 - **A Spec Builder save refused for a change made elsewhere says so** (#376). When another change was written to the draft while a save was in progress, as from the second production worker, the save was refused with a 409, which htmx does not show: the edit was refused without a word. The refusal now arrives as a notification, as a save refused for breaking a rule does. The Spec Builder docs said a change made in another tab since the page was opened refuses the save; such a change is picked up, and only a write during the save is refused.
 - **The SEEK ISA Templates button names where SEEK 1.18 installs them** (#375): Server admin, Enable/disable features, Add default Templates. Its tooltip said Templates, populate, which SEEK 1.18 does not have.
 - **The tests no longer read the checkout's `.env`** (#365, #348). A developer's `ADMIN_ROLE` there failed three admin-notification tests that CI, which has no `.env`, passed; the session now runs on the defaults, and those tests set the admin group they use.
