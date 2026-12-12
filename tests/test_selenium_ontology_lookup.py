@@ -16,6 +16,7 @@ from selenium.webdriver.support import expected_conditions as EC  # noqa: E402, 
 from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 
 from tests.selenium_records import record_name  # noqa: E402
+from tests.selenium_waits import wait_for_created  # noqa: E402
 from tests.test_selenium_export import BASE, _login, driver  # noqa: E402, F401
 
 pytestmark = pytest.mark.selenium
@@ -33,9 +34,7 @@ def _draft_from_the_seek_ready_template(browser) -> None:
         ".then(r=>{window.location=r.url})",
         form,
     )
-    WebDriverWait(browser, 45).until(
-        lambda d: "/hub/spec-builder/" in d.current_url and "/new" not in d.current_url
-    )
+    wait_for_created(browser, "spec")
 
 
 def _seen_at_its_own_position(browser, element) -> bool:

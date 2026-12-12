@@ -14,6 +14,7 @@ from selenium.webdriver.common.by import By  # noqa: E402
 from selenium.webdriver.support import expected_conditions as EC  # noqa: E402, N812
 from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 
+from tests.selenium_waits import wait_for_created  # noqa: E402
 from tests.test_selenium_export import BASE, driver  # noqa: E402, F401
 from tests.test_selenium_graph import _dataset_with_example_data  # noqa: E402
 
@@ -112,9 +113,7 @@ def test_a_long_list_shows_a_batch_and_then_more(driver, tmp_path) -> None:  # n
     field.clear()
     field.send_keys(record_name("overview"))
     driver.find_element(By.CSS_SELECTOR, '[data-testid="name-dialog-create"]').click()
-    WebDriverWait(driver, 45).until(
-        lambda d: "/hub/datasets/" in d.current_url and "/new" not in d.current_url
-    )
+    wait_for_created(driver, "dataset")
     WebDriverWait(driver, 20).until(lambda d: _listed(d))
 
     # The study's children are its samples and a few records of other types;

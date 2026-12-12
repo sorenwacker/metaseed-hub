@@ -27,6 +27,7 @@ from selenium.webdriver.support import expected_conditions as EC  # noqa: E402, 
 from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 
 from tests.selenium_records import delete_records, record_name  # noqa: E402
+from tests.selenium_waits import wait_for_created  # noqa: E402
 
 pytestmark = pytest.mark.selenium
 
@@ -124,9 +125,7 @@ def test_a_spec_draft_can_be_shared_with_a_colleague(driver) -> None:
     )
     name_field.send_keys(record_name("sharing"))
     driver.find_element(By.CSS_SELECTOR, '[data-testid="name-dialog-create"]').click()
-    WebDriverWait(driver, 45).until(
-        lambda d: "/hub/spec-builder/" in d.current_url and "/new" not in d.current_url
-    )
+    wait_for_created(driver, "spec")
 
     # Open the Share dialog and add the colleague by the address on their profile.
     share_button = WebDriverWait(driver, 20).until(

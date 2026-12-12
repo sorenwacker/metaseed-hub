@@ -10,6 +10,7 @@ from selenium.webdriver.support import expected_conditions as EC  # noqa: E402, 
 from selenium.webdriver.support.ui import Select, WebDriverWait  # noqa: E402
 
 from tests.selenium_records import record_name  # noqa: E402
+from tests.selenium_waits import wait_for_created  # noqa: E402
 from tests.test_selenium_export import BASE, _login, driver  # noqa: E402, F401
 
 pytestmark = pytest.mark.selenium
@@ -41,9 +42,7 @@ def test_a_template_is_chosen_then_named(driver) -> None:  # noqa: F811
     name.send_keys(chosen)
     driver.find_element(By.CSS_SELECTOR, '[data-testid="name-dialog-create"]').click()
 
-    WebDriverWait(driver, 45).until(
-        lambda d: "/hub/spec-builder/" in d.current_url and "/new" not in d.current_url
-    )
+    wait_for_created(driver, "spec")
     assert chosen in driver.page_source
     assert f"seek-ready-template v{newest}" in driver.page_source
 

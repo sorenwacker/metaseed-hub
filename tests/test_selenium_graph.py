@@ -20,6 +20,7 @@ from selenium.webdriver.support import expected_conditions as EC  # noqa: E402, 
 from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 
 from tests.selenium_records import record_name  # noqa: E402
+from tests.selenium_waits import wait_for_created  # noqa: E402
 from tests.test_selenium_export import BASE, _login, driver  # noqa: E402, F401
 
 pytestmark = pytest.mark.selenium
@@ -45,10 +46,7 @@ def _dataset_with_example_data(browser) -> str:
     field.send_keys(record_name("graph"))
     browser.find_element(By.CSS_SELECTOR, '[data-testid="name-dialog-create"]').click()
 
-    WebDriverWait(browser, 45).until(
-        lambda d: "/hub/datasets/" in d.current_url and "/new" not in d.current_url
-    )
-    return browser.current_url.rstrip("/").split("/hub/datasets/")[1].split("/")[0]
+    return wait_for_created(browser, "dataset")
 
 
 def _no_severe_console_errors(browser) -> None:

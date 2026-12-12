@@ -188,4 +188,8 @@ jobs:
 
       - name: Show the app's log
         if: failure()
-        run: tail -n 300 "$RUNNER_TEMP/hub.log"
+        # The app runs in debug mode, which echoes every SQL statement, so the
+        # last lines of the log covered a fraction of a second and none of the
+        # failing test's requests (#203). Requests, warnings and errors only.
+        run: |
+          grep -E '^INFO: +[0-9.]+:[0-9]+ - "|WARNING|ERROR|CRITICAL|Traceback|^ +File |^[A-Za-z_.]+(Error|Exception):' "$RUNNER_TEMP/hub.log" | tail -n 400
