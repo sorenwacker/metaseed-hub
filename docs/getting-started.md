@@ -29,7 +29,7 @@ The profile page (avatar → **Your Profile**) shows the account information rea
 3. Optionally enable example data to start from a populated dataset.
 4. Click **Create**. The dataset editor opens.
 
-Alternatively, switch to the **Import File** tab to create a dataset from an existing ISA-JSON, YAML, or Excel file. See [Importing and exporting](datasets/import-export.md).
+Alternatively, switch to the **Import File** tab to create a dataset from a JSON, YAML, or Excel file of a metaseed dataset. See [Importing and exporting](datasets/import-export.md).
 
 ## Add and save entities
 

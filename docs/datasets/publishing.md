@@ -186,7 +186,7 @@ Publishing, changing the audience and unpublishing are recorded as events in the
 - its entities, each entity's fields, and the [Graph view](graph.md);
 - **Export** in YAML and the other formats the dataset's profile offers (see [Exporting](import-export.md#exporting)), and **Canonical JSON**: the exact bytes the content hash is computed over, so anyone holding the file can check it against the hash with `sha256sum`. A release published to **Everyone** also offers its [public record](#public-record) as files.
 
-An export of a release names the release: the YAML file begins with a comment block giving the dataset name, release number, content hash, license and release link, and the Excel workbook carries the same on a first sheet named *Release*, which a file import skips like the *Instructions* sheet. Formats a repository defines, such as ISA-JSON or ENA XML, are exported exactly as the format prescribes, without these additions.
+An export of a release names the release: the YAML file begins with a comment block giving the dataset name, release number, content hash, license and release link, and the Excel workbook carries the same on a first sheet named *Release*, which a file import skips like the *Instructions* sheet. Formats a repository defines, such as ENA XML or MetaboLights ISA-Tab, are exported exactly as the format prescribes, without these additions.
 
 A release has a **Comments** tab that works like a dataset's (see [Comments](../collaboration.md#comments)). Comments belong to one release: the next release starts with none, and copying a release does not carry them over.
 
