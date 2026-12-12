@@ -35,8 +35,9 @@ def _page(dataset_id: str) -> str:
 async def test_the_profiles_registry_exports_are_all_buttons(ena_dataset, app_db) -> None:
     html = _page(ena_dataset.id)
     assert 'data-testid="btn-export-ena"' in html
-    # A working dataset has no DCAT record to export (#307).
-    assert 'data-testid="btn-export-dcat"' not in html
+    # A working dataset has no DCAT record to export (#307), in any of the
+    # formats metaseed offers it in (metaseed #480: dcat-turtle, dcat-jsonld).
+    assert 'data-testid="btn-export-dcat' not in html
 
 
 async def test_another_profiles_exporter_is_not_offered(ena_dataset, app_db) -> None:
