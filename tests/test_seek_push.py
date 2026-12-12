@@ -60,7 +60,7 @@ class TestADatasetOnAHubStoredSpecification:
         await _save_settings("https://seek.example.org", _working)
 
         def nothing_installed(factory) -> None:
-            factory.return_value.template_ids_by_title.return_value = {}
+            factory.return_value.template_ids_per_title.return_value = {}
 
         response = await _post(f"/hub/seek/datasets/{draft_dataset.id}/check", nothing_installed)
         assert "does not map onto SEEK" not in response.text
@@ -178,8 +178,8 @@ class TestTheCheckLooksForTheTemplatesTheFileHolds:
         titles = self._titles()
 
         def installed(factory) -> None:
-            factory.return_value.template_ids_by_title.return_value = {
-                title: str(index) for index, title in enumerate(titles)
+            factory.return_value.template_ids_per_title.return_value = {
+                title: [str(index)] for index, title in enumerate(titles)
             }
 
         response = await _post(f"/hub/seek/datasets/{dataset.id}/check", installed)
@@ -190,13 +190,56 @@ class TestTheCheckLooksForTheTemplatesTheFileHolds:
         titles = self._titles()
 
         def all_but_the_last(factory) -> None:
-            factory.return_value.template_ids_by_title.return_value = dict.fromkeys(
-                titles[:-1], "1"
-            )
+            factory.return_value.template_ids_per_title.return_value = {
+                title: ["1"] for title in titles[:-1]
+            }
 
         response = await _post(f"/hub/seek/datasets/{dataset.id}/check", all_but_the_last)
         assert titles[-1] in response.text
         assert "1 ISA Template(s) are not installed" in response.text
+
+    async def test_templates_installed_before_titles_carried_a_version_read_as_ready(
+        self, dataset, app_db
+    ) -> None:
+        """The push uses them, so the check must not call them missing (#350)."""
+        await _save_settings("https://seek.example.org", _working)
+        titles = self._titles()
+
+        def unversioned(factory) -> None:
+            factory.return_value.template_ids_per_title.return_value = {
+                title.removesuffix(" (3.0)"): [str(index)] for index, title in enumerate(titles)
+            }
+
+        response = await _post(f"/hub/seek/datasets/{dataset.id}/check", unversioned)
+        assert "Ready" in response.text, response.text
+
+    async def test_none_installed_names_every_template_missing(self, dataset, app_db) -> None:
+        await _save_settings("https://seek.example.org", _working)
+        titles = self._titles()
+
+        def none(factory) -> None:
+            factory.return_value.template_ids_per_title.return_value = {}
+
+        response = await _post(f"/hub/seek/datasets/{dataset.id}/check", none)
+        assert f"{len(titles)} ISA Template(s) are not installed" in response.text
+        assert all(title in response.text for title in titles)
+
+    async def test_a_title_two_templates_carry_is_named_with_both_ids(
+        self, dataset, app_db
+    ) -> None:
+        """The push refuses such a title, so the check must not call it installed (#350)."""
+        await _save_settings("https://seek.example.org", _working)
+        titles = self._titles()
+
+        def doubled(factory) -> None:
+            installed = {title: [str(index)] for index, title in enumerate(titles, 10)}
+            installed[titles[0]] = ["3", "4"]
+            factory.return_value.template_ids_per_title.return_value = installed
+
+        response = await _post(f"/hub/seek/datasets/{dataset.id}/check", doubled)
+        assert "Ready" not in response.text
+        assert titles[0] in response.text
+        assert "3, 4" in response.text, response.text
 
 
 class TestAPushChecksFirst:
@@ -211,7 +254,7 @@ class TestAPushChecksFirst:
         provision, sync = MagicMock(), MagicMock()
 
         def nothing_installed(factory) -> None:
-            factory.return_value.template_ids_by_title.return_value = {}
+            factory.return_value.template_ids_per_title.return_value = {}
 
         response = await _post(
             f"/hub/seek/datasets/{dataset.id}/push",
@@ -231,7 +274,7 @@ class TestAPushChecksFirst:
         await _save_settings("https://seek.example.org", _working)
 
         def nothing_installed(factory) -> None:
-            factory.return_value.template_ids_by_title.return_value = {}
+            factory.return_value.template_ids_per_title.return_value = {}
 
         response = await _post(f"/hub/seek/datasets/{dataset.id}/push", nothing_installed)
         assert response.text.count("seek-ready-template study source") == 1
