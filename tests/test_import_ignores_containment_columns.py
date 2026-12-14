@@ -71,7 +71,7 @@ def test_a_containment_field_does_not_receive_the_count() -> None:
     investigation = _of_type(entities, "Investigation")
     studies = investigation.get("studies")
     assert studies != "0", "the export's count was stored where the children belong"
-    assert studies is None or isinstance(studies, list)
+    assert studies == []
 
 
 def test_reimporting_warns_about_nothing() -> None:

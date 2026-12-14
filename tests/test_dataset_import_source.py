@@ -194,10 +194,10 @@ async def test_an_import_that_found_nothing_says_so(session: AsyncSession) -> No
 
     assert response.status_code == 404
     body = response.body.decode().lower()
-    assert "nothing" in body or "no data" in body or "not found" in body
+    assert "nothing was found for 'pxd99999999'" in body
     # Reported again with a real accession: PRJNA10719 exists at ENA but is an
     # assembly project with no runs, and "check the identifier" was wrong advice.
-    assert "no runs" in body or "holds no" in body or "of the kind" in body
+    assert "or the record exists but holds no such data" in body
 
 
 async def test_an_import_that_found_nothing_leaves_the_dataset_alone(
@@ -263,7 +263,7 @@ async def test_an_address_that_is_not_an_api_says_so(session: AsyncSession) -> N
         )
 
     body = response.body.decode()
-    assert "not an API endpoint" in body or "not return JSON" in body
+    assert "did not return JSON, so it is probably not an API endpoint" in body
 
 
 async def test_a_private_record_is_distinguished_from_a_missing_one(

@@ -440,7 +440,7 @@ class TestSaveGoesThroughTheCanonicalWritePath:
                 .one()
             )
         assert "tree" in row.data, "the canonical envelope, not the raw payload"
-        assert "_spec_hash" in row.data or "spec_hash" in str(row.data), (
+        assert set(row.data) == {"profile", "version", "spec_hash", "tree"}, (
             "the spec hash the drift check reads"
         )
 

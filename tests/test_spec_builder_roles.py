@@ -368,7 +368,8 @@ class TestPublishKeepsDatasetsBound:
         )
 
         body = response.body.decode()
-        assert "already" in body.lower() or "exists" in body.lower()
+        assert "notification-error" in body
+        assert "already exists in this account" in body
 
 
 class TestMetadataVersionIsValidated:
