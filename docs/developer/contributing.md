@@ -14,6 +14,18 @@ The workflow `.github/workflows/issue-link.yml` fails a pull request whose descr
 
 `make test` runs the suite against the Postgres test database at `localhost:7432` (`METASEED_HUB_TEST_DB_URL` points it elsewhere, for example a separate database per parallel run). The tests run with the settings CI uses: the checkout's `.env`, which holds a deployment's or a developer's values, is not read, so a setting such as `ADMIN_ROLE` there cannot change a test's outcome (#365). A test that depends on a setting sets it itself.
 
+## A test fails when the code is wrong
+
+A passing test is evidence only if the same test fails on broken code. Each way a test can pass regardless of what the code does has a gate:
+
+- A test checks something: `tests/test_every_test_can_fail.py` fails on an unconditional `pytest.mark.skip` and on a test with no `assert`, `raise` or checking call.
+- A test runs one of its checks: an assert in a loop over a collection that turns out empty, or behind a branch the run does not take, never executes. `tests/executed_asserts.py` counts the asserts each test passes (pytest's `pytest_assertion_pass` hook, switched on by `enable_assertion_pass_hook` in `pyproject.toml`) and fails a passing test that contains an `assert` yet executed none. Parametrise over the cases that have something to check. Bytecode cached before that setting holds assertions without the hook, so every test then fails this way: delete `tests/__pycache__` once.
+- An assertion does not accept the failure it rules out: the same gate file fails on an assertion that offers `"error" in ...` as an alternative.
+- A skip is for an environment that cannot run the test (an unset opt-in service such as F-UJI); the gate file lists the files allowed to call `pytest.skip`.
+- An expected exception is named precisely: `pytest.raises(ValueError)` also passes on a `ValueError` from a mistyped setup line, so broad types need `match=` (ruff `PT011`).
+
+metaseed holds its tests to the same rules (its `docs/development/testing.md`); `tests/executed_asserts.py` is a copy of metaseed's, since metaseed does not ship its tests.
+
 ## Where Renovate runs
 
 Renovate runs from this repository's own workflow, `.github/workflows/renovate.yml`, daily (UTC) and on demand from the Actions tab (**Renovate > Run workflow**), reading `renovate.json`. It needs one secret, `RENOVATE_TOKEN`: a fine-grained personal access token, since pull requests opened with the workflow's own `GITHUB_TOKEN` trigger no other workflows, so the CI gate would never run on an update and nothing could auto-merge.

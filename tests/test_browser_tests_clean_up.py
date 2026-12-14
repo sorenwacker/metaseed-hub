@@ -75,10 +75,52 @@ def test_a_browser_test_names_its_records_through_record_name(path: Path) -> Non
     )
 
 
-@pytest.mark.parametrize("path", _selenium_modules(), ids=lambda p: p.name)
+# The modules that define a driver fixture; the others import one of these, so
+# a case per module looped over no fixture for all but two of them.
+_WITH_A_DRIVER = [
+    path for path in _selenium_modules() if _driver_fixtures(ast.parse(path.read_text()))
+]
+
+
+@pytest.mark.parametrize("path", _WITH_A_DRIVER, ids=lambda p: p.name)
 def test_a_driver_fixture_deletes_the_records_of_its_test(path: Path) -> None:
     for fixture in _driver_fixtures(ast.parse(path.read_text())):
         assert _calls_delete_records(fixture), (
             f"the driver fixture in {path.name} does not call delete_records(), so "
             "whatever its tests create stays in the database they ran against."
         )
+
+
+def _uses_a_driver(tree: ast.Module) -> bool:
+    return any(
+        isinstance(node, ast.FunctionDef)
+        and node.name.startswith("test")
+        and any(arg.arg == "driver" for arg in node.args.args)
+        for node in ast.walk(tree)
+    )
+
+
+def _driver_comes_from(tree: ast.Module) -> set[str]:
+    """The modules a module imports its ``driver`` fixture from."""
+    return {
+        node.module
+        for node in tree.body
+        if isinstance(node, ast.ImportFrom)
+        and node.module
+        and any(alias.name == "driver" for alias in node.names)
+    }
+
+
+def test_every_other_browser_module_borrows_a_checked_driver() -> None:
+    checked = {f"tests.{path.stem}" for path in _WITH_A_DRIVER}
+    unchecked = [
+        path.name
+        for path in _selenium_modules()
+        if path not in _WITH_A_DRIVER
+        and _uses_a_driver(tree := ast.parse(path.read_text()))
+        and not _driver_comes_from(tree) & checked
+    ]
+
+    assert not unchecked, (
+        f"these take a driver from somewhere this gate does not check: {unchecked}"
+    )
