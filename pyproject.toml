@@ -111,6 +111,8 @@ markers = [
     "selenium: browser end-to-end tests (needs Chrome + the docker stack + app on :7001)",
 ]
 asyncio_mode = "auto"
+# tests/executed_asserts.py counts the asserts each test passes through this hook.
+enable_assertion_pass_hook = true
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 
@@ -119,7 +121,10 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP"]
+select = [
+    "E", "F", "I", "N", "W", "UP",
+    "PT011",  # pytest.raises(ValueError) without match= also passes on a ValueError from a broken setup line
+]
 
 [tool.mypy]
 python_version = "3.11"

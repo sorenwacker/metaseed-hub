@@ -17,6 +17,12 @@ from sqlalchemy.ext.asyncio import (
 from metaseed_hub.config import Settings, get_settings
 from metaseed_hub.models import Base
 
+# A passing test must have executed one of its asserts (docs/developer/contributing.md).
+from tests.executed_asserts import (  # noqa: F401 - hooks pytest finds here
+    pytest_assertion_pass,
+    pytest_runtest_makereport,
+)
+
 # The checkout's .env holds a deployment's or a developer's values; CI has
 # none. Read, it changed what the tests saw: an ADMIN_ROLE naming a real group
 # failed admin tests locally that CI passed (#365). The session runs on the
