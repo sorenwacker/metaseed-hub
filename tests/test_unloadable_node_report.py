@@ -203,7 +203,7 @@ class TestTheMcpRefusal:
         secret = await self._damaged(server, session, slug=f"ref-{tool_name[:4]}")
         mutate = await _mutation(server, tool_name)
 
-        with _calling_with(secret), pytest.raises(ValueError) as raised:
+        with _calling_with(secret), pytest.raises(ValueError, match="1 stored node") as raised:
             await mutate()
 
         message = str(raised.value)
@@ -216,7 +216,7 @@ class TestTheMcpRefusal:
         secret = await self._damaged(server, session, slug="ref-way")
         create_entity = await _tool(server, "create_entity")
 
-        with _calling_with(secret), pytest.raises(ValueError) as raised:
+        with _calling_with(secret), pytest.raises(ValueError, match="save_dataset") as raised:
             await create_entity("Damaged", "Investigation", {"identifier": "INV-2"})
 
         assert "save_dataset" in str(raised.value), str(raised.value)

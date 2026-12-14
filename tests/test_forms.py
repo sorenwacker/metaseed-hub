@@ -18,9 +18,9 @@ class TestParseFormField:
         # The table mutation routes rely on this contract: a non-numeric value
         # raises ValueError so the caller can fall back to the raw string instead
         # of 500-ing the request.
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match=r"invalid literal for int\(\)"):
             parse_form_field("not-a-number", "integer")
-        with pytest.raises(ValueError):
+        with pytest.raises(ValueError, match="could not convert string to float"):
             parse_form_field("not-a-number", "float")
 
     def test_parse_integer(self) -> None:

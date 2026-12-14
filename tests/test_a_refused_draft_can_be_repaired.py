@@ -17,6 +17,7 @@ import yaml
 from fastapi import APIRouter, Request
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.exceptions import HTTPException
 
 from metaseed_hub.models import SpecDraft
 from metaseed_hub.ui.helpers import get_or_create_csrf_token
@@ -145,7 +146,7 @@ async def test_someone_who_may_not_edit_cannot_save(session: AsyncSession) -> No
     tenant, _owner, row = await _draft(session, "refused-draft-owner")
     _other_tenant, other = await _account(session, "refused-draft-other")
 
-    with pytest.raises(Exception) as caught:
+    with pytest.raises(HTTPException) as caught:
         request, token = _form_post()
         await _endpoint("/{draft_id}/repair", "POST")(
             request, row.id, session, (other.id, tenant.id), spec_yaml="name: x", csrf_token=token
@@ -158,7 +159,7 @@ async def test_a_post_without_the_csrf_token_is_refused(session: AsyncSession) -
     tenant, user, row = await _draft(session, "refused-draft-csrf")
     request, _token = _form_post()
 
-    with pytest.raises(Exception) as caught:
+    with pytest.raises(HTTPException) as caught:
         await _endpoint("/{draft_id}/repair", "POST")(
             request, row.id, session, (user.id, tenant.id), spec_yaml="name: x", csrf_token=None
         )
