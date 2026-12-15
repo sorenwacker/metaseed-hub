@@ -51,7 +51,8 @@ def test_privacy_discloses_analytics() -> None:
 
     assert "Matomo" in privacy
     assert "anonymiz" in privacy.lower(), "IP anonymization must be stated"
-    assert "no consent banner" in privacy.lower() or "No cookies" in privacy
+    assert "no consent banner" in privacy.lower()
+    assert "No cookies" in privacy
 
 
 def test_privacy_drops_the_fabricated_claims() -> None:

@@ -117,7 +117,8 @@ async def test_the_table_view_lists_the_dataset_in_a_row(ena_dataset, app_db) ->
     assert 'class="dataset-table"' in html
     assert f'href="/hub/datasets/{ena_dataset.id}"' in html
     for heading in ("Name", "Profile", "Version", "Entities", "Updated", "Access"):
-        assert f">{heading}<" in html or f">{heading}</a>" in html
+        # ">Name<" also matches a sortable heading, ">Name</a>".
+        assert f">{heading}<" in html
 
 
 async def test_search_narrows_the_table_and_an_htmx_request_gets_only_the_list(

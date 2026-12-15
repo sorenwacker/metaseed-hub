@@ -58,6 +58,7 @@ class TestStaticAssets:
         """Hub JS file loads."""
         response = client.get("/hub-static/js/hub.js")
         assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/javascript")
 
     def test_metaseed_css_accessible(self, client: TestClient) -> None:
         """Metaseed CSS file loads (used by explorer)."""
@@ -69,11 +70,13 @@ class TestStaticAssets:
         """ERD common JS file loads (required by explorer)."""
         response = client.get("/static/js/erd-common.js")
         assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/javascript")
 
     def test_spec_builder_js_accessible(self, client: TestClient) -> None:
         """Spec builder JS file loads."""
         response = client.get("/hub-static/js/spec-builder.js")
         assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/javascript")
 
 
 class TestTemplateRendering:
@@ -167,7 +170,7 @@ class TestExploreRoutes:
         """Explore router is registered on the app."""
         app = create_hub_app()
         routes = [r.path for r in app.routes]
-        assert "/explore/" in routes or any("/explore" in str(r) for r in routes)
+        assert "/explore/" in routes
 
     def test_explore_compare_endpoint_exists(self, client_with_mocked_db: TestClient) -> None:
         """Compare endpoint exists (returns 401 without auth, not 404)."""

@@ -464,7 +464,7 @@ class TestImportRoutesRefuseToo:
 
         state = await ensure_dataset_facade_for_write(dataset, session)
 
-        assert state is not None
+        assert (state.profile, state.facade is not None) == ("miappe", True)
 
     def test_every_import_route_loads_through_the_refusing_path(self) -> None:
         """The three routes the review caught, held to it structurally: a

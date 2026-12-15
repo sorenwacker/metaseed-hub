@@ -30,9 +30,14 @@ def test_the_footer_links_to_both_policies() -> None:
 def test_both_pages_are_served_without_signing_in() -> None:
     """Someone deciding whether to sign in is exactly who needs to read them."""
     with TestClient(create_app()) as client:
-        for path in ("/hub/privacy", "/hub/aup"):
-            response = client.get(path)
+        for path, heading in (
+            ("/hub/privacy", "Privacy"),
+            ("/hub/aup", "Acceptable Use"),
+        ):
+            # A redirect to sign-in, followed, would also end on a 200.
+            response = client.get(path, follow_redirects=False)
             assert response.status_code == 200, path
+            assert f"<h1>{heading}" in response.text, path
 
 
 def test_the_privacy_policy_names_a_controller_and_the_real_contacts() -> None:

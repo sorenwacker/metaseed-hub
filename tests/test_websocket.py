@@ -662,4 +662,4 @@ async def test_a_join_that_fails_after_the_connection_is_added_leaves_no_ghost()
         await manager.handle_connection(ws, "proj-ghost", "user-1", "User One")  # type: ignore[arg-type]
 
     room = manager._rooms.get("proj-ghost")
-    assert room is None or not room.connections, "no ghost connection"
+    assert room is None, "no ghost connection, and the empty room is cleaned up"

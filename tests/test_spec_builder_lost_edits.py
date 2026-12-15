@@ -13,6 +13,8 @@ and any writer that is not the cache holder reproduces it.
 
 from __future__ import annotations
 
+import copy
+
 import pytest
 from metaseed.specs.schema import EntityDefSpec, ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -207,13 +209,14 @@ async def test_saving_a_state_with_no_spec_is_refused(session: AsyncSession) -> 
     """
     draft, user_id = await _draft(session)
     state, draft = await load_state_for_draft(session, draft.id, user_id)
+    before = copy.deepcopy(draft.spec_data)
     state.spec = None
 
     with pytest.raises(ValueError, match="no spec"):
         await save_state_to_draft(session, state, draft)
 
     await session.refresh(draft)
-    assert draft.spec_data["spec"] is not None, "the draft row must survive untouched"
+    assert draft.spec_data == before, "the draft row must survive untouched"
 
 
 async def test_consecutive_edits_by_the_same_holder_keep_working(
