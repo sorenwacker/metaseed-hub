@@ -208,6 +208,7 @@ async def test_a_shared_draft_loads_for_its_member(session: AsyncSession) -> Non
     )
 
     assert loaded is not None
+    assert (loaded[1].name, loaded[1].version) == ("T", "1.0"), "the shared draft's spec"
 
 
 async def test_a_shared_draft_with_the_same_name_and_version_as_an_own_one_loads_the_own(

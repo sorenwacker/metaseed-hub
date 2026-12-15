@@ -23,7 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.auth import TokenUser
 from metaseed_hub.main import create_app
-from metaseed_hub.models import Dataset, DatasetVersion, ImportJob, Notification
+from metaseed_hub.models import Dataset, DatasetVersion, ImportJob, Notification, User
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE
 from metaseed_hub.ui.services.repository_import import (
     MAX_IDENTIFIERS,
@@ -210,7 +210,10 @@ class TestOneRecord:
             .scalars()
             .all()
         )
-        assert versions and versions[0].created_by_id is not None
+        importer = (
+            await session.execute(select(User).where(User.keycloak_id == "kc-import"))
+        ).scalar_one()
+        assert [version.created_by_id for version in versions] == [importer.id]
 
 
 @pytest.fixture
