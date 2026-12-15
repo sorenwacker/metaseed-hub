@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 from markupsafe import escape
 from metaseed.services.term_check import check_entity_terms
+from metaseed.services.terms import get_term_source
 from starlette.concurrency import run_in_threadpool
 
 from metaseed_hub.ui.dependencies import (
@@ -216,7 +217,11 @@ async def dataset_entity_validate(
     # reported once, as that error, not again as a term nobody could check.
     refused = {error.split(":", 1)[0] for error in errors}
     asked = {name: value for name, value in values.items() if name not in refused}
-    verdicts = await run_in_threadpool(check_entity_terms, helper.spec.fields, asked)
+    # The hub composes this request: it hands the check the configured sources
+    # rather than the check looking them up (metaseed #697).
+    verdicts = await run_in_threadpool(
+        check_entity_terms, helper.spec.fields, asked, get_term_source()
+    )
     not_checked: list[str] = []
     for field_name, verdict in verdicts.items():
         if not verdict.message:
