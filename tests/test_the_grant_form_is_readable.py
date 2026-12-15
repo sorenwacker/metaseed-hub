@@ -39,6 +39,4 @@ def test_the_form_marks_the_collaboration_select_for_that_rule() -> None:
 def test_a_long_collaboration_name_is_not_clipped() -> None:
     """A select that cannot shrink below its content forces the layout to
     give it room, rather than showing five letters of a name."""
-    assert "text-overflow" in _rule(".member-add .grant-audience") or "flex: 1 1 100%" in _rule(
-        ".member-add .grant-audience"
-    )
+    assert "flex: 1 1 100%" in _rule(".member-add .grant-audience")

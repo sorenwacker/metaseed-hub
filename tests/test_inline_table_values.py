@@ -57,8 +57,11 @@ def test_the_template_truncates_visually_not_the_value() -> None:
     from pathlib import Path
 
     template = Path("src/metaseed_hub/ui/templates/partials/inline_table.html").read_text()
+    css = Path("src/metaseed_hub/ui/static/css/hub.css").read_text()
 
-    assert "cell-clip" in template or "text-overflow" in template
+    assert 'class="cell-display cell-clip' in template
+    clip = css[css.index(".cell-clip {") :]
+    assert "text-overflow: ellipsis" in clip[: clip.index("}")]
 
 
 class TestPrimitiveDeleteRerenders:
