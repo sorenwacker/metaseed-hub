@@ -17,6 +17,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from metaseed.specs import content_hash
+from metaseed.specs.builder import SpecBuilder
 from pydantic import BaseModel
 from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError
@@ -32,7 +33,7 @@ from metaseed_hub.sharing import resource_for
 from metaseed_hub.ui.spec_builder.access import delete_draft, state_of
 from metaseed_hub.ui.spec_builder.state import SpecBuilderState, checked_spec_data
 from metaseed_hub.ui.spec_builder.versioning import bump_refusal, latest_published_spec
-from metaseed_hub.ui.spec_builder_helpers import parse_spec_from_yaml, spec_to_yaml
+from metaseed_hub.ui.spec_builder_helpers import parse_spec_from_yaml
 
 router = APIRouter()
 
@@ -205,7 +206,7 @@ async def get_spec(
     spec = state_of(spec_data).spec
     if spec is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Specification not found")
-    return Response(content=spec_to_yaml(spec), media_type="application/x-yaml")
+    return Response(content=SpecBuilder.from_spec(spec).to_yaml(), media_type="application/x-yaml")
 
 
 def _parse(push: SpecPush) -> Any:

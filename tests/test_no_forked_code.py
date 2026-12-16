@@ -42,6 +42,93 @@ LIBRARY_FUNCTIONS = frozenset(
 )
 
 
+#: Hub functions with the name of a public metaseed function that do another
+#: job, each with what it does instead.
+NOT_A_COPY: dict[str, str] = {
+    "build_workbook": "delegates to the library's build_workbook_from_facade",
+    "canonical_json": "a dataset release's bytes; the library's are a profile's",
+    "check": "the container drift command; the library's validates files",
+    "compare": "compares container digests; the library's compares profiles",
+    "content_hash": "a dataset release's digest; the library's is a profile's",
+    "create_app": "the hub's application; the library's is the standalone one",
+    "create_dataset": "writes a dataset row; the library's is a CLI command",
+    "create_spec_builder_router": "routes over drafts stored in the database",
+    "delete_dataset": "deletes a dataset row; the library's is a CLI command",
+    "delete_draft": "removes a draft row; the library's asks a hub to",
+    "import_record": "imports into the database; the library's is a CLI command",
+    "list_datasets": "lists dataset rows; the library's is a CLI command",
+    "load_profile_spec": "looks a profile up per tenant in the database",
+    "main": "a script entry point",
+    "record_title": "an imported record's title; the library's places SEEK rows",
+    "register_entity_routes": "spec-builder routes over drafts in the database",
+    "register_entity_tools": "MCP tools over datasets in the database",
+    "register_field_routes": "spec-builder routes over drafts in the database",
+    "register_ontology_tools": "MCP tools over the hub's datasets",
+    "register_profile_tools": "MCP tools over the hub's specifications",
+    "register_rule_routes": "spec-builder routes over drafts in the database",
+    "short_hash": "a dataset release's hash as shown",
+    "version": "a dataset's version history; the library's prints its version",
+}
+
+#: Copies of library functions not yet removed, each with its issue. The
+#: library's versions take the standalone application's state, not a facade.
+KNOWN_COPIES: dict[str, str] = {
+    "build_graph": "#397",
+    "build_inline_tables": "#397",
+    "export_to_bytes": "#397",
+    "generate_filename": "#397",
+}
+
+
+def _library_functions() -> set[str]:
+    """Every public top-level function name in the installed metaseed package."""
+    import metaseed
+
+    names: set[str] = set()
+    for path in Path(metaseed.__file__).parent.rglob("*.py"):
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+                if not node.name.startswith("_"):
+                    names.add(node.name)
+    return names
+
+
+def _hub_functions() -> dict[str, list[str]]:
+    """Public top-level hub functions, with the modules defining them."""
+    found: dict[str, list[str]] = {}
+    for path in _python_files():
+        for node in ast.parse(path.read_text()).body:
+            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+                if not node.name.startswith("_"):
+                    found.setdefault(node.name, []).append(str(path.relative_to(HUB_SRC)))
+    return found
+
+
+def test_no_hub_function_shares_a_name_with_the_librarys_unexplained() -> None:
+    """A library function name in the hub is a copy unless it says otherwise.
+
+    ``LIBRARY_FUNCTIONS`` names what someone remembered to list; the spec
+    builder's six helpers were not on it, and their copies drifted (the hub's
+    ``validate_field_name`` refused a hyphen metaseed accepts, review finding
+    47). The library's names are read from the package instead.
+    """
+    hub = _hub_functions()
+    shared = set(hub) & _library_functions()
+    unexplained = sorted(shared - set(NOT_A_COPY) - set(KNOWN_COPIES))
+    assert not unexplained, (
+        "these hub functions have the name of a metaseed function; import the "
+        "library's, or list the name in NOT_A_COPY with what it does instead:\n  "
+        + "\n  ".join(f"{name}: {', '.join(hub[name])}" for name in unexplained)
+    )
+
+
+def test_the_lists_name_only_what_still_collides() -> None:
+    """An entry that no longer collides is stale and would excuse the next copy."""
+    shared = set(_hub_functions()) & _library_functions()
+    stale = sorted((set(NOT_A_COPY) | set(KNOWN_COPIES)) - shared)
+    assert not stale, f"no longer shared with the library; remove: {stale}"
+
+
 def _python_files() -> list[Path]:
     return sorted(HUB_SRC.rglob("*.py"))
 

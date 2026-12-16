@@ -5,6 +5,8 @@ from __future__ import annotations
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
+from metaseed.specs.builder import SpecBuilder
+from metaseed.specs.persistence import list_available_templates
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -20,13 +22,7 @@ from metaseed_hub.ui.spec_builder.access import (
     free_draft_name,
 )
 from metaseed_hub.ui.spec_builder.grouping import group_by_specification, group_published
-from metaseed_hub.ui.spec_builder_helpers import (
-    clone_spec,
-    create_empty_spec,
-    list_available_templates,
-    parse_spec_from_yaml,
-    slugify_spec_name,
-)
+from metaseed_hub.ui.spec_builder_helpers import parse_spec_from_yaml, slugify_spec_name
 
 from ._common import SessionDep, UserContextDep, create_render_helper
 
@@ -155,7 +151,7 @@ def register_list_routes(router: APIRouter, templates: Jinja2Templates) -> None:
         if template and ":" in template:
             profile, version = template.split(":", 1)
             try:
-                spec = clone_spec(profile, version)
+                spec = SpecBuilder.from_template(profile, version).spec
                 template_source = (profile, version)
             except ValueError as refused:
                 # The user chose a template; a failure to load it is theirs
@@ -168,7 +164,7 @@ def register_list_routes(router: APIRouter, templates: Jinja2Templates) -> None:
                     status_code=404,
                 )
         else:
-            spec = create_empty_spec()
+            spec = SpecBuilder.empty("", "0.1").spec
 
         if name.strip():
             spec.name = slugify_spec_name(name)
@@ -317,7 +313,7 @@ def register_list_routes(router: APIRouter, templates: Jinja2Templates) -> None:
         user_id, tenant_id = user_ctx
 
         try:
-            spec = clone_spec(profile, version)
+            spec = SpecBuilder.from_template(profile, version).spec
         except ValueError as e:
             raise HTTPException(status_code=404, detail=str(e)) from e
 
