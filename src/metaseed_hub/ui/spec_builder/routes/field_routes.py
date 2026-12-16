@@ -5,12 +5,12 @@ from __future__ import annotations
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from metaseed.specs.builder import validate_field_name
 from metaseed.specs.schema import ISA_TAGS, FieldSpec, FieldType
 
 from metaseed_hub.ui.spec_builder.access import state_of
 from metaseed_hub.ui.spec_builder.forms import FieldFormData
 from metaseed_hub.ui.spec_builder.state import SpecNotSavedError
-from metaseed_hub.ui.spec_builder_helpers import validate_field_name
 
 from ._common import DraftContextDep, SessionDep
 

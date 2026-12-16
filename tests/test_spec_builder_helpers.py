@@ -1,18 +1,16 @@
-"""Tests for spec_builder_helpers YAML output.
+"""The YAML the hub serves a specification as.
 
-spec_to_yaml used to register its string representer on the process-global
-``yaml.Dumper``, silently switching every later ``yaml.dump`` in the process
-to block-style multi-line strings. The representer now lives on a dedicated
-Dumper subclass, so the output keeps its block style while the global dumper
-stays untouched.
+It is metaseed's ``SpecBuilder.to_yaml`` since the hub's own copy went (#398),
+and these properties of the copy hold for it. The copy used to register its
+string representer on the process-global ``yaml.Dumper``, silently switching
+every later ``yaml.dump`` in the process to block-style multi-line strings.
 """
 
 from __future__ import annotations
 
 import yaml
+from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.schema import EntityDefSpec, ProfileSpec
-
-from metaseed_hub.ui.spec_builder_helpers import spec_to_yaml
 
 
 def _spec_with_multiline_description() -> ProfileSpec:
@@ -23,6 +21,10 @@ def _spec_with_multiline_description() -> ProfileSpec:
         root_entity="Investigation",
         entities={"Investigation": EntityDefSpec(description="root", fields=[])},
     )
+
+
+def spec_to_yaml(spec: ProfileSpec) -> str:
+    return SpecBuilder.from_spec(spec).to_yaml()
 
 
 def test_multiline_strings_render_in_block_style() -> None:

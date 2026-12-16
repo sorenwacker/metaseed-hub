@@ -12,6 +12,7 @@ from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from metaseed.specs import content_hash, short_hash
+from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.schema import FieldType, ProfileSpec
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -56,11 +57,7 @@ from metaseed_hub.ui.spec_builder.versioning import (
     latest_published_spec,
     published_spelling_of,
 )
-from metaseed_hub.ui.spec_builder_helpers import (
-    create_empty_spec,
-    slugify_spec_name,
-    spec_to_yaml,
-)
+from metaseed_hub.ui.spec_builder_helpers import slugify_spec_name
 
 from ._common import DraftContextDep, SessionDep, UserContextDep, create_render_helper
 
@@ -110,7 +107,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
             return await _repair_page(request, session, draft_id, user_id, error)
 
         if builder.spec is None:
-            builder.spec = create_empty_spec()
+            builder.spec = SpecBuilder.empty("", "0.1").spec
             # Only persist the scaffold when the caller may write; a viewer
             # opening an uninitialized draft still gets a rendered page from
             # the in-memory state without mutating the row.
@@ -658,7 +655,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         ctx: DraftContextDep,
     ) -> HTMLResponse:
         """Get YAML preview of the current spec."""
-        yaml_content = spec_to_yaml(ctx.spec)
+        yaml_content = SpecBuilder.from_spec(ctx.spec).to_yaml()
 
         return templates.TemplateResponse(
             request,
@@ -739,7 +736,13 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         session: SessionDep,
     ) -> StreamingResponse | RedirectResponse:
         """Download the spec as the hub's YAML."""
-        return await _download(request, draft_id, session, spec_to_yaml, ".yaml")
+        return await _download(
+            request,
+            draft_id,
+            session,
+            lambda spec: SpecBuilder.from_spec(spec).to_yaml(),
+            ".yaml",
+        )
 
     @router.get("/{draft_id}/export/linkml", response_model=None)
     async def export_linkml(
