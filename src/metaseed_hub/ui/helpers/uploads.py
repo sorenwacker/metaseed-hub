@@ -3,8 +3,7 @@
 from typing import Any
 
 from fastapi import HTTPException, UploadFile
-
-from metaseed_hub.ui.metaseed_ui import workbook_to_payload
+from metaseed.workbook.reader import workbook_to_payload
 
 # Upper bound on an uploaded import file, enforced in the app rather than relying
 # on the reverse proxy alone. A bare ``await file.read()`` loads the whole upload

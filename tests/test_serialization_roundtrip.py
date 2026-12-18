@@ -7,7 +7,7 @@ reserializes identically, so the write and read paths cannot silently diverge.
 """
 
 from metaseed import MetaseedClient
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 
 from metaseed_hub.ui.helpers.tree import serialize_tree
 

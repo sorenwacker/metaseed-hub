@@ -221,7 +221,7 @@ class TestXSSPrevention:
 
     def test_entity_row_html_escapes_cell_values(self) -> None:
         """User-controlled cell values are escaped when building table-row HTML."""
-        from metaseed.ui.state import TreeNode
+        from metaseed.session.state import TreeNode
 
         from metaseed_hub.ui.routes.table import _build_entity_row_html
 

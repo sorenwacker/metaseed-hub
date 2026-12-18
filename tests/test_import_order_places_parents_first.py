@@ -27,7 +27,7 @@ from typing import Any
 
 import yaml
 from metaseed.profiles import ProfileFactory
-from metaseed.ui.services.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_facade
 
 from metaseed_hub.ui.helpers import add_entities_in_order, parse_workbook_sheets
 from metaseed_hub.ui.helpers.entity_import import _child_types, _containment_order

@@ -4,7 +4,7 @@ import logging
 from datetime import date, datetime
 from typing import Any
 
-from metaseed_hub.ui.metaseed_ui import AppState, TreeNode
+from metaseed.session.state import AppState, TreeNode
 
 logger = logging.getLogger("metaseed_hub")
 

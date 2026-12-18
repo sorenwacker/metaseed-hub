@@ -575,7 +575,7 @@ def create_explore_router(templates: Jinja2Templates) -> APIRouter:
             get_current_user_from_cookie,
             get_tenant_for_user,
         )
-        from metaseed_hub.ui.metaseed_ui import documentation_download
+        from metaseed_hub.ui.services.documentation import documentation_response
 
         user = await get_current_user_from_cookie(request)
         if not user:
@@ -591,7 +591,7 @@ def create_explore_router(templates: Jinja2Templates) -> APIRouter:
         )
         if loaded is None:
             return JSONResponse({"error": f"No profile {profile} you can open"}, status_code=404)
-        download: Response = documentation_download(loaded[1], format_type)
+        download: Response = documentation_response(loaded[1], format_type)
         return download
 
     @router.get("/report/{format_type}/{profiles:path}", response_model=None)

@@ -9,6 +9,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
+from metaseed.session.state import AppState
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.database import get_session
@@ -17,7 +18,6 @@ from metaseed_hub.ui.dependencies import OptionalUser, get_dataset_state_for_mut
 from metaseed_hub.ui.forms import parse_form_field
 from metaseed_hub.ui.helpers import build_inline_tables, save_dataset_state
 from metaseed_hub.ui.helpers.tree import add_entity_node, update_entity_node
-from metaseed_hub.ui.metaseed_ui import AppState
 from metaseed_hub.ui.render import render_template
 from metaseed_hub.ui.routes.table_rows import (
     PRIMITIVE_TYPES,

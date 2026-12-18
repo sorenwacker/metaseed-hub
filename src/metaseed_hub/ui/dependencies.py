@@ -39,7 +39,7 @@ from metaseed_hub.ui.helpers import (
 )
 
 if TYPE_CHECKING:
-    from metaseed_hub.ui.metaseed_ui import AppState
+    from metaseed.session.state import AppState
 
 logger = logging.getLogger("metaseed_hub")
 
