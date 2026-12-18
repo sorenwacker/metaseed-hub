@@ -4,7 +4,7 @@ from datetime import date, datetime
 from unittest.mock import Mock
 
 from fastapi import Request
-from metaseed.ui.state import AppState, TreeNode
+from metaseed.session.state import AppState, TreeNode
 
 from metaseed_hub.ui.helpers import (
     build_entity_form_context,

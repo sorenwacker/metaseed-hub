@@ -671,7 +671,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         session: SessionDep,
     ) -> Response:
         """Download the draft's model as Markdown, a fields CSV or an ``xlsx`` workbook."""
-        from metaseed_hub.ui.metaseed_ui import documentation_download
+        from metaseed_hub.ui.services.documentation import documentation_response
         from metaseed_hub.ui.spec_builder.access import (
             get_user_context,
             load_state_for_draft,
@@ -686,7 +686,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
             raise
         if state.spec is None:
             raise HTTPException(status_code=400, detail="No spec in progress")
-        download: Response = documentation_download(state.spec, format_type)
+        download: Response = documentation_response(state.spec, format_type)
         return download
 
     async def _download(

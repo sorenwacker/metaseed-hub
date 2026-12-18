@@ -295,7 +295,7 @@ async def test_a_workbook_imported_against_a_draft_reads_its_sheets(
     choice was resolved; a draft's name loads nothing, so every sheet was
     unknown and the import said the workbook came from another profile."""
     from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
-    from metaseed.ui.services.export import build_workbook_from_facade
+    from metaseed.workbook.export import build_workbook_from_facade
 
     from metaseed_hub.ui.spec_builder.state import SpecBuilderState
     from tests.factories import make_spec_draft
@@ -359,7 +359,7 @@ async def test_a_workbook_imports_into_a_dataset_of_a_published_spec(
 ) -> None:
     """A dataset of a published spec, exported to Excel and imported back."""
     from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
-    from metaseed.ui.services.export import build_workbook_from_facade
+    from metaseed.workbook.export import build_workbook_from_facade
 
     from metaseed_hub.ui.spec_builder.state import SpecBuilderState
     from tests.factories import make_spec

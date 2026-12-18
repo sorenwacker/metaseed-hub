@@ -11,6 +11,7 @@ from typing import Annotated, Any
 from fastapi import File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from metaseed.facade import ProfileFacade
+from metaseed.session.state import AppState
 from metaseed.specs.versioning import version_sort_key
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -45,7 +46,6 @@ from metaseed_hub.ui.helpers import (
     save_dataset_state,
 )
 from metaseed_hub.ui.helpers.spec_hash import bound_profile_spec, dataset_profile_spec
-from metaseed_hub.ui.metaseed_ui import AppState
 from metaseed_hub.ui.render import render_template
 from metaseed_hub.ui.security import csrf_error_response, validate_csrf_or_error
 from metaseed_hub.ui.services.repository_import import (

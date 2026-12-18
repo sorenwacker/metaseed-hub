@@ -12,8 +12,8 @@ standalone application, while the hub kept exporting bare grids. The library
 now builds from a facade, which is what both applications hold, and what
 remains here is the one genuinely hub-specific thing — what the file is called.
 
-The builder comes through ``metaseed_hub.ui.metaseed_ui``, the hub's single
-import boundary to metaseed's internal UI layer, rather than directly.
+The builder is ``metaseed.workbook.export.build_workbook_from_facade``, which
+metaseed declares for integrators.
 """
 
 from __future__ import annotations
@@ -24,11 +24,10 @@ from typing import TYPE_CHECKING
 
 import yaml
 from metaseed import MetaseedClient, ProfileFacade
+from metaseed.workbook.export import build_workbook_from_facade
 
 if TYPE_CHECKING:
     from openpyxl.workbook import Workbook
-
-from metaseed_hub.ui.metaseed_ui import build_workbook_from_facade
 
 __all__ = ["build_workbook", "export_to_bytes", "export_to_yaml", "generate_filename"]
 

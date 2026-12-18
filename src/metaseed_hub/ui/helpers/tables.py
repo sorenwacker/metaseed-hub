@@ -3,7 +3,8 @@
 import logging
 from typing import Any
 
-from metaseed_hub.ui.metaseed_ui import AppState, TreeNode, heading_note
+from metaseed.session.state import AppState, TreeNode
+from metaseed.specs.heading_note import heading_note
 
 logger = logging.getLogger("metaseed_hub")
 

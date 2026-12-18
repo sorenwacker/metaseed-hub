@@ -9,7 +9,7 @@ import uuid
 from html import escape
 from typing import Any
 
-from metaseed_hub.ui.metaseed_ui import TreeNode
+from metaseed.session.state import TreeNode
 
 # Primitive types that are not entity types
 PRIMITIVE_TYPES = {"string", "integer", "float", "boolean", "date", "datetime", "uri"}

@@ -3,11 +3,11 @@
 import logging
 from typing import TYPE_CHECKING, Any
 
+from metaseed.session.state import AppState
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.models import Dataset, DatasetVersion, User
 from metaseed_hub.ui.helpers.tree import serialize_tree
-from metaseed_hub.ui.metaseed_ui import AppState
 
 if TYPE_CHECKING:
     from collections.abc import Callable

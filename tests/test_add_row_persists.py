@@ -16,7 +16,7 @@ import uuid
 
 import pytest
 from metaseed import MetaseedClient
-from metaseed.ui.state import AppState, TreeNode
+from metaseed.session.state import AppState, TreeNode
 
 from metaseed_hub.ui.helpers.tree import CacheDesyncError, serialize_tree
 

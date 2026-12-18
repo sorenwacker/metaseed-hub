@@ -128,7 +128,7 @@ def test_an_ontology_column_carries_its_lookup_in_the_table() -> None:
 def test_a_new_row_ontology_cell_is_wired_for_lookup() -> None:
     """The "+ Add Row" builder produced plain inputs; an ontology cell in a new
     row now carries the ontology lookup attributes too."""
-    from metaseed.ui.state import TreeNode
+    from metaseed.session.state import TreeNode
 
     from metaseed_hub.ui.routes.table_rows import _build_entity_row_html
 

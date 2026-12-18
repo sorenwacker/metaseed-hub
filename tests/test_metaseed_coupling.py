@@ -58,10 +58,10 @@ def test_only_the_boundary_module_imports_metaseed_ui() -> None:
 
 
 def test_boundary_module_exports_the_remaining_internals() -> None:
-    """The boundary module must exist and expose the names routes rely on."""
+    """The boundary module must exist and expose the asset directories the hub mounts."""
     from metaseed_hub.ui import metaseed_ui
 
-    for name in ("AppState", "TreeNode", "METASEED_STATIC_DIR", "METASEED_TEMPLATES_DIR"):
+    for name in ("METASEED_STATIC_DIR", "METASEED_TEMPLATES_DIR"):
         assert hasattr(metaseed_ui, name), f"metaseed_ui must export {name}"
     assert metaseed_ui.METASEED_STATIC_DIR.is_dir()
     assert metaseed_ui.METASEED_TEMPLATES_DIR.is_dir()

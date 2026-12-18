@@ -11,7 +11,7 @@ is present in the serialized output.
 from typing import Any
 
 from metaseed import MetaseedClient
-from metaseed.ui.state import AppState
+from metaseed.session.state import AppState
 
 from metaseed_hub.ui.helpers.tree import (
     add_entity_node,

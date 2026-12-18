@@ -20,9 +20,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 if TYPE_CHECKING:
     from metaseed.facade import ProfileFacade
+    from metaseed.session.state import AppState, TreeNode
 
     from metaseed_hub.auth import TokenUser
-    from metaseed_hub.ui.metaseed_ui import AppState, TreeNode
 
 from metaseed_hub.models import Dataset
 from metaseed_hub.ui.helpers import save_dataset_state
