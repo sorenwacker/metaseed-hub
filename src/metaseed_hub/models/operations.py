@@ -8,13 +8,15 @@ if TYPE_CHECKING:
     # there is nothing to form a cycle.
     from .identity import User
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from sqlalchemy import (
+    Date,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
     func,
@@ -171,3 +173,19 @@ class ErrorEvent(Base):
     )
 
     user: Mapped["User | None"] = relationship("User")
+
+
+class McpToolCalls(Base):
+    """How many calls one MCP tool received on one day.
+
+    A count, not a log: no caller, arguments or result is stored, so the figure
+    answers which tools agents use without recording what they did. A call is
+    counted once its credential is accepted (``metaseed_hub.mcp._usage``).
+    """
+
+    __tablename__ = "mcp_tool_calls"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    """The server's UTC date of the calls."""
+    tool: Mapped[str] = mapped_column(String(100), primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

@@ -28,7 +28,7 @@ from .identity import Tenant, User, UserFeature
 from .import_jobs import ImportJob
 from .mixins import SoftDeleteMixin, TimestampMixin
 from .notifications import Notification
-from .operations import ApiToken, ErrorEvent, SeekConnection
+from .operations import ApiToken, ErrorEvent, McpToolCalls, SeekConnection
 from .releases import DatasetRelease
 from .specs import (
     Spec,
@@ -54,6 +54,7 @@ __all__ = [
     "ErrorEvent",
     "GroupMembership",
     "ImportJob",
+    "McpToolCalls",
     "Notification",
     "ReactionType",
     "SeekConnection",
