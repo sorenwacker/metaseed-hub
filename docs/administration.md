@@ -10,12 +10,13 @@ Open it at `/hub/admin/`.
 |---------|----------|
 | **System Overview** | Total active users and total datasets |
 | **Active users (last 30 days)** | Users who signed in, and users who saved a dataset version, in the last 30 days |
+| **MCP use (last 30 days)** | Users who called a tool on the MCP endpoint, tool calls per day, and tool calls per tool, in the last 30 days |
 | **Users over time** | Registered users at the end of each month |
 | **Specifications** | Built-in profiles, published specifications by audience, and drafts by sharing state |
 | **Datasets** | Datasets by sharing state and by the kind of profile they are built on |
 | **Sharing** | Shares with individuals and with collaborations, in total and per collaboration |
 | **Activity (Last 30 Days)** | Daily counts of user registrations and dataset creations |
-| **User Directory** | Registered users with email, display name, registration date, dataset count, specification count, shares received, and last sign-in |
+| **User Directory** | Registered users with email, display name, registration date, dataset count, specification count, shares received, last sign-in, and last MCP call |
 
 The dashboard reports aggregated counts and directory information only; it does not expose the contents of users' datasets.
 
@@ -32,6 +33,18 @@ Withdrawn and unpublished specifications are excluded, so the column reports wha
 ### Active users
 
 The hub does not record each request, so it cannot say who used it in a period. The section reports two counts that it can measure and labels each for what it is. **Signed in** counts users whose last sign-in falls in the last 30 days; a user who has stayed signed in since an earlier sign-in is not counted. **Saved a dataset** counts the distinct users who saved at least one dataset version in the last 30 days. A user who only read content in that period appears in neither count.
+
+### MCP use
+
+The hub counts calls to the tools of its [MCP endpoint](mcp.md) (`/hub/mcp`). For each day it stores how many calls each tool received, and for each user the time of their last call. It stores nothing else about a call: not its arguments, the dataset or specification it touched, or its result. A call is counted once its credential is accepted, whether or not the tool then succeeds; a call with a missing or refused credential is not counted. The REST API is not counted here, although it accepts the same tokens.
+
+| Figure | Counts |
+|--------|--------|
+| **Users** | Users whose last MCP call falls in the last 30 days. Every call updates the time, so this is every user who called a tool in that period. |
+| **Calls per day** | Tool calls on each of the last 30 days, by the server's UTC date |
+| **Calls per tool** | Tool calls per tool over the last 30 days, most called first |
+
+Calls made before the hub version that added this count were not recorded. The **Last MCP call** column of the User Directory shows each user's last call, or *Never*.
 
 ### Users over time
 
