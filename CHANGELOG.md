@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **`make next` runs the hub against metaseed's unreleased main** in a container on `localhost:7001`: metaseed's wheels built from a checkout, installed over the locked environment as a deploy installs the hub, against the development stack, so the browser tests show before a metaseed release what the hub must change to take it (`docs/developer/contributing.md`). The port is published on the host's 127.0.0.1 only and the build context is an allowlist without `.env`; `tests/test_the_next_metaseed_container_stays_local.py` holds both.
+
 ### Fixed
 - **The spec builder accepts a field name with a hyphen, as metaseed does** (#398). The hub carried its own copies of six spec-builder helpers (`create_empty_spec`, `clone_spec`, `spec_to_yaml`, `list_available_templates`, `validate_entity_name`, `validate_field_name`); its `validate_field_name` refused `sample-id`, which metaseed's spec builder accepts and saves. The hub now calls metaseed's; for the 17 shipped profiles the YAML, the template list and an empty specification are identical to the copies'. `tests/test_no_forked_code.py` reads the library's function names from the installed package instead of a hand-kept list, so a new copy fails it; four known copies of metaseed's UI services are listed with #397.
 - **A repository import job no longer holds a database transaction while the repository answers** (#383). Its first read opened a transaction that stayed open across the first fetch, holding a pooled connection and its locks for as long as the repository took.
