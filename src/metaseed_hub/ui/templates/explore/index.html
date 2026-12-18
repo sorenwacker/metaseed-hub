@@ -105,11 +105,13 @@
                 <button class="btn btn-sm" onclick="ERD.exportPng(currentProfiles.join('_vs_').replaceAll('/', '-'), visibleLegend())"
                         data-testid="export-png"
                         title="Download the whole graph as a PNG image">PNG</button>
-                <button class="btn btn-sm" onclick="exportModel('markdown')"
-                        title="The model of the first profile as Markdown: every entity, root first, with its fields, descriptions, constraints and examples">MD</button>
-                <button class="btn btn-sm" onclick="exportModel('csv')"
-                        title="The fields of the first profile as CSV, one row per field">CSV</button>
-                <button class="btn btn-sm" onclick="exportModel('xlsx')"
+                <button class="btn btn-sm" onclick="exportReport('markdown')" data-testid="export-markdown"
+                        title="One profile: its model as Markdown. Two: the comparison report">MD</button>
+                <button class="btn btn-sm" onclick="exportReport('csv')" data-testid="export-csv"
+                        title="One profile: its fields, one row per field. Two: the comparison, one row per change">CSV</button>
+                <button class="btn btn-sm" id="export-html" onclick="exportReport('html')" data-testid="export-html"
+                        style="display: none;" title="The comparison report as a web page">HTML</button>
+                <button class="btn btn-sm" id="export-xlsx" onclick="exportModel('xlsx')"
                         title="The model of the first profile as an Excel workbook: Entities, Fields and Rules sheets">XLSX</button>
             </div>
         </div>
@@ -177,6 +179,21 @@ let currentProfiles = [];
 function exportModel(format) {
     if (!currentProfiles.length) return;
     window.location.href = `${BASE_URL}/explore/doc/${format}/${currentProfiles[0]}`;
+}
+
+// One profile documents its model; two give the comparison report (#408).
+// The HTML report is a page, so it opens in a tab of its own.
+function exportReport(format) {
+    if (currentProfiles.length < 2) {
+        exportModel(format);
+        return;
+    }
+    const url = `${BASE_URL}/explore/report/${format}/${currentProfiles.join(',')}`;
+    if (format === 'html') {
+        window.open(url, '_blank', 'noopener');
+    } else {
+        window.location.href = url;
+    }
 }
 let comparisonData = null;
 let originalGraphData = null;
@@ -263,6 +280,8 @@ async function runComparison() {
         renderRules(data.graph.rules || {}, profiles[0], data.graph.rule_diffs || []);
         renderProfileMeta(data.graph.profiles_meta || {}, profiles[0]);
 
+        document.getElementById('export-xlsx').style.display = exploreMode ? '' : 'none';
+        document.getElementById('export-html').style.display = exploreMode ? 'none' : '';
         if (exploreMode) {
             document.getElementById('filter-section').style.display = 'none';
             document.getElementById('compare-legend').style.display = 'none';

@@ -7,13 +7,15 @@ tenant-scoped loading of database-backed specs.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
-from metaseed.specs.loader import SpecLoader
+from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.specs.merge import DiffVisualizer, SpecComparator
+from metaseed.specs.merge.change_report import comparison_report
 from metaseed.specs.schema import ProfileSpec
 from metaseed.specs.versioning import version_sort_key
 from sqlalchemy import and_, case, or_, select
@@ -24,6 +26,9 @@ from metaseed_hub.database import get_session
 from metaseed_hub.ui.spec_builder.state import dict_to_spec
 
 logger = logging.getLogger(__name__)
+
+#: A comparison report is of two profiles or more.
+_A_PAIR = 2
 
 
 def _extract_spec_data(raw_data: dict[str, Any]) -> dict[str, Any]:
@@ -588,5 +593,61 @@ def create_explore_router(templates: Jinja2Templates) -> APIRouter:
             return JSONResponse({"error": f"No profile {profile} you can open"}, status_code=404)
         download: Response = documentation_download(loaded[1], format_type)
         return download
+
+    @router.get("/report/{format_type}/{profiles:path}", response_model=None)
+    async def get_comparison_report(
+        request: Request,
+        format_type: str,
+        profiles: str,
+        session: Annotated[AsyncSession, Depends(get_session)],
+    ) -> Response:
+        """The comparison of two or more profiles as Markdown, CSV or HTML (#408).
+
+        metaseed's report, read through the loader the explorer compares with,
+        so it covers exactly the specs the caller may open; one the caller may
+        not open is not found. Markdown and CSV download; HTML opens as a page.
+        """
+        from metaseed_hub.ui.dependencies import (
+            AuthRequiredError,
+            get_current_user_from_cookie,
+            get_tenant_for_user,
+        )
+
+        user = await get_current_user_from_cookie(request)
+        if not user:
+            raise AuthRequiredError()
+        requested = profiles.split(",")
+        if len(requested) < _A_PAIR:
+            return PlainTextResponse(
+                "A comparison report needs two profiles; /explore/doc documents one.",
+                status_code=400,
+            )
+        tenant = await get_tenant_for_user(session, user)
+        db_specs, profile_tuples = await load_profiles_for_comparison(
+            session,
+            requested,
+            tenant.id if tenant else None,
+            user_id=await _db_user_id_of(session, user),
+        )
+        try:
+            content = comparison_report(
+                profile_tuples, format_type, loader=HubSpecLoader(db_specs=db_specs)
+            )
+        except SpecLoadError as missing:
+            # The message quotes what the caller sent; as text it is not markup.
+            return PlainTextResponse(str(missing), status_code=404)
+
+        kind = format_type if format_type in ("csv", "html") else "markdown"
+        if kind == "html":
+            return Response(content, media_type="text/html")
+        name = "-vs-".join(
+            re.sub(r"[^\w.-]+", "-", f"{key}-{version}") for key, version in profile_tuples
+        )
+        extension = "md" if kind == "markdown" else "csv"
+        return Response(
+            content,
+            media_type="text/csv" if kind == "csv" else "text/markdown",
+            headers={"Content-Disposition": f'attachment; filename="{name}.{extension}"'},
+        )
 
     return router
