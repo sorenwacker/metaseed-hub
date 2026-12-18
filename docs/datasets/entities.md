@@ -26,6 +26,8 @@ An entity with more than 50 direct children lists the first 50. A **Show more** 
 2. The form groups **Required Fields** (marked with `*`) and **Optional Fields**, which are collapsed by default. Hover a field's label for its note: the description, whether it is required, its type, an example, and its pattern, range, allowed values and the rules that name it, the same note a table heading shows.
 3. Edit the values and click **Save**. Each save records a new [version](versions.md).
 
+A form with values typed and not yet saved asks before it is left: **← Overview**, **Back to parent** and another entity in the tree each open a confirmation first. Cancel keeps the form and what was typed; OK leaves it and drops the changes. Closing or reloading the browser tab asks the same through the browser's own prompt. **Save**, a cell in an inline table and **+ Add** keep the form and do not ask. The warning is metaseed's own script, `unsaved-form.js`, which the hub loads on every page.
+
 A value the profile does not accept, such as text in a number field or an ORCID entered as a URL where the profile expects the bare identifier, is saved as typed rather than rejected or discarded. The form shows the problem as a warning after saving. Cells in inline tables, bulk edits and pasted blocks are saved as typed in the same way, without a warning; the problem is reported the next time you run [validation](#validating).
 
 Some fields are constrained to ontology terms. These provide a search box; see [Ontology lookup](../reference/ontology-lookup.md).
