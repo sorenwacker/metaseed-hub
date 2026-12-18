@@ -11,10 +11,10 @@ from __future__ import annotations
 from io import BytesIO
 
 from metaseed import MetaseedClient
+from metaseed.session.state import AppState
 
 from metaseed_hub.ui.helpers.entity_import import add_entities_in_order
 from metaseed_hub.ui.helpers.uploads import parse_workbook_sheets
-from metaseed_hub.ui.metaseed_ui import AppState
 from metaseed_hub.ui.services.export import build_workbook
 
 

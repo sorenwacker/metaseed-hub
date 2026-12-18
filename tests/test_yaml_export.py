@@ -12,12 +12,12 @@ from unittest.mock import AsyncMock, patch
 import yaml
 from fastapi.testclient import TestClient
 from metaseed import MetaseedClient
+from metaseed.session.state import AppState
 
 from metaseed_hub.auth import TokenUser
 from metaseed_hub.main import create_app
 from metaseed_hub.ui.helpers import add_entities_in_order, group_entities_by_type
 from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade, save_dataset_state
-from metaseed_hub.ui.metaseed_ui import AppState
 from metaseed_hub.ui.services.export import export_to_yaml, generate_filename
 
 _TOKEN = TokenUser(sub="kc-1", email="u@example.org", name="U", roles=[])

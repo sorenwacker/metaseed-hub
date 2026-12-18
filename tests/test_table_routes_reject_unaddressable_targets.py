@@ -22,8 +22,8 @@ from typing import Any
 
 import pytest
 from metaseed import MetaseedClient
+from metaseed.session.state import AppState
 
-from metaseed_hub.ui.metaseed_ui import AppState
 from metaseed_hub.ui.routes import table as table_routes
 
 

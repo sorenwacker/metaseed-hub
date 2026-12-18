@@ -25,8 +25,8 @@ from typing import Any
 import pytest
 from fastapi.responses import HTMLResponse
 from metaseed import MetaseedClient
+from metaseed.session.state import AppState
 
-from metaseed_hub.ui.metaseed_ui import AppState
 from metaseed_hub.ui.routes import table as table_routes
 
 ORCID_URL = "https://orcid.org/0009-0001-6343-6990"
