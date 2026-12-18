@@ -868,25 +868,25 @@ def register_spec_tools(  # noqa: C901
     async def spec_export(
         format: str, draft: str = "", profile: str = "", version: str = ""
     ) -> str:
-        """Return a specification as documentation: Markdown or an Excel workbook.
+        """Return a specification as documentation: Markdown, a fields CSV or a workbook.
 
         The documentation the spec builder and the explorer download. Name
         either one of your drafts, or a profile and version from list_profiles.
 
         Args:
-            format: ``markdown`` or ``xlsx``.
+            format: ``markdown``, ``csv`` or ``xlsx``.
             draft: The draft's name in the caller's account.
             profile: A built-in or published profile's name.
             version: That profile's version.
 
         Returns:
-            The Markdown text, or for a workbook JSON with ``filename``,
+            The Markdown or CSV text, or for a workbook JSON with ``filename``,
             ``media_type``, ``encoding`` and the base64 ``content``, as
             metaseed's own MCP server returns them.
         """
         import base64
 
-        from metaseed.specs.documentation import DOCUMENTATION_FORMATS, profile_documentation
+        from metaseed.specs.documentation import DOCUMENTATION_FORMATS, documentation_file
 
         if format not in DOCUMENTATION_FORMATS:
             raise ValueError(f"format must be one of {', '.join(DOCUMENTATION_FORMATS)}")
@@ -901,16 +901,16 @@ def register_spec_tools(  # noqa: C901
                 spec = await profile_spec(
                     session, profile, version, prefer_tenant=user.tenant_id, for_user_id=user.id
                 )
-        content = profile_documentation(spec, format)
-        if format == "markdown":
-            markdown: str = content.decode()
-            return markdown
+        file = documentation_file(spec, format)
+        if file.is_text:
+            text: str = file.content.decode()
+            return text
         return json.dumps(
             {
-                "filename": f"{spec.name}-{spec.version}.xlsx",
-                "media_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "filename": file.filename,
+                "media_type": file.media_type,
                 "encoding": "base64",
-                "content": base64.b64encode(content).decode("ascii"),
+                "content": base64.b64encode(file.content).decode("ascii"),
             }
         )
 
