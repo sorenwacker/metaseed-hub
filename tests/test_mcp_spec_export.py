@@ -1,4 +1,4 @@
-"""``spec_export`` over MCP: a specification as Markdown or an Excel workbook.
+"""``spec_export`` over MCP: a specification as Markdown, a fields CSV or a workbook.
 
 The documentation is metaseed's library exporter, the one the spec builder and
 the explorer download, so these assert the hub's part: which specifications a
@@ -13,7 +13,7 @@ import io
 import json
 
 import pytest
-from metaseed.specs.documentation import profile_markdown
+from metaseed.specs.documentation import documentation_file, profile_markdown
 from metaseed.specs.loader import SpecLoader
 from openpyxl import load_workbook
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -66,12 +66,24 @@ class TestSpecExport:
 
         assert markdown == profile_markdown(SpecLoader().load_profile("1.2", "miappe"))
 
+    async def test_a_profile_exports_its_fields_as_csv_text(
+        self, server, session: AsyncSession
+    ) -> None:
+        secret = await _drafting(server, session, slug="export08", name="Fields")
+        export = await _tool(server, "spec_export")
+
+        with _calling_with(secret):
+            csv_text = await export("csv", profile="miappe", version="1.2")
+
+        spec = SpecLoader().load_profile("1.2", "miappe")
+        assert csv_text == documentation_file(spec, "csv").content.decode()
+
     async def test_another_users_draft_is_not_exported(self, server, session: AsyncSession) -> None:
         await _built(server, session, slug="export04", name="Private")
         stranger = await _drafting(server, session, slug="export05", name="Own")
         export = await _tool(server, "spec_export")
 
-        with _calling_with(stranger), pytest.raises(ValueError):
+        with _calling_with(stranger), pytest.raises(ValueError, match="No specification draft"):
             await export("markdown", draft="Private")
 
     async def test_a_draft_and_a_profile_together_are_refused(
