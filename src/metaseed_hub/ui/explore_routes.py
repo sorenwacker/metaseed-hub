@@ -633,9 +633,8 @@ def create_explore_router(templates: Jinja2Templates) -> APIRouter:
                 profile_tuples, format_type, loader=HubSpecLoader(db_specs=db_specs)
             )
         except SpecLoadError:
-            # The loader's message stays in the log: it can name more than the
-            # caller sent.
-            logger.info("comparison report: a profile of %s did not load", requested, exc_info=True)
+            # A fixed sentence: the loader's message can name more than the
+            # caller sent, and an unknown profile is no fault worth a log line.
             return PlainTextResponse(
                 "A profile in this comparison does not exist, or you may not open it.",
                 status_code=404,
