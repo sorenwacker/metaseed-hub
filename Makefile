@@ -1,4 +1,4 @@
-.PHONY: dev test lint docs clean up down db-migrate db-wait setup-keycloak reset
+.PHONY: dev next test lint docs clean up down db-migrate db-wait setup-keycloak reset
 
 up:
 	docker compose up -d
@@ -32,6 +32,19 @@ dev: up db-migrate
 	# cut a running background job short mid-test. 127.0.0.1 because the
 	# development SECRET_KEY is public (docs/developer/architecture.md).
 	uv run uvicorn metaseed_hub.main:app --reload --reload-dir src --host 127.0.0.1 --port 7001
+
+# The hub on :7001 with metaseed's unreleased main from METASEED_DIR, in a
+# container, against the running development stack (`make up` first). The
+# metaseed wheels are built as a release builds them; the browser tests then
+# run against it as against `make dev` (docs/developer/contributing.md).
+METASEED_DIR ?= ../metaseed
+next: db-wait
+	WHEELS=$$(mktemp -d) && cd $(METASEED_DIR) && uv build --all-packages --wheel -o $$WHEELS \
+		&& cd $(CURDIR) && docker build -f docker/hub-next.Dockerfile -t metaseed-hub-next \
+		--build-context wheels=$$WHEELS \
+		--build-arg HUB_VERSION=$$(uvx --from setuptools-scm python -m setuptools_scm) .
+	docker run --rm --name metaseed-hub-next --env-file .env \
+		--add-host host.docker.internal:host-gateway -p 127.0.0.1:7001:7001 metaseed-hub-next
 
 test:
 	uv run pytest -m "not selenium"
