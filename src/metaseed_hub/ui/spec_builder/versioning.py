@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi.responses import HTMLResponse
 from metaseed.specs import compare_specs, declared_bump, required_bump
 from metaseed.specs.versioning import (
+    bump_satisfies,
     check_profile_version,
     other_spelling,
     parse_profile_version,
@@ -44,9 +45,6 @@ if TYPE_CHECKING:
     from metaseed_hub.models import Spec
 
 logger = logging.getLogger(__name__)
-
-_BUMP_RANK = {"downgrade": -1, "none": 0, "patch": 1, "minor": 2, "major": 3}
-"""How much compatibility each bump claims, so claims can be compared."""
 
 
 class SpecVersionError(Exception):
@@ -186,7 +184,7 @@ def bump_refusal(old: ProfileSpec, new: ProfileSpec) -> BumpRefusal | None:
         return None
 
     declared = declared_bump(old.version, new.version)
-    if _BUMP_RANK[declared] >= _BUMP_RANK[required]:
+    if bump_satisfies(declared, required):
         return None
 
     comparison = compare_specs(old, new)
