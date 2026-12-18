@@ -12,9 +12,9 @@ from __future__ import annotations
 from typing import Any
 
 from metaseed import MetaseedClient
+from metaseed.session.state import AppState
 
 from metaseed_hub.ui.helpers import add_entities_in_order
-from metaseed_hub.ui.metaseed_ui import AppState
 
 
 def _placed(person_field: str) -> dict[str, Any]:

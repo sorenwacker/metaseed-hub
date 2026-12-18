@@ -10,11 +10,11 @@ import re
 
 from jinja2 import Environment, FileSystemLoader
 from metaseed import MetaseedClient
+from metaseed.session.state import AppState
 
 from metaseed_hub.ui.app import TEMPLATES_DIR
 from metaseed_hub.ui.helpers.tables import build_inline_tables
 from metaseed_hub.ui.helpers.text import humanize_field_name
-from metaseed_hub.ui.metaseed_ui import AppState
 
 
 def _cells() -> dict[str, str]:

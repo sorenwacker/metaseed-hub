@@ -11,11 +11,12 @@ from __future__ import annotations
 from pathlib import Path
 
 from metaseed import MetaseedClient
+from metaseed.session.state import AppState
+from metaseed.specs.heading_note import heading_note
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.schema import applies_to_entity
 
 from metaseed_hub.ui.helpers.tables import build_inline_tables
-from metaseed_hub.ui.metaseed_ui import AppState, heading_note
 
 TEMPLATE = (
     Path(__file__).resolve().parents[1] / "src/metaseed_hub/ui/templates/partials/inline_table.html"

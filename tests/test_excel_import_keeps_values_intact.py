@@ -22,10 +22,10 @@ from io import BytesIO
 from typing import Any
 
 from metaseed import MetaseedClient
+from metaseed.session.state import AppState
 from metaseed.workbook.export import build_workbook_from_facade
 
 from metaseed_hub.ui.helpers import add_entities_in_order, parse_workbook_sheets
-from metaseed_hub.ui.metaseed_ui import AppState
 
 #: A value Excel would evaluate as a formula, so the export escapes it.
 FORMULA_TITLE = "=cmd|calc"

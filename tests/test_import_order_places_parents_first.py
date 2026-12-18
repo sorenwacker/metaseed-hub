@@ -27,11 +27,11 @@ from typing import Any
 
 import yaml
 from metaseed.profiles import ProfileFactory
+from metaseed.session.state import AppState
 from metaseed.workbook.export import build_workbook_from_facade
 
 from metaseed_hub.ui.helpers import add_entities_in_order, parse_workbook_sheets
 from metaseed_hub.ui.helpers.entity_import import _child_types, _containment_order
-from metaseed_hub.ui.metaseed_ui import AppState
 from metaseed_hub.ui.routes.dataset.crud import find_example_dir
 
 #: The ENA example metaseed-ena ships, read from the installed plugin: it is the

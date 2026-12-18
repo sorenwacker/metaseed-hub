@@ -528,10 +528,10 @@ class TestParseWorkbookSheets:
         """
         from io import BytesIO
 
+        from metaseed.session.state import AppState
         from openpyxl import Workbook
 
         from metaseed_hub.ui.helpers import parse_workbook_sheets
-        from metaseed_hub.ui.metaseed_ui import AppState
 
         workbook = Workbook()
         sheet = workbook.active
