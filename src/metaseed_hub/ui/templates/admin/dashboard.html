@@ -230,6 +230,7 @@
                     <th title="Published specifications this user authored, wherever they live">Specs</th>
                     <th title="Datasets, specifications and drafts this user holds the editor or viewer role on">Shared with them</th>
                     <th title="When the user last completed sign-in, not their last request">Last sign-in</th>
+                    <th title="When the user last called a tool on the MCP endpoint">Last MCP call</th>
                 </tr>
             </thead>
             <tbody>
@@ -244,6 +245,7 @@
                     {# Null for accounts that predate this column; say so rather
                        than showing a dash that reads as "no data available". #}
                     <td>{{ u.last_login_at.strftime('%Y-%m-%d %H:%M') if u.last_login_at else 'Never' }}</td>
+                    <td>{{ u.last_mcp_call_at.strftime('%Y-%m-%d %H:%M') if u.last_mcp_call_at else 'Never' }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
