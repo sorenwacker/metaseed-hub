@@ -7,7 +7,7 @@ one counts, and what it cannot, is described in ``docs/administration.md``.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import ColumnElement, Select, exists, func, select
@@ -19,6 +19,7 @@ from metaseed_hub.models import (
     DatasetCollaborationGrant,
     DatasetMember,
     DatasetVersion,
+    McpToolCalls,
     Spec,
     SpecCollaborationGrant,
     SpecDraft,
@@ -81,6 +82,21 @@ class ActiveUsers:
 
     signed_in: int
     saved_a_dataset: int
+
+
+@dataclass(frozen=True)
+class McpUse:
+    """MCP tool calls in the last 30 days; see docs/administration.md, MCP use.
+
+    Attributes:
+        users: Users whose last MCP call falls in the window.
+        calls_by_day: ``(day, calls)`` for each day with calls, newest first.
+        calls_by_tool: ``(tool, calls)`` per tool, most called first.
+    """
+
+    users: int
+    calls_by_day: tuple[tuple[date, int], ...]
+    calls_by_tool: tuple[tuple[str, int], ...]
 
 
 _MEMBERS = (DatasetMember, SpecMember, SpecDraftMember)
@@ -281,4 +297,44 @@ async def active_users(session: AsyncSession, *, now: datetime) -> ActiveUsers:
                 DatasetVersion.created_at >= since, DatasetVersion.created_by_id.is_not(None)
             ),
         ),
+    )
+
+
+async def mcp_use(session: AsyncSession, *, now: datetime) -> McpUse:
+    """Count MCP callers and tool calls in the last 30 days.
+
+    The window is the 30 UTC dates ending with ``now``'s, the dates the counts
+    are stored under.
+
+    Args:
+        session: Database session.
+        now: The current time.
+
+    Returns:
+        The callers, the calls per day and the calls per tool.
+    """
+    since = now - ACTIVE_WINDOW
+    in_window = McpToolCalls.day > since.date()
+    calls = func.sum(McpToolCalls.calls)
+    by_day = await session.execute(
+        select(McpToolCalls.day, calls)
+        .where(in_window)
+        .group_by(McpToolCalls.day)
+        .order_by(McpToolCalls.day.desc())
+    )
+    by_tool = await session.execute(
+        select(McpToolCalls.tool, calls)
+        .where(in_window)
+        .group_by(McpToolCalls.tool)
+        .order_by(calls.desc(), McpToolCalls.tool)
+    )
+    return McpUse(
+        users=await _count(
+            session,
+            select(func.count(User.id)).where(
+                User.deleted_at.is_(None), User.last_mcp_call_at >= since
+            ),
+        ),
+        calls_by_day=tuple((day, int(n)) for day, n in by_day.all()),
+        calls_by_tool=tuple((tool, int(n)) for tool, n in by_tool.all()),
     )

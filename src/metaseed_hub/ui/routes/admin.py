@@ -414,6 +414,7 @@ async def admin_dashboard(
             "specs_in_use": specs_in_use,
             "refused_specs": await refused_specifications(session),
             "active_users": await usage_stats.active_users(session, now=datetime.now(UTC)),
+            "mcp_use": await usage_stats.mcp_use(session, now=datetime.now(UTC)),
             "users_by_month": await usage_stats.users_by_month(session, now=datetime.now(UTC)),
             "spec_totals": await usage_stats.spec_counts(
                 session, builtin=await run_in_threadpool(builtin_profile_versions)

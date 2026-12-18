@@ -16,6 +16,47 @@
     </div>
 </section>
 
+<section class="admin-section" data-testid="admin-mcp-use">
+    <h2>MCP use (last 30 days)</h2>
+    <p class="section-description">Tool calls on the MCP endpoint whose credential was accepted. The REST API is not counted, and calls before the hub began counting are not included.</p>
+    <div class="stats-grid">
+        <div class="stat-card" title="Users whose last MCP call is in the last 30 days">
+            <div class="stat-value">{{ mcp_use.users }}</div>
+            <div class="stat-label">Users</div>
+        </div>
+        <div class="stat-card" title="Tool calls in the last 30 days">
+            <div class="stat-value">{{ mcp_use.calls_by_tool | sum(attribute=1) }}</div>
+            <div class="stat-label">Tool calls</div>
+        </div>
+    </div>
+    {% if mcp_use.calls_by_tool %}
+    <div class="activity-grid">
+        <div class="activity-panel">
+            <h3>Calls per day</h3>
+            <table class="admin-table">
+                <tbody>
+                    {% for day, calls in mcp_use.calls_by_day %}
+                    <tr><td>{{ day.isoformat() }}</td><td>{{ calls }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="activity-panel">
+            <h3>Calls per tool</h3>
+            <table class="admin-table">
+                <tbody>
+                    {% for tool, calls in mcp_use.calls_by_tool %}
+                    <tr><td><code>{{ tool }}</code></td><td>{{ calls }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <p class="empty-state">No MCP tool calls in the last 30 days.</p>
+    {% endif %}
+</section>
+
 <section class="admin-section" data-testid="admin-content-counts">
     <h2>Specifications and datasets</h2>
     <div class="activity-grid">
