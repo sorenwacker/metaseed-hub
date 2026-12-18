@@ -14,6 +14,12 @@ The workflow `.github/workflows/issue-link.yml` fails a pull request whose descr
 
 `make test` runs the suite against the Postgres test database at `localhost:7432` (`METASEED_HUB_TEST_DB_URL` points it elsewhere, for example a separate database per parallel run). The tests run with the settings CI uses: the checkout's `.env`, which holds a deployment's or a developer's values, is not read, so a setting such as `ADMIN_ROLE` there cannot change a test's outcome (#365). A test that depends on a setting sets it itself.
 
+## Testing against the next metaseed
+
+The hub runs the metaseed version its lockfile names, so its tests say nothing about a metaseed change that is merged but not released. `make next` runs the hub on `localhost:7001` in a container with metaseed's main branch: it builds the wheels of a metaseed checkout (`METASEED_DIR`, default `../metaseed`) as a release builds them, installs them over the locked environment as a deployment installs the hub (`uv sync --frozen`, then `alembic upgrade head`), and serves it against the running development stack (`make up` first). The browser tests then run against it as against `make dev` (`uv run pytest -m selenium`). Run it before a metaseed release: what fails is what the hub must change when it takes that release.
+
+Inside the container, `localhost:7080`, `:7432` and `:7379` are forwarded to the host, so the sign-in issuer is `http://localhost:7080` for the browser and the hub alike. The port is published on the host's `127.0.0.1` only, as `make dev` binds it, since the development `SECRET_KEY` is public. The image holds no `.env`; the settings are passed when the container starts. Stop it with `docker stop metaseed-hub-next`.
+
 ## A test fails when the code is wrong
 
 A passing test is evidence only if the same test fails on broken code. Each way a test can pass regardless of what the code does has a gate:
