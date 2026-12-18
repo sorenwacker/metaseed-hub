@@ -73,10 +73,8 @@ NOT_A_COPY: dict[str, str] = {
 #: Copies of library functions not yet removed, each with its issue. The
 #: library's versions take the standalone application's state, not a facade.
 KNOWN_COPIES: dict[str, str] = {
-    "build_graph": "#397",
     "build_inline_tables": "#397",
     "export_to_bytes": "#397",
-    "generate_filename": "#397",
 }
 
 
@@ -85,7 +83,10 @@ def _library_functions() -> set[str]:
     import metaseed
 
     names: set[str] = set()
-    for path in Path(metaseed.__file__).parent.rglob("*.py"):
+    # Every directory of the package, not only the core's: an editable install
+    # keeps each plugin (metaseed.seek, ...) in a directory of its own, while
+    # a release installs them all into one, and the answer must not differ.
+    for path in (file for root in metaseed.__path__ for file in Path(root).rglob("*.py")):
         for node in ast.parse(path.read_text(encoding="utf-8")).body:
             if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
                 if not node.name.startswith("_"):
