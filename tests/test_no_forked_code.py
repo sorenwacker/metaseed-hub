@@ -393,3 +393,26 @@ def test_the_workbook_parser_delegates_to_the_library() -> None:
         "the hub no longer delegates workbook parsing to the library"
     )
     assert "load_workbook" not in source, "workbook reading has crept back into the hub"
+
+
+_BUMPS = {"none", "patch", "minor", "major"}
+
+
+def test_the_hub_ranks_no_version_bumps_itself() -> None:
+    """Whether a declared bump covers the required one is metaseed's answer (#406).
+
+    ``metaseed.specs.versioning.bump_satisfies`` decides it for the MCP
+    ``spec_compare`` tool and the comparison report; a ranking table of the
+    hub's own, a dict keyed by the bump names, would let the publish check
+    answer differently.
+    """
+    offenders = [
+        f"{path.relative_to(HUB_SRC)}:{node.lineno}"
+        for path in _python_files()
+        for node in ast.walk(ast.parse(path.read_text()))
+        if isinstance(node, ast.Dict)
+        and _BUMPS <= {key.value for key in node.keys if isinstance(key, ast.Constant)}
+    ]
+    assert offenders == [], "rank bumps with metaseed's bump_satisfies instead:\n  " + "\n  ".join(
+        offenders
+    )
