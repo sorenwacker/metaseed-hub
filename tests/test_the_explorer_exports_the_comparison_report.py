@@ -54,6 +54,8 @@ async def test_a_profile_the_caller_cannot_open_is_not_found(session) -> None:
     (response,) = await _get(session, "/hub/explore/report/markdown/miappe/1.2,no-such-profile/9.9")
 
     assert response.status_code == 404
+    # A fixed sentence: the loader's exception text stays in the log.
+    assert response.text == "A profile in this comparison does not exist, or you may not open it."
 
 
 def test_the_explorer_offers_it_while_comparing() -> None:
@@ -61,4 +63,15 @@ def test_the_explorer_offers_it_while_comparing() -> None:
 
     for fmt in ("markdown", "csv", "html"):
         assert f"exportReport('{fmt}')" in explore
-    assert "/explore/report/${format}/" in explore
+    assert "exploreUrl('report', format, currentProfiles)" in explore
+
+
+def test_the_explorer_encodes_the_profiles_it_puts_in_a_url() -> None:
+    """A profile name reaches the address bar only URL-encoded, never as markup or a scheme."""
+    explore = (TEMPLATES / "explore" / "index.html").read_text(encoding="utf-8")
+    builder = explore[explore.index("function exploreUrl") :]
+    builder = builder[: builder.index("\n}\n")]
+
+    assert "encodeURIComponent(format)" in builder
+    assert ".map(encodeURIComponent)" in builder
+    assert "location.href = `" not in explore

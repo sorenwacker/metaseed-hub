@@ -77,4 +77,4 @@ def test_the_explorer_and_the_builder_offer_it() -> None:
     for fmt in ("markdown", "csv"):
         assert f"exportReport('{fmt}')" in explore
     one_profile = explore[explore.index("function exportReport") :]
-    assert one_profile.index("exportModel(format)") < one_profile.index("/explore/report/")
+    assert one_profile.index("exportModel(format)") < one_profile.index("exploreUrl('report'")
