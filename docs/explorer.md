@@ -15,6 +15,13 @@ The profile's entities and fields are drawn as an entity–relationship diagram.
 
 The toolbar after **Tree** exports what is shown. **PNG** is the whole diagram as an image, with its legend. **MD**, **CSV** and **XLSX** document the first profile's model: the entities in containment order, root first, each field with its type, whether it is required, description, constraints and example; MD as a Markdown file, CSV as one row per field, XLSX as a workbook with Entities, Fields and Rules sheets. In the spec builder the same three buttons next to **Export** document the draft.
 
+When two profiles are compared, **MD** and **CSV** give the comparison report instead, and **HTML** takes the place of **XLSX**. For two versions of one profile the report is the change report `metaseed compare` gives:
+- the version bump the changes require, and whether the new version's number declares it;
+- the breaking changes;
+- the compatible changes.
+
+MD is the report as a Markdown file, HTML the same report as a web page, and CSV has one row per change, with its target, kind, compatibility, attribute and old and new values. The report covers the specifications you may open, as the diagram does.
+
 ## Comparing two profiles
 
 1. Select a **Base Profile (Reference)**.
