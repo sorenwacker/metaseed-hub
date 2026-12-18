@@ -147,6 +147,8 @@ An agent replaces a whole dataset in one call, and can do it in a loop, so the w
 - **An edit that would drop entities the hub could not read is refused.** If a stored entity does not load — usually because the specification changed and no longer defines its type — it is missing from the dataset the agent sees, and saving over it would delete it. `create_entity`, `update_entity`, `delete_entity` and `batch_create` therefore refuse the whole dataset while that is true, naming how many entities are affected and of which types. `validate_dataset` lists them individually. `save_dataset` still works, because replacing the whole dataset is a deliberate act; use it only once you are content to lose them.
 - **Every write is logged** with the account it acted as.
 
+The hub also counts tool calls for its administrators: the number of calls per tool and day, and the time of your last call. It does not record what a call read or wrote beyond the write log above ([Administration](administration.md#mcp-use)).
+
 A token reaches only its own user's datasets. Another person's dataset is not readable, writable, or deletable, and a name that exists in someone else's account reads as absent.
 
 ## Using a token with the REST API
