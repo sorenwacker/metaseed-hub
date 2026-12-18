@@ -127,6 +127,8 @@
     <script src="/static/js/lookup.js?v={{ version_info.version if version_info else 'dev' }}"></script>
     {# The field-note box over every [data-note]: metaseed's, shared rather than copied. #}
     <script src="/static/js/field-notes.js?v={{ version_info.version if version_info else 'dev' }}"></script>
+    {# A form marked data-unsaved-warning asks before it is left (#410): metaseed's, shared rather than copied. #}
+    <script src="/static/js/unsaved-form.js?v={{ version_info.version if version_info else 'dev' }}"></script>
     {% block scripts %}{% endblock %}
 
     {# Matomo, only when a site id is configured. Cookieless (disableCookies),
