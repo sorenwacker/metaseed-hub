@@ -41,6 +41,7 @@ from metaseed_hub.mcp._ontology_tools import register_ontology_tools
 from metaseed_hub.mcp._profile_tools import register_profile_tools
 from metaseed_hub.mcp._rule_tools import register_rule_tools
 from metaseed_hub.mcp._spec_tools import register_spec_tools
+from metaseed_hub.mcp._usage import CountingFastMCP, note_caller
 from metaseed_hub.models import (
     Dataset,
     Spec,
@@ -112,6 +113,7 @@ async def _caller() -> AsyncIterator[tuple[AsyncSession, User]]:
                 "The OIDC token verified, but no hub account exists for "
                 "it yet; sign in to the hub once first."
             )
+        note_caller(bearer.user.id)
         yield session, bearer.user
 
 
@@ -488,7 +490,8 @@ def create_mcp_server(name: str = "metaseed-hub") -> FastMCP:
     Every tool resolves its own caller, so nothing is shared between the people
     the process is serving.
     """
-    mcp: FastMCP = FastMCP(
+    # Counting, so the admin dashboard can report MCP use (docs/administration.md).
+    mcp: FastMCP = CountingFastMCP(
         name=name,
         instructions=(
             "Datasets and specifications belonging to one hub user, "
