@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **A dataset form with typed values asks before it is left** (#410). **← Overview**, **Back to parent** and another entity in the tree replaced the form and dropped what was typed without a word. The hub now loads metaseed's `unsaved-form.js` (metaseed #845) and marks the entity form with `data-unsaved-warning`, so these ask first; Save, inline-table cells and **+ Add** do not. `tests/test_typed_forms_ask_before_they_are_left.py` and a browser test hold it.
+
 ## [0.95.0] - 261218
 
 ### Added
