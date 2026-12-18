@@ -147,3 +147,29 @@ def test_a_posted_comment_is_listed_on_the_dataset(driver) -> None:  # noqa: F81
             in [c.text for c in d.find_elements(By.CSS_SELECTOR, "#comments-list .comment-content")]
         )
     )
+
+
+#: metaseed's unsaved-form.js asks this before a typed form is replaced (#410).
+LEAVE_QUESTION = "This form has changes that are not saved. Leave it and lose them?"
+
+
+def test_leaving_a_typed_form_asks_first(driver) -> None:  # noqa: F811
+    """#410: ← Overview replaced the form and dropped what was typed, without a word."""
+    dataset_id = _dataset_with_example_data(driver)
+    _open_root_record(driver, dataset_id)
+    typed = f"Typed and not saved {uuid.uuid4().hex[:8]}"
+    title = driver.find_element(By.CSS_SELECTOR, "#entity-edit-form [name='title']")
+    title.clear()
+    title.send_keys(typed)
+    overview = "//button[contains(@class, 'back-btn') and contains(., 'Overview')]"
+
+    _click_text(driver, overview)
+    alert = _wait(driver, 10).until(EC.alert_is_present())
+    assert alert.text == LEAVE_QUESTION
+    alert.dismiss()
+    assert _visible(driver, "#entity-edit-form [name='title']").get_attribute("value") == typed
+
+    _click_text(driver, overview)
+    _wait(driver, 10).until(EC.alert_is_present()).accept()
+    _visible(driver, '.overview-tab[data-tab="history"]')
+    assert not driver.find_elements(By.ID, "entity-edit-form")
