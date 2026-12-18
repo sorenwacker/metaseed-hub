@@ -16,6 +16,7 @@ from metaseed_hub.models import (
     DatasetCollaborationGrant,
     DatasetMember,
     DatasetVersion,
+    McpToolCalls,
     SpecDraftCollaborationGrant,
     SpecDraftMember,
     SpecMember,
@@ -26,6 +27,7 @@ from metaseed_hub.sharing import Role
 from metaseed_hub.usage_stats import (
     active_users,
     dataset_counts,
+    mcp_use,
     share_counts,
     shares_received_by_user,
     spec_counts,
@@ -242,3 +244,29 @@ async def test_the_dashboard_shows_the_figures(session: AsyncSession) -> None:
     assert "<td>Shared with a collaboration</td><td>1</td>" in body
     assert "<td>cropxr</td><td>1</td>" in body
     assert "Shared with them" in body
+
+
+async def test_mcp_use_counts_callers_and_calls_in_30_days(session: AsyncSession) -> None:
+    """Calls and callers inside the window count; older ones and non-callers do not."""
+    await _person(session, "recent", last_mcp_call_at=NOW - timedelta(days=2))
+    await _person(session, "lapsed", last_mcp_call_at=NOW - timedelta(days=31))
+    await _person(session, "never")
+    day = NOW.date()
+    session.add_all(
+        [
+            McpToolCalls(day=day - timedelta(days=1), tool="whoami", calls=3),
+            McpToolCalls(day=day - timedelta(days=1), tool="list_datasets", calls=1),
+            McpToolCalls(day=day - timedelta(days=5), tool="list_datasets", calls=4),
+            McpToolCalls(day=day - timedelta(days=40), tool="whoami", calls=9),
+        ]
+    )
+    await session.flush()
+
+    use = await mcp_use(session, now=NOW)
+
+    assert use.users == 1
+    assert use.calls_by_day == (
+        (day - timedelta(days=1), 4),
+        (day - timedelta(days=5), 4),
+    )
+    assert use.calls_by_tool == (("list_datasets", 5), ("whoami", 3))
