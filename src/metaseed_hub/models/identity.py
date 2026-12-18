@@ -83,6 +83,14 @@ class User(TimestampMixin, SoftDeleteMixin, Base):
         nullable=True,
     )
 
+    # When this person last called an MCP tool with an accepted credential
+    # (metaseed_hub.mcp._usage). Null means no call since the hub began
+    # recording them.
+    last_mcp_call_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+
     # When the hub last read this person's group membership from their identity
     # provider. Null means never, which is not the same as "they are in
     # nothing": a session older than the feature had no reading taken, and
