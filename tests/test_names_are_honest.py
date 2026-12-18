@@ -21,16 +21,35 @@ def _source(rel: str) -> str:
     return (SRC / rel).read_text(encoding="utf-8")
 
 
+#: metaseed's browser-side warning for a form typed into and not yet saved
+#: (#410): the script and the marker it watches. They name no server state.
+_UNSAVED_FORM_NAMES = ("unsaved-form.js", "data-unsaved-warning")
+
+
 def test_no_unsaved_state_is_tracked() -> None:
     """Every edit is saved when made; a flag saying otherwise misled the
-    template into showing an asterisk for a state that never existed."""
+    template into showing an asterisk for a state that never existed.
+
+    What a person types into a form before pressing Save lives in the browser
+    only; metaseed's ``unsaved-form.js`` asks before such a form is left, and
+    its two names are the only use of the word allowed.
+    """
     offenders = [
         f"{path.relative_to(SRC)}:{n}"
         for path in list(SRC.rglob("*.py")) + list(SRC.rglob("*.html"))
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
-        if any(m in line for m in ("has_unsaved_changes", "mark_changed", "mark_saved", "unsaved"))
+        if any(
+            m in _without(line, _UNSAVED_FORM_NAMES)
+            for m in ("has_unsaved_changes", "mark_changed", "mark_saved", "unsaved")
+        )
     ]
     assert not offenders, "\n".join(offenders)
+
+
+def _without(line: str, names: tuple[str, ...]) -> str:
+    for name in names:
+        line = line.replace(name, "")
+    return line
 
 
 def test_nothing_defines_what_nothing_uses() -> None:
