@@ -1,0 +1,9 @@
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src
+!alembic
+!alembic.ini
+**/__pycache__
+!docker/hub-next-start.sh
