@@ -14,8 +14,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
 from metaseed.specs.loader import SpecLoader, SpecLoadError
-from metaseed.specs.merge import DiffVisualizer, SpecComparator
-from metaseed.specs.merge.change_report import comparison_report
+from metaseed.specs.merge import DiffVisualizer, SpecComparator, comparison_report
 from metaseed.specs.schema import ProfileSpec
 from metaseed.specs.versioning import version_sort_key
 from sqlalchemy import and_, case, or_, select
