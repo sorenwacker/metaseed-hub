@@ -17,7 +17,6 @@ import json
 import logging
 from typing import TYPE_CHECKING, Any
 
-from metaseed.agent.mcp.tools.spec_builder import _status as status_summary
 from sqlalchemy import select
 
 from metaseed_hub.mcp._contracts import ProfileSpecResolver
@@ -810,7 +809,7 @@ def register_spec_tools(  # noqa: C901
         async with caller() as (session, user):
             row = await owned_draft(session, user, draft)
             builder = SpecBuilder.from_spec(_loaded_spec(row, draft))
-            return json.dumps(status_summary(builder))
+            return json.dumps(builder.summary())
 
     @mcp.tool()
     async def spec_validate(draft: str) -> str:
