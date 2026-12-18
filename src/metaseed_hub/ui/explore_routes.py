@@ -632,9 +632,14 @@ def create_explore_router(templates: Jinja2Templates) -> APIRouter:
             content = comparison_report(
                 profile_tuples, format_type, loader=HubSpecLoader(db_specs=db_specs)
             )
-        except SpecLoadError as missing:
-            # The message quotes what the caller sent; as text it is not markup.
-            return PlainTextResponse(str(missing), status_code=404)
+        except SpecLoadError:
+            # The loader's message stays in the log: it can name more than the
+            # caller sent.
+            logger.info("comparison report: a profile of %s did not load", requested, exc_info=True)
+            return PlainTextResponse(
+                "A profile in this comparison does not exist, or you may not open it.",
+                status_code=404,
+            )
 
         kind = format_type if format_type in ("csv", "html") else "markdown"
         if kind == "html":

@@ -175,10 +175,18 @@ const profileVersions = {{ profile_versions | tojson | safe }};
 // State
 let currentProfiles = [];
 
+// An export address under the mount. A profile is "<key>/<version>": each part
+// is URL-encoded, so a name reaches the address bar as data, never as markup or
+// a scheme.
+function exploreUrl(kind, format, profiles) {
+    const paths = profiles.map((profile) => profile.split('/').map(encodeURIComponent).join('/'));
+    return `${BASE_URL}/explore/${kind}/${encodeURIComponent(format)}/${paths.join(',')}`;
+}
+
 // The model of the first (base) profile as a file: the documentation export.
 function exportModel(format) {
     if (!currentProfiles.length) return;
-    window.location.href = `${BASE_URL}/explore/doc/${format}/${currentProfiles[0]}`;
+    window.location.assign(exploreUrl('doc', format, currentProfiles.slice(0, 1)));
 }
 
 // One profile documents its model; two give the comparison report (#408).
@@ -188,11 +196,11 @@ function exportReport(format) {
         exportModel(format);
         return;
     }
-    const url = `${BASE_URL}/explore/report/${format}/${currentProfiles.join(',')}`;
+    const url = exploreUrl('report', format, currentProfiles);
     if (format === 'html') {
         window.open(url, '_blank', 'noopener');
     } else {
-        window.location.href = url;
+        window.location.assign(url);
     }
 }
 let comparisonData = null;
