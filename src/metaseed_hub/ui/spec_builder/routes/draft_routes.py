@@ -169,7 +169,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         ).scalar_one_or_none()
         response = await render(
             request,
-            "spec_builder/repair.html",
+            "spec_builder/repair_draft.html",
             {
                 "draft": draft,
                 "draft_id": draft_id,
