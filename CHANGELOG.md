@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.95.0] - 261218
 
 ### Added
 - **`spec_export` on the MCP endpoint returns a specification as Markdown, a fields CSV or an Excel workbook**, Markdown and CSV as text and a workbook as base64, as metaseed's own MCP server does: one of the caller's drafts, or a built-in or published profile they can see. It is the documentation the spec builder and the explorer download, written by metaseed's exporter (metaseed#565).
