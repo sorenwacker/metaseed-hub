@@ -1,18 +1,17 @@
-"""Gate test for the metaseed.ui import boundary (#53 step 4).
+"""Gate test: the hub imports nothing from metaseed's web package, ``metaseed.ui``.
 
-The hub consumes metaseed through its public API (``MetaseedClient``,
-``ProfileFacade``). The internal UI layer ``metaseed.ui`` may be imported by
-exactly one designated boundary module, ``metaseed_hub.ui.metaseed_ui``, which
-re-exports the internals still in use. This test scans every module under
-``src/metaseed_hub`` (including function-level imports) and fails on any other
-import of ``metaseed.ui``.
+The hub consumes metaseed through its public API and the names metaseed declares
+for an integrator. The asset directories it mounts come from the declared
+``metaseed.ui_assets`` (hub #413); a boundary module that derived them from
+``metaseed.ui`` was the last import of the web package (#53 step 4). This test
+scans every module under ``src/metaseed_hub`` (including function-level imports)
+and fails on any import of ``metaseed.ui``.
 """
 
 import ast
 from pathlib import Path
 
 SRC_ROOT = Path(__file__).resolve().parent.parent / "src" / "metaseed_hub"
-BOUNDARY_MODULE = SRC_ROOT / "ui" / "metaseed_ui.py"
 
 
 def _metaseed_ui_imports(path: Path) -> list[str]:
@@ -43,28 +42,16 @@ def _metaseed_ui_imports(path: Path) -> list[str]:
     return hits
 
 
-def test_only_the_boundary_module_imports_metaseed_ui() -> None:
-    """No module outside metaseed_hub.ui.metaseed_ui may import metaseed.ui."""
+def test_no_hub_module_imports_metaseed_ui() -> None:
+    """No module under src/metaseed_hub imports metaseed.ui."""
     offenders: list[str] = []
     for path in sorted(SRC_ROOT.rglob("*.py")):
-        if path == BOUNDARY_MODULE:
-            continue
         offenders.extend(_metaseed_ui_imports(path))
     assert not offenders, (
-        "metaseed.ui may only be imported by metaseed_hub.ui.metaseed_ui; "
-        "import from that module or use the public MetaseedClient/ProfileFacade API instead:\n"
+        "the hub imports nothing from metaseed.ui; take the asset directories from "
+        "metaseed.ui_assets and everything else from the public or declared API:\n"
         + "\n".join(offenders)
     )
-
-
-def test_boundary_module_exports_the_remaining_internals() -> None:
-    """The boundary module must exist and expose the asset directories the hub mounts."""
-    from metaseed_hub.ui import metaseed_ui
-
-    for name in ("METASEED_STATIC_DIR", "METASEED_TEMPLATES_DIR"):
-        assert hasattr(metaseed_ui, name), f"metaseed_ui must export {name}"
-    assert metaseed_ui.METASEED_STATIC_DIR.is_dir()
-    assert metaseed_ui.METASEED_TEMPLATES_DIR.is_dir()
 
 
 # Private attributes of metaseed objects the hub has reached for in the past.
