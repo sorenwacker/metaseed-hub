@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from metaseed_hub.ui.metaseed_ui import METASEED_STATIC_DIR
+from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC_DIR
 
 HUB_CSS = Path("src/metaseed_hub/ui/static/css/hub.css")
 

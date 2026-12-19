@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import re
 
+from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC_DIR
+
 from metaseed_hub.ui.app import TEMPLATES_DIR
-from metaseed_hub.ui.metaseed_ui import METASEED_STATIC_DIR
 
 SCRIPT = "unsaved-form.js"
 

@@ -8,6 +8,7 @@ from typing import Annotated, Any
 from fastapi import FastAPI, Query, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC
 
 from metaseed_hub import __version__
 from metaseed_hub.api import api_router
@@ -15,7 +16,6 @@ from metaseed_hub.auth import verify_token
 from metaseed_hub.config import MOUNT_PREFIX, get_settings, startup_refusals
 from metaseed_hub.database import db
 from metaseed_hub.security_headers import ContentSecurityPolicyMiddleware
-from metaseed_hub.ui.metaseed_ui import METASEED_STATIC_DIR as METASEED_STATIC
 from metaseed_hub.ui.services.repository_import import ImportJobRunner, mark_interrupted
 from metaseed_hub.websocket import WebSocketManager
 
