@@ -14,8 +14,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from metaseed.ui_assets import TEMPLATES_DIR as METASEED_TEMPLATES_DIR
+
 from metaseed_hub.ui.app import TEMPLATES_DIR
-from metaseed_hub.ui.metaseed_ui import METASEED_TEMPLATES_DIR
 
 # Relative paths the hub intentionally overrides, each with the reason it must.
 DELIBERATE_OVERRIDES: dict[str, str] = {}

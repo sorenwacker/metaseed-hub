@@ -299,7 +299,7 @@ def test_every_graph_toolbar_offers_the_librarys_controls(template: str) -> None
     """
     import re
 
-    from metaseed_hub.ui.metaseed_ui import METASEED_STATIC_DIR
+    from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC_DIR
 
     script = (METASEED_STATIC_DIR / "js" / "graph.js").read_text()
     looked_up = set(re.findall(r"getElementById\('(graph-[a-z-]+)'\)", script))

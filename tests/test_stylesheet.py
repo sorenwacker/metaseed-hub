@@ -13,7 +13,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from metaseed_hub.ui.metaseed_ui import METASEED_STATIC_DIR
+from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC_DIR
 
 HUB_UI = Path("src/metaseed_hub/ui")
 HUB_CSS = HUB_UI / "static/css/hub.css"

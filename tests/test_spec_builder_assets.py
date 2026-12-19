@@ -17,8 +17,9 @@ configuration and hub-specific glue. These tests pin that boundary:
 import re
 from pathlib import Path
 
+from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC_DIR
+
 from metaseed_hub.ui.app import STATIC_DIR, UI_DIR
-from metaseed_hub.ui.metaseed_ui import METASEED_STATIC_DIR
 
 TEMPLATES_DIR = UI_DIR / "templates"
 SPEC_BUILDER_TEMPLATES_DIR = TEMPLATES_DIR / "spec_builder"

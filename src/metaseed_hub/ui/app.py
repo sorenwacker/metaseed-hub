@@ -17,6 +17,8 @@ from jinja2 import ChoiceLoader, FileSystemLoader
 from metaseed.dcat import spdx_license_uri
 from metaseed.logging import OneLineFormatter
 from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
+from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC_DIR
+from metaseed.ui_assets import TEMPLATES_DIR as METASEED_TEMPLATES_DIR
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -51,7 +53,6 @@ from metaseed_hub.ui.helpers import (
     humanize_field_name,
 )
 from metaseed_hub.ui.helpers.tree import count_entities_by_type
-from metaseed_hub.ui.metaseed_ui import METASEED_STATIC_DIR, METASEED_TEMPLATES_DIR
 from metaseed_hub.ui.render import get_metaseed_stars, get_repo_stars, render_template
 from metaseed_hub.ui.routes import (
     admin_router,

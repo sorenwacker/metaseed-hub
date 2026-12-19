@@ -179,9 +179,9 @@ def app_templates() -> Any:
     """
     from fastapi.templating import Jinja2Templates
     from jinja2 import ChoiceLoader, FileSystemLoader
+    from metaseed.ui_assets import TEMPLATES_DIR as METASEED_TEMPLATES_DIR
 
     from metaseed_hub.ui.app import TEMPLATES_DIR, register_filters
-    from metaseed_hub.ui.metaseed_ui import METASEED_TEMPLATES_DIR
 
     templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
     templates.env.loader = ChoiceLoader(

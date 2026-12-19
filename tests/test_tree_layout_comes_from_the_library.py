@@ -31,7 +31,7 @@ def test_the_hub_defines_no_toggle_of_its_own() -> None:
 
 
 def test_the_library_script_the_pages_load_defines_it() -> None:
-    from metaseed_hub.ui.metaseed_ui import METASEED_STATIC_DIR
+    from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC_DIR
 
     shared = (Path(METASEED_STATIC_DIR) / "js" / "erd-common.js").read_text()
 
