@@ -34,16 +34,16 @@
                     title="Arrange entities as the containment tree they describe, root at the top">Tree</button>
             <button class="btn btn-sm" onclick="toggleLeftSidebar()" title="Toggle sidebar">Sidebar</button>
             <button class="btn btn-sm"
-                    hx-get="/hub/spec-builder/{{ draft_id }}/preview"
+                    hx-get="{{ editor_url }}/preview"
                     hx-target="#preview-content"
                     hx-swap="innerHTML"
                     onclick="showPreview()"
                     title="Preview YAML output">Preview</button>
-            <a href="/hub/spec-builder/{{ draft_id }}/export" class="btn btn-sm" download title="Download YAML">Export</a>
-            <a href="/hub/spec-builder/{{ draft_id }}/export/linkml" class="btn btn-sm" download title="The specification as a LinkML schema, for LinkML's own tools such as gen-shacl and gen-json-schema">LinkML</a>
-            <a href="/hub/spec-builder/{{ draft_id }}/export/doc/markdown" class="btn btn-sm" download title="The model as Markdown: every entity, root first, with its fields, descriptions, constraints and examples">MD</a>
-            <a href="/hub/spec-builder/{{ draft_id }}/export/doc/csv" class="btn btn-sm" download title="The fields as CSV, one row per field">CSV</a>
-            <a href="/hub/spec-builder/{{ draft_id }}/export/doc/xlsx" class="btn btn-sm" download title="The model as an Excel workbook: Entities, Fields and Rules sheets">XLSX</a>
+            <a href="{{ editor_url }}/export" class="btn btn-sm" download title="Download YAML">Export</a>
+            <a href="{{ editor_url }}/export/linkml" class="btn btn-sm" download title="The specification as a LinkML schema, for LinkML's own tools such as gen-shacl and gen-json-schema">LinkML</a>
+            <a href="{{ editor_url }}/export/doc/markdown" class="btn btn-sm" download title="The model as Markdown: every entity, root first, with its fields, descriptions, constraints and examples">MD</a>
+            <a href="{{ editor_url }}/export/doc/csv" class="btn btn-sm" download title="The fields as CSV, one row per field">CSV</a>
+            <a href="{{ editor_url }}/export/doc/xlsx" class="btn btn-sm" download title="The model as an Excel workbook: Entities, Fields and Rules sheets">XLSX</a>
         </div>
         <div class="toolbar-right">
             <form method="post" action="/hub/spec-builder/{{ draft_id }}/reset"
@@ -100,6 +100,9 @@
                     Rules
                     <span class="tab-badge">{{ spec.validation_rules|length }}</span>
                 </button>
+                <button class="sidebar-tab" data-tab="notes" onclick="switchSidebarTab('notes')">
+                    Notes
+                </button>
                 <button class="sidebar-tab" data-tab="checks" onclick="switchSidebarTab('checks')">
                     Checks
                 </button>
@@ -113,7 +116,7 @@
                 <!-- Profile Metadata -->
                 <div id="profile-metadata-panel" class="sidebar-tab-content active"
                      data-tab="metadata"
-                     hx-get="/hub/spec-builder/{{ draft_id }}/profile-metadata"
+                     hx-get="{{ editor_url }}/profile-metadata"
                      hx-trigger="load"
                      hx-swap="innerHTML">
                     Loading...
@@ -122,7 +125,16 @@
                 <!-- Advanced Rules -->
                 <div id="validation-rules-panel" class="sidebar-tab-content"
                      data-tab="rules"
-                     hx-get="/hub/spec-builder/{{ draft_id }}/validation-rules"
+                     hx-get="{{ editor_url }}/validation-rules"
+                     hx-trigger="load"
+                     hx-swap="innerHTML">
+                    Loading...
+                </div>
+
+                <!-- Notes: Markdown kept with the draft, from metaseed's editor. -->
+                <div id="notes-panel-content" class="sidebar-tab-content"
+                     data-tab="notes"
+                     hx-get="{{ editor_url }}/notes"
                      hx-trigger="load"
                      hx-swap="innerHTML">
                     Loading...
@@ -226,7 +238,7 @@
         <div class="preview-modal-header">
             <h3>YAML Preview</h3>
             <div class="preview-actions">
-                <a href="/hub/spec-builder/{{ draft_id }}/export" class="btn btn-sm" download>Download</a>
+                <a href="{{ editor_url }}/export" class="btn btn-sm" download>Download</a>
                 <button class="btn-close" onclick="hidePreview()">&times;</button>
             </div>
         </div>
@@ -242,7 +254,7 @@
             <h3>Add Entity</h3>
             <button class="btn-close" onclick="hideAddEntityModal()">&times;</button>
         </div>
-        <form hx-post="/hub/spec-builder/{{ draft_id }}/entity"
+        <form hx-post="{{ editor_url }}/entity"
               hx-target="#editor-content"
               hx-swap="innerHTML"
               data-after-request-call="onEntityAdded">

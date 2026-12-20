@@ -17,12 +17,13 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs import content_hash
 from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.models import Dataset, SpecDraft
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import stored_state
 from tests.factories import make_dataset, make_spec_draft, make_tenant, make_user
 from tests.mcp_helpers import _calling_with, _tool, _user_with_token
 
@@ -46,7 +47,7 @@ def _tiny_spec(*, extra_field: bool = False) -> ProfileSpec:
 def _stored(spec: ProfileSpec) -> dict[str, Any]:
     state = SpecBuilderState()
     state.spec = spec
-    return state.to_dict()
+    return stored_state(state)
 
 
 async def _dataset_on_a_draft_spec(

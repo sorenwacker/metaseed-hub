@@ -2,35 +2,32 @@
 
 The hub carried its own ``validate_field_name``, which had drifted from the
 library's: a field named ``sample-id`` is valid in metaseed's spec builder and
-in the profiles it saves, and the hub's add-field route refused it.
+in the profiles it saves, and the hub's add-field route refused it. The hub
+now serves metaseed's editor itself (#395).
 """
 
 from __future__ import annotations
 
+from metaseed.specs.schema import EntityDefSpec, ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from metaseed_hub.ui.spec_builder.routes.field_routes import register_field_routes
-from tests.test_spec_builder_routes import (
-    _context,
-    _cross_referencing_spec,
-    _endpoint,
-    _owned_draft,
-    _request,
-)
+from tests.signed_in import owned_draft, signed_in, stored_spec_data
 
 
-async def test_a_hyphenated_field_name_is_added(session: AsyncSession) -> None:
-    draft, tenant, owner = await _owned_draft(session, _cross_referencing_spec())
-    ctx = await _context(session, draft, tenant, owner)
-    endpoint = _endpoint(register_field_routes, "/entity/{entity_name}/field", "POST")
-
-    await endpoint(
-        request=_request("POST"),
-        entity_name="Study",
-        ctx=ctx,
-        session=session,
-        name="sample-id",
-        field_type="string",
+async def test_a_hyphenated_field_name_is_added(session: AsyncSession, app_db: None) -> None:
+    spec = ProfileSpec(
+        name="demo",
+        version="0.1",
+        root_entity="Study",
+        entities={"Study": EntityDefSpec(description="study", fields=[])},
     )
+    draft_id, sub = await owned_draft(session, spec)
 
-    assert "sample-id" in [f.name for f in ctx.spec.entities["Study"].fields]
+    with signed_in(sub) as client:
+        client.post(
+            f"/hub/spec-builder/{draft_id}/entity/Study/field",
+            data={"name": "sample-id", "field_type": "string"},
+        )
+
+    fields = (await stored_spec_data(session, draft_id))["spec"]["entities"]["Study"]["fields"]
+    assert "sample-id" in [f["name"] for f in fields]

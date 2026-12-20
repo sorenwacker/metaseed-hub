@@ -12,6 +12,7 @@ from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import ProfileSpec
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +23,7 @@ from metaseed_hub.models import Dataset, Spec, SpecDraft
 from metaseed_hub.sharing import EDIT_ROLES, Role, resource_for, role_of
 
 from .cache import state_cache
-from .state import SpecBuilderState, SpecNotSavedError, StoredSpecError, checked_spec_data
+from .state import SpecNotSavedError, StoredSpecError, checked_spec_data, state_from_stored
 
 logger = logging.getLogger(__name__)
 
@@ -311,7 +312,7 @@ def state_of(source: Any) -> SpecBuilderState:
     """
     data = source if source is None or isinstance(source, dict) else source.spec_data
     try:
-        return SpecBuilderState.from_dict(data) if data else SpecBuilderState()
+        return state_from_stored(data) if data else SpecBuilderState()
     except StoredSpecError as error:
         # A draft can be repaired by whoever may edit it; say where (#540).
         if isinstance(source, SpecDraft):

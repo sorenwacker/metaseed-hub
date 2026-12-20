@@ -60,12 +60,9 @@ NOT_A_COPY: dict[str, str] = {
     "load_profile_spec": "looks a profile up per tenant in the database",
     "main": "a script entry point",
     "record_title": "an imported record's title; the library's places SEEK rows",
-    "register_entity_routes": "spec-builder routes over drafts in the database",
     "register_entity_tools": "MCP tools over datasets in the database",
-    "register_field_routes": "spec-builder routes over drafts in the database",
     "register_ontology_tools": "MCP tools over the hub's datasets",
     "register_profile_tools": "MCP tools over the hub's specifications",
-    "register_rule_routes": "spec-builder routes over drafts in the database",
     "short_hash": "a dataset release's hash as shown",
     "version": "a dataset's version history; the library's prints its version",
 }

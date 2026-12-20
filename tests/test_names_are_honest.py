@@ -53,9 +53,6 @@ def _without(line: str, names: tuple[str, ...]) -> str:
 
 
 def test_nothing_defines_what_nothing_uses() -> None:
-    assert "get_entities_list" not in _source("ui/spec_builder/routes/entity_routes.py"), (
-        "GET /{draft_id}/entities is requested by nothing"
-    )
     assert "title_of" not in _source("sharing.py"), "SharedResource.title_of is read by nothing"
     assert "ready for a push" not in _source("ui/routes/seek.py"), (
         "the readiness branch for an empty wanted list cannot fire"

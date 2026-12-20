@@ -443,7 +443,7 @@ class TestSpecFieldMarkers:
         would otherwise pick the first field."""
         from metaseed.facade.core import ProfileFacade
 
-        from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+        from metaseed_hub.ui.spec_builder.state import state_from_stored
 
         secret = await _drafting(server, session, slug="mrk00004", name="Identified")
         add_entity = await _tool(server, "spec_add_entity")
@@ -454,7 +454,7 @@ class TestSpecFieldMarkers:
             await add_field("Identified", "Sample", "accession", "string", is_identifier=True)
 
         stored = await _spec_of("Identified")
-        spec = SpecBuilderState.from_dict({"spec": stored}).spec
+        spec = state_from_stored({"spec": stored}).spec
         assert spec is not None
         facade = ProfileFacade(spec.name, spec.version, spec=spec)
         assert facade.require_helper("Sample").identifier_field == "accession"

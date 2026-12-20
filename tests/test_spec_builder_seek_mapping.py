@@ -6,15 +6,15 @@ Investigation role -- yet the builder had no control for any of it. The
 settings reached a specification through a YAML import only, and once there
 were invisible: an author looking for "the ISA tag for Investigation" found a
 field-level dropdown and nothing else. ``docs/spec-builder/index.md#seek-mapping``.
+
+The editor is metaseed's (#395); these requests go through the hub's app, so
+they check what a hub user can do and what reaches the draft row.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-import pytest
-from fastapi import APIRouter, Request
-from fastapi.templating import Jinja2Templates
 from metaseed.specs.schema import (
     SEEK_ROLES,
     EntityDefSpec,
@@ -25,25 +25,7 @@ from metaseed.specs.schema import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from metaseed_hub.ui.spec_builder.routes.entity_routes import register_entity_routes
-from tests.test_spec_builder_routes import _context, _owned_draft
-
-pytestmark = pytest.mark.asyncio
-
-_TEMPLATES = Jinja2Templates(directory="src/metaseed_hub/ui/templates")
-
-
-def _endpoint(path_suffix: str, method: str) -> Any:
-    router = APIRouter()
-    register_entity_routes(router, _TEMPLATES)
-    for route in router.routes:
-        if route.path.endswith(path_suffix) and method in route.methods:  # type: ignore[attr-defined]
-            return route.endpoint  # type: ignore[attr-defined]
-    raise AssertionError(f"no route {method} ...{path_suffix}")
-
-
-def _request(method: str) -> Request:
-    return Request({"type": "http", "method": method, "path": "/", "headers": []})
+from tests.signed_in import owned_draft, signed_in, stored_spec_data
 
 
 def _spec() -> ProfileSpec:
@@ -78,7 +60,6 @@ def _spec() -> ProfileSpec:
 
 def _update_form(**overrides: str) -> dict[str, str]:
     values = {
-        "new_name": "",
         "description": "",
         "ontology_term": "",
         "seek_role": "",
@@ -89,146 +70,107 @@ def _update_form(**overrides: str) -> dict[str, str]:
     return values
 
 
+async def _put(
+    session: AsyncSession, spec: ProfileSpec, entity: str, **form: str
+) -> tuple[str, Any]:
+    """The editor's answer to saving ``entity``'s form, and the entity as stored after."""
+    draft_id, sub = await owned_draft(session, spec)
+    with signed_in(sub) as client:
+        response = client.put(
+            f"/hub/spec-builder/{draft_id}/entity/{entity}", data=_update_form(**form)
+        )
+    assert response.status_code == 200
+    stored = (await stored_spec_data(session, draft_id))["spec"]["entities"][entity]
+    return response.text, stored
+
+
+async def _page(session: AsyncSession, entity: str) -> str:
+    draft_id, sub = await owned_draft(session, _spec())
+    with signed_in(sub) as client:
+        return client.get(f"/hub/spec-builder/{draft_id}/entity/{entity}").text
+
+
 class TestTheSectionIsShown:
-    async def test_the_editor_offers_every_role(self, session: AsyncSession) -> None:
-        draft, tenant, owner = await _owned_draft(session, _spec())
-        ctx = await _context(session, draft, tenant, owner)
+    async def test_the_editor_offers_every_role(self, session: AsyncSession, app_db: None) -> None:
+        html = await _page(session, "Note")
 
-        html = (
-            await _endpoint("/entity/{name}", "GET")(request=_request("GET"), name="Note", ctx=ctx)
-        ).body.decode()
-
-        assert 'data-testid="seek-role"' in html
+        assert 'data-testid="entity-seek-role"' in html
         for role in SEEK_ROLES:
             assert f'value="{role}"' in html, f"the role {role} is not on offer"
-        assert 'data-testid="seek-template"' in html
-        assert 'data-testid="seek-extended-metadata"' in html
+        assert 'data-testid="entity-seek-template"' in html
+        assert 'data-testid="entity-seek-extended-metadata"' in html
 
-    async def test_a_mapped_entity_shows_its_mapping(self, session: AsyncSession) -> None:
-        draft, tenant, owner = await _owned_draft(session, _spec())
-        ctx = await _context(session, draft, tenant, owner)
-
-        html = (
-            await _endpoint("/entity/{name}", "GET")(request=_request("GET"), name="Study", ctx=ctx)
-        ).body.decode()
+    async def test_a_mapped_entity_shows_its_mapping(
+        self, session: AsyncSession, app_db: None
+    ) -> None:
+        html = await _page(session, "Study")
 
         assert 'value="Study" selected' in html
         assert 'value="CropXR study"' in html
 
 
 class TestTheMappingIsSet:
-    async def test_a_role_and_type_are_stored(self, session: AsyncSession) -> None:
-        draft, tenant, owner = await _owned_draft(session, _spec())
-        ctx = await _context(session, draft, tenant, owner)
-
-        response = await _endpoint("/entity/{name}", "PUT")(
-            request=_request("PUT"),
-            name="Note",
-            ctx=ctx,
-            session=session,
-            **_update_form(
-                description="a note", seek_role="Assay", seek_extended_metadata="CropXR assay"
-            ),
+    async def test_a_role_and_type_are_stored(self, session: AsyncSession, app_db: None) -> None:
+        _html, note = await _put(
+            session,
+            _spec(),
+            "Note",
+            description="a note",
+            seek_role="Assay",
+            seek_extended_metadata="CropXR assay",
         )
 
-        assert response.status_code == 200
-        seek = ctx.spec.entities["Note"].seek
-        assert seek is not None
-        assert (seek.role, seek.template, seek.extended_metadata) == (
-            "Assay",
-            None,
-            "CropXR assay",
+        assert note["seek"] == {"role": "Assay", "extended_metadata": "CropXR assay"}
+
+    async def test_a_template_binds_a_sample_level_entity(
+        self, session: AsyncSession, app_db: None
+    ) -> None:
+        _html, note = await _put(
+            session, _spec(), "Note", seek_role="Sample", seek_template="CropXR source"
         )
 
-    async def test_a_template_binds_a_sample_level_entity(self, session: AsyncSession) -> None:
-        draft, tenant, owner = await _owned_draft(session, _spec())
-        ctx = await _context(session, draft, tenant, owner)
+        assert note["seek"] == {"role": "Sample", "template": "CropXR source"}
 
-        await _endpoint("/entity/{name}", "PUT")(
-            request=_request("PUT"),
-            name="Note",
-            ctx=ctx,
-            session=session,
-            **_update_form(seek_role="Sample", seek_template="CropXR source"),
+    async def test_clearing_everything_removes_the_mapping(
+        self, session: AsyncSession, app_db: None
+    ) -> None:
+        _html, investigation = await _put(
+            session, _spec(), "Investigation", description="the investigation"
         )
 
-        seek = ctx.spec.entities["Note"].seek
-        assert seek is not None and (seek.role, seek.template) == ("Sample", "CropXR source")
-
-    async def test_clearing_everything_removes_the_mapping(self, session: AsyncSession) -> None:
-        draft, tenant, owner = await _owned_draft(session, _spec())
-        ctx = await _context(session, draft, tenant, owner)
-
-        await _endpoint("/entity/{name}", "PUT")(
-            request=_request("PUT"),
-            name="Investigation",
-            ctx=ctx,
-            session=session,
-            **_update_form(description="the investigation"),
-        )
-
-        assert ctx.spec.entities["Investigation"].seek is None
+        assert investigation.get("seek") is None
 
     async def test_groups_the_editor_cannot_show_survive_an_update(
-        self, session: AsyncSession
+        self, session: AsyncSession, app_db: None
     ) -> None:
         """The prefix-to-attribute groups have no control; saving the form must
         not drop what it does not show."""
-        draft, tenant, owner = await _owned_draft(session, _spec())
-        ctx = await _context(session, draft, tenant, owner)
-
-        await _endpoint("/entity/{name}", "PUT")(
-            request=_request("PUT"),
-            name="Study",
-            ctx=ctx,
-            session=session,
-            **_update_form(
-                description="a study", seek_role="Study", seek_extended_metadata="CropXR study v2"
-            ),
+        _html, study = await _put(
+            session,
+            _spec(),
+            "Study",
+            description="a study",
+            seek_role="Study",
+            seek_extended_metadata="CropXR study v2",
         )
 
-        seek = ctx.spec.entities["Study"].seek
-        assert seek is not None
-        assert seek.extended_metadata == "CropXR study v2"
-        assert seek.extended_metadata_groups == {"site": "location"}
+        assert study["seek"]["extended_metadata"] == "CropXR study v2"
+        assert study["seek"]["extended_metadata_groups"] == {"site": "location"}
 
-    async def test_an_unknown_role_is_a_form_error(self, session: AsyncSession) -> None:
-        draft, tenant, owner = await _owned_draft(session, _spec())
-        ctx = await _context(session, draft, tenant, owner)
-
-        response = await _endpoint("/entity/{name}", "PUT")(
-            request=_request("PUT"),
-            name="Note",
-            ctx=ctx,
-            session=session,
-            **_update_form(description="changed", seek_role="Experiment"),
+    async def test_an_unknown_role_is_a_form_error(
+        self, session: AsyncSession, app_db: None
+    ) -> None:
+        html, note = await _put(
+            session, _spec(), "Note", description="changed", seek_role="Experiment"
         )
 
-        assert response.status_code == 200
-        assert "Experiment" in response.body.decode()
-        assert ctx.spec.entities["Note"].seek is None
-        assert ctx.spec.entities["Note"].description == "a note", "nothing else changed either"
-
-    async def test_the_mapping_is_persisted(self, session: AsyncSession) -> None:
-        from metaseed_hub.ui.spec_builder.access import load_state_for_draft
-
-        draft, tenant, owner = await _owned_draft(session, _spec())
-        ctx = await _context(session, draft, tenant, owner)
-        await _endpoint("/entity/{name}", "PUT")(
-            request=_request("PUT"),
-            name="Note",
-            ctx=ctx,
-            session=session,
-            **_update_form(seek_role="DataFile", seek_template="CropXR phenotyping data file"),
-        )
-
-        builder, _ = await load_state_for_draft(session, draft.id, owner.id)
-        seek = builder.spec.entities["Note"].seek
-        assert seek is not None and seek.template == "CropXR phenotyping data file"
+        assert "Experiment" in html
+        assert note.get("seek") is None
+        assert note["description"] == "a note", "nothing else changed either"
 
 
 async def test_an_assays_measurement_and_technology_type_survive_an_update(
-    session: AsyncSession,
+    session: AsyncSession, app_db: None
 ) -> None:
     """The editor has no control for an Assay's SEEK types (#372); a save kept
     the four settings it knew and dropped these two."""
@@ -242,20 +184,10 @@ async def test_an_assays_measurement_and_technology_type_survive_an_update(
             technology_type="test technology",
         ),
     )
-    draft, tenant, owner = await _owned_draft(session, spec)
-    ctx = await _context(session, draft, tenant, owner)
 
-    await _endpoint("/entity/{name}", "PUT")(
-        request=_request("PUT"),
-        name="Assay",
-        ctx=ctx,
-        session=session,
-        **_update_form(description="edited", seek_role="Assay"),
-    )
+    _html, assay = await _put(session, spec, "Assay", description="edited", seek_role="Assay")
 
-    seek = ctx.spec.entities["Assay"].seek
-    assert seek is not None
-    assert (seek.measurement_type, seek.technology_type) == (
+    assert (assay["seek"]["measurement_type"], assay["seek"]["technology_type"]) == (
         "test measurement",
         "test technology",
     )

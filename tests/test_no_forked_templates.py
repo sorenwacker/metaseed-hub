@@ -31,13 +31,6 @@ NOT_YET_UNFORKED: frozenset[str] = frozenset(
         "explore/index.html",
         "partials/inline_table.html",
         "spec_builder/base.html",
-        "spec_builder/partials/entities_list.html",
-        "spec_builder/partials/entity_editor.html",
-        "spec_builder/partials/profile_metadata_form.html",
-        "spec_builder/partials/save_result.html",
-        "spec_builder/partials/validation_rule_form.html",
-        "spec_builder/partials/validation_rules_list.html",
-        "spec_builder/partials/yaml_preview.html",
     }
 )
 

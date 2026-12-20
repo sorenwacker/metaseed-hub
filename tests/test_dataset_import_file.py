@@ -234,9 +234,10 @@ async def test_a_file_imported_against_a_draft_binds_the_dataset_to_it(
     but the import route took the value verbatim: a dataset with the literal
     profile ``draft:foo``, no draft binding, and (the load failing) no
     entities."""
+    from metaseed.session.spec_builder import SpecBuilderState
     from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
 
-    from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+    from metaseed_hub.ui.spec_builder.state import stored_state
     from tests.factories import make_spec_draft
 
     sub = f"importer-{uuid4().hex[:8]}"
@@ -261,7 +262,7 @@ async def test_a_file_imported_against_a_draft_binds_the_dataset_to_it(
         user=owner,
         name="mydraft",
         version="1.0",
-        spec_data=SpecBuilderState(spec=spec).to_dict(),
+        spec_data=stored_state(SpecBuilderState(spec=spec)),
     )
     session.add(draft)
     await session.commit()
@@ -294,10 +295,11 @@ async def test_a_workbook_imported_against_a_draft_reads_its_sheets(
     """The workbook was read against a profile loaded by name before the
     choice was resolved; a draft's name loads nothing, so every sheet was
     unknown and the import said the workbook came from another profile."""
+    from metaseed.session.spec_builder import SpecBuilderState
     from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
     from metaseed.workbook.export import build_workbook_from_facade
 
-    from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+    from metaseed_hub.ui.spec_builder.state import stored_state
     from tests.factories import make_spec_draft
 
     sub = f"importer-{uuid4().hex[:8]}"
@@ -327,7 +329,7 @@ async def test_a_workbook_imported_against_a_draft_reads_its_sheets(
             user=owner,
             name="wbdraft",
             version="1.0",
-            spec_data=SpecBuilderState(spec=spec).to_dict(),
+            spec_data=stored_state(SpecBuilderState(spec=spec)),
         )
     )
     await session.commit()
@@ -358,10 +360,11 @@ async def test_a_workbook_imports_into_a_dataset_of_a_published_spec(
     session: AsyncSession,
 ) -> None:
     """A dataset of a published spec, exported to Excel and imported back."""
+    from metaseed.session.spec_builder import SpecBuilderState
     from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
     from metaseed.workbook.export import build_workbook_from_facade
 
-    from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+    from metaseed_hub.ui.spec_builder.state import stored_state
     from tests.factories import make_spec
 
     sub = f"importer-{uuid4().hex[:8]}"
@@ -390,7 +393,7 @@ async def test_a_workbook_imports_into_a_dataset_of_a_published_spec(
         created_by=owner,
         name="wbpub",
         version="1.0",
-        spec_data=SpecBuilderState(spec=spec).to_dict(),
+        spec_data=stored_state(SpecBuilderState(spec=spec)),
     )
     session.add(published)
     await session.flush()

@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs import content_hash, short_hash
 from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
 from sqlalchemy import select
@@ -27,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.models import Spec, SpecDraft, SpecStatus
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import stored_state
 from tests.factories import make_spec, make_spec_draft, make_tenant, make_user
 
 _TEMPLATES = Jinja2Templates(directory="src/metaseed_hub/ui/templates")
@@ -85,7 +86,7 @@ def _stored(spec: ProfileSpec) -> dict[str, Any]:
     """The ``spec_data`` envelope the hub stores a spec in."""
     state = SpecBuilderState()
     state.spec = spec
-    return state.to_dict()
+    return stored_state(state)
 
 
 async def _account(session: AsyncSession, slug: str):
@@ -380,16 +381,16 @@ def test_a_refusal_after_a_patch_release_names_the_next_minor() -> None:
     assert refusal.suggested_version == "1.3"
 
 
-def test_the_version_field_states_and_checks_the_format() -> None:
+async def test_the_version_field_states_and_checks_the_format(
+    session: AsyncSession, app_db: None
+) -> None:
     from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
 
-    from metaseed_hub.ui.app import register_filters
+    from tests.signed_in import owned_draft, signed_in
 
-    templates = Jinja2Templates(directory="src/metaseed_hub/ui/templates")
-    register_filters(templates)
-    html = templates.env.get_template("spec_builder/partials/profile_metadata_form.html").render(
-        spec=_spec("1.2.1"), draft_id="d-1"
-    )
+    draft_id, sub = await owned_draft(session, _spec("1.2.1"))
+    with signed_in(sub) as client:
+        html = client.get(f"/hub/spec-builder/{draft_id}/profile-metadata").text
 
     assert f'pattern="{PROFILE_VERSION_PATTERN.pattern.strip("^$")}"' in html
     assert "MAJOR.MINOR or MAJOR.MINOR.PATCH" in html

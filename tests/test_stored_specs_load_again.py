@@ -1,10 +1,12 @@
 """What the hub stores as a specification must load again (metaseed #540).
 
-The spec-builder routes change a ``ProfileSpec`` in place, and Pydantic runs a
+The spec-builder routes changed a ``ProfileSpec`` in place, and Pydantic runs a
 model's validators when the model is built, not when an attribute is assigned.
 The field editor could therefore turn a field into a ``list`` with a pattern
 and no item type, a shape metaseed refuses since 0.69.0, and store it: every
 later read of the draft failed, the editor and the datasets built on it alike.
+The editor is metaseed's now (#395); its edits still reach the row only through
+``save_state_to_draft``, which refuses what would not load.
 """
 
 from __future__ import annotations
@@ -14,21 +16,21 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import Constraints, EntityDefSpec, FieldSpec, FieldType, ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from metaseed_hub.models import SpecDraft, Tenant, User
+from metaseed_hub.models import SpecDraft
 from metaseed_hub.ui.spec_builder.access import load_state_for_draft, save_state_to_draft
 from metaseed_hub.ui.spec_builder.cache import state_cache
-from metaseed_hub.ui.spec_builder.routes.field_routes import register_field_routes
 from metaseed_hub.ui.spec_builder.state import (
-    SpecBuilderState,
     SpecNotSavedError,
     dict_to_spec,
     handle_spec_not_saved,
+    stored_state,
 )
-from tests.factories import make_spec_draft, make_tenant, make_user
-from tests.test_spec_builder_field_markers import _context, _endpoint, _field_form, _request
+from tests.factories import make_spec_draft
+from tests.signed_in import account, signed_in, stored_spec_data
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "metaseed_hub"
 STATE_MODULE = SRC / "ui" / "spec_builder" / "state.py"
@@ -48,93 +50,72 @@ def _spec() -> ProfileSpec:
     )
 
 
-async def _draft(session: AsyncSession) -> tuple[SpecDraft, Tenant, User]:
-    tenant = make_tenant()
-    session.add(tenant)
-    await session.flush()
-    owner = make_user(tenant=tenant, email="owner@example.org")
-    session.add(owner)
-    await session.flush()
+async def _draft(session: AsyncSession) -> tuple[SpecDraft, str, str]:
+    """A draft of ``_spec()``, the sub its owner signs in as, and the owner's id."""
+    sub, owner, tenant = await account(session, "owner")
     draft = make_spec_draft(
         tenant=tenant,
         user=owner,
         name="demo",
-        spec_data=SpecBuilderState(spec=_spec()).to_dict(),
+        spec_data=stored_state(SpecBuilderState(spec=_spec())),
     )
     session.add(draft)
     await session.commit()
     state_cache.pop(draft.id)
-    return draft, tenant, owner
+    return draft, sub, owner.id
 
 
-def _stored_field(draft: SpecDraft) -> dict[str, Any]:
-    field: dict[str, Any] = draft.spec_data["spec"]["entities"]["Agent"]["fields"][0]
+def _put_field(draft: SpecDraft, sub: str, **form: str) -> str:
+    """The editor's answer to a change of the draft's one field."""
+    with signed_in(sub) as client:
+        response = client.put(
+            f"/hub/spec-builder/{draft.id}/entity/Agent/field/0",
+            data={"name": "agent_type", **form},
+        )
+    return response.text
+
+
+def _stored_field(spec_data: dict[str, Any]) -> dict[str, Any]:
+    field: dict[str, Any] = spec_data["spec"]["entities"]["Agent"]["fields"][0]
     return field
-
-
-async def _post_field(
-    session: AsyncSession, draft: SpecDraft, tenant: Tenant, owner: User, **form: Any
-) -> str:
-    ctx = await _context(session, draft, tenant, owner)
-    update = _endpoint(register_field_routes, "/field/{idx}", "PUT")
-    response = await update(
-        request=_request("PUT"),
-        entity_name="Agent",
-        idx=0,
-        ctx=ctx,
-        session=session,
-        **_field_form(name="agent_type", **form),
-    )
-    body: str = response.body.decode()
-    return body
 
 
 class TestTheFieldEditor:
     """The path the refused production draft was stored through."""
 
     async def test_a_pattern_on_a_list_without_items_is_not_stored(
-        self, session: AsyncSession
+        self, session: AsyncSession, app_db: None
     ) -> None:
-        draft, tenant, owner = await _draft(session)
+        draft, sub, _owner = await _draft(session)
 
-        body = await _post_field(
-            session, draft, tenant, owner, field_type="list", pattern="^[a-z]+$"
-        )
+        body = _put_field(draft, sub, field_type="list", pattern="^[a-z]+$")
 
-        await session.refresh(draft)
-        assert _stored_field(draft)["type"] == "string", "the draft keeps what it had"
-        dict_to_spec(draft.spec_data["spec"])
-        assert "Agent.agent_type" in body
+        stored = await stored_spec_data(session, draft.id)
+        assert _stored_field(stored)["type"] == "string", "the draft keeps what it had"
+        dict_to_spec(stored["spec"])
         assert "a pattern applies to each item of a list of strings" in body
 
     async def test_the_next_read_sees_the_stored_draft_not_the_refused_edit(
-        self, session: AsyncSession
+        self, session: AsyncSession, app_db: None
     ) -> None:
-        draft, tenant, owner = await _draft(session)
+        draft, sub, owner_id = await _draft(session)
+        draft_id = draft.id
 
-        await _post_field(session, draft, tenant, owner, field_type="list", pattern="^[a-z]+$")
+        _put_field(draft, sub, field_type="list", pattern="^[a-z]+$")
 
-        builder, _row = await load_state_for_draft(session, draft.id, owner.id)
+        session.expire_all()
+        builder, _row = await load_state_for_draft(session, draft_id, owner_id)
         assert builder.spec is not None
         assert builder.spec.entities["Agent"].fields[0].type == FieldType.STRING
 
     async def test_the_list_is_stored_once_its_items_are_strings(
-        self, session: AsyncSession
+        self, session: AsyncSession, app_db: None
     ) -> None:
-        draft, tenant, owner = await _draft(session)
+        draft, sub, _owner = await _draft(session)
 
-        await _post_field(
-            session,
-            draft,
-            tenant,
-            owner,
-            field_type="list",
-            items="string",
-            pattern="^[a-z]+$",
-        )
+        _put_field(draft, sub, field_type="list", items="string", pattern="^[a-z]+$")
 
-        await session.refresh(draft)
-        stored = _stored_field(draft)
+        stored = _stored_field(await stored_spec_data(session, draft.id))
         assert (stored["type"], stored["items"]) == ("list", "string")
         assert stored["constraints"]["pattern"] == "^[a-z]+$"
 
@@ -145,8 +126,8 @@ class TestTheSavePath:
     async def test_a_state_that_would_not_load_is_refused_and_the_row_kept(
         self, session: AsyncSession
     ) -> None:
-        draft, _tenant, owner = await _draft(session)
-        builder, row = await load_state_for_draft(session, draft.id, owner.id)
+        draft, _sub, owner_id = await _draft(session)
+        builder, row = await load_state_for_draft(session, draft.id, owner_id)
         assert builder.spec is not None
         field = builder.spec.entities["Agent"].fields[0]
         field.type = FieldType.LIST
@@ -157,8 +138,7 @@ class TestTheSavePath:
 
         assert any("Agent.agent_type" in p for p in refused.value.problems)
         assert draft.id not in state_cache, "the changed copy is not served again"
-        await session.refresh(draft)
-        assert _stored_field(draft)["type"] == "string"
+        assert _stored_field(await stored_spec_data(session, draft.id))["type"] == "string"
 
 
 def test_the_refusal_names_the_problem_where_the_editor_shows_notifications() -> None:
@@ -195,7 +175,7 @@ def test_outside_htmx_the_refusal_is_an_error_status() -> None:
 
 
 def _unchecked_stores_in(source: str) -> list[int]:
-    """Lines of ``source`` that store a state's ``to_dict()`` as ``spec_data``."""
+    """Lines of ``source`` that store ``stored_state(...)`` as ``spec_data`` unchecked."""
     found = []
     for node in ast.walk(ast.parse(source)):
         values: list[ast.expr] = []
@@ -210,8 +190,8 @@ def _unchecked_stores_in(source: str) -> list[int]:
         for value in values:
             if (
                 isinstance(value, ast.Call)
-                and isinstance(value.func, ast.Attribute)
-                and value.func.attr == "to_dict"
+                and isinstance(value.func, ast.Name)
+                and value.func.id == "stored_state"
             ):
                 found.append(value.lineno)
     return sorted(found)
@@ -219,9 +199,9 @@ def _unchecked_stores_in(source: str) -> list[int]:
 
 def test_the_gate_sees_each_way_of_storing() -> None:
     source = (
-        "row = Spec(spec_data=state.to_dict())\n"
-        "draft.spec_data = state.to_dict()\n"
-        "spec_data = builder.to_dict()\n"
+        "row = Spec(spec_data=stored_state(state))\n"
+        "draft.spec_data = stored_state(state)\n"
+        "spec_data = stored_state(builder)\n"
         "row = Spec(spec_data=checked_spec_data(state))\n"
     )
     assert _unchecked_stores_in(source) == [1, 2, 3]
@@ -234,6 +214,6 @@ def test_every_stored_spec_goes_through_the_check() -> None:
         if path != STATE_MODULE
         for line in _unchecked_stores_in(path.read_text(encoding="utf-8"))
     ]
-    assert not offenders, "store checked_spec_data(state), not state.to_dict():\n" + "\n".join(
+    assert not offenders, "store checked_spec_data(state), not stored_state(state):\n" + "\n".join(
         offenders
     )

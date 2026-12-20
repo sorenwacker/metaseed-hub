@@ -3,17 +3,16 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
 from typing import Annotated, Any
 from urllib.parse import quote
 
 import yaml
 from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from metaseed.specs import content_hash, short_hash
 from metaseed.specs.builder import SpecBuilder
-from metaseed.specs.schema import FieldType, ProfileSpec
+from metaseed.specs.schema import FieldType
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -25,7 +24,6 @@ from metaseed_hub.models import Dataset, Spec, SpecDraft, SpecDraftMember, SpecS
 from metaseed_hub.notifications import collaboration_reached
 from metaseed_hub.sharing import account_owner, resource_for
 from metaseed_hub.ui.helpers import get_or_create_csrf_token, validate_csrf_token
-from metaseed_hub.ui.helpers.text import safe_filename
 from metaseed_hub.ui.spec_builder.access import (
     SpecInUseError,
     can_edit_draft,
@@ -57,7 +55,6 @@ from metaseed_hub.ui.spec_builder.versioning import (
     latest_published_spec,
     published_spelling_of,
 )
-from metaseed_hub.ui.spec_builder_helpers import slugify_spec_name
 
 from ._common import DraftContextDep, SessionDep, UserContextDep, create_render_helper
 
@@ -135,6 +132,9 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
             {
                 "draft": draft,
                 "draft_id": draft_id,
+                # Where metaseed's editor is mounted for this draft; its
+                # partials post back under it, and so do the page's panels.
+                "editor_url": f"/hub/spec-builder/{draft.id}",
                 "tenant": draft.tenant,
                 "spec": builder.spec,
                 "editing_entity": builder.editing_entity,
@@ -278,7 +278,12 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         # draft owner and OWNER-role members, not editors or viewers.
         await require_owner_role(session, draft, user_id)
 
-        builder.reset_to_empty(draft.name, draft.version)
+        # An empty specification under the draft's name and version; the
+        # editing pointers go with the entities they pointed into.
+        builder.spec = SpecBuilder.empty(draft.name, draft.version).spec
+        builder.editing_entity = None
+        builder.editing_field_idx = None
+        builder.editing_rule_idx = None
 
         # Saved the way any save is, against the revision the state was read at.
         await save_state_to_draft(session, builder, draft)
@@ -313,7 +318,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         if not builder.spec.name:
             return templates.TemplateResponse(
                 request,
-                "spec_builder/partials/save_result.html",
+                "spec_builder/partials/draft_result.html",
                 {"error": "Profile name is required before publishing"},
             )
 
@@ -333,7 +338,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
                 logger.info("Refused publish of draft %s: %s", draft_id, refusal.message)
                 return templates.TemplateResponse(
                     request,
-                    "spec_builder/partials/save_result.html",
+                    "spec_builder/partials/draft_result.html",
                     {"refusal": refusal},
                 )
 
@@ -346,7 +351,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         if alias is not None:
             return templates.TemplateResponse(
                 request,
-                "spec_builder/partials/save_result.html",
+                "spec_builder/partials/draft_result.html",
                 {
                     "error": (
                         f"'{builder.spec.name}' {builder.spec.version} is the same "
@@ -361,7 +366,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         except NotInCollaborationError as exc:
             return templates.TemplateResponse(
                 request,
-                "spec_builder/partials/save_result.html",
+                "spec_builder/partials/draft_result.html",
                 {"error": str(exc)},
             )
 
@@ -388,7 +393,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
             await session.rollback()
             return templates.TemplateResponse(
                 request,
-                "spec_builder/partials/save_result.html",
+                "spec_builder/partials/draft_result.html",
                 {
                     "error": (
                         f"A published specification named "
@@ -429,7 +434,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
 
         return templates.TemplateResponse(
             request,
-            "spec_builder/partials/save_result.html",
+            "spec_builder/partials/draft_result.html",
             {
                 "success": True,
                 "message": "Specification published successfully",
@@ -447,14 +452,14 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         if not ctx.spec.name:
             return templates.TemplateResponse(
                 request,
-                "spec_builder/partials/save_result.html",
+                "spec_builder/partials/draft_result.html",
                 {"error": "Profile name is required before saving"},
             )
         await ctx.save(session)
 
         return templates.TemplateResponse(
             request,
-            "spec_builder/partials/save_result.html",
+            "spec_builder/partials/draft_result.html",
             {"success": True, "message": "Draft saved successfully"},
         )
 
@@ -591,166 +596,3 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
             raise HTTPException(status_code=400, detail=str(exc)) from exc
 
         return RedirectResponse(url=f"/hub/spec-builder/{draft.id}", status_code=302)
-
-    @router.get("/{draft_id}/profile-metadata", response_class=HTMLResponse)
-    async def get_profile_metadata_form(
-        request: Request,
-        ctx: DraftContextDep,
-    ) -> HTMLResponse:
-        """Get the profile metadata form."""
-        return templates.TemplateResponse(
-            request,
-            "spec_builder/partials/profile_metadata_form.html",
-            {"spec": ctx.spec, "draft_id": ctx.draft.id},
-        )
-
-    @router.post("/{draft_id}/profile-metadata", response_class=HTMLResponse)
-    async def update_profile_metadata(
-        request: Request,
-        ctx: DraftContextDep,
-        session: SessionDep,
-        name: str = Form(""),
-        version: str = Form("0.1"),
-        display_name: str = Form(""),
-        description: str = Form(""),
-        ontology: str = Form(""),
-        root_entity: str = Form(""),
-    ) -> HTMLResponse:
-        """Update profile metadata."""
-        # Pydantic validates `version` on construction, not on assignment, so
-        # a raw form value like "v1.0" would be persisted — and every later
-        # load of the draft would raise, bricking it. Refused here instead.
-        from metaseed.specs.versioning import check_profile_version
-
-        cleaned_version = version.strip() or "0.1"
-        version_problem = check_profile_version(cleaned_version)
-        if version_problem is not None:
-            return templates.TemplateResponse(
-                request,
-                "spec_builder/partials/profile_metadata_form.html",
-                {
-                    "spec": ctx.spec,
-                    "draft_id": ctx.draft.id,
-                    "error": f"Version not saved: {version_problem}",
-                },
-            )
-
-        ctx.spec.name = slugify_spec_name(name)
-        ctx.spec.version = cleaned_version
-        ctx.spec.display_name = display_name.strip() or None
-        ctx.spec.description = description.strip()
-        ctx.spec.ontology = ontology.strip() or None
-        ctx.spec.root_entity = root_entity.strip()
-        await ctx.save(session)
-
-        return templates.TemplateResponse(
-            request,
-            "spec_builder/partials/profile_metadata_form.html",
-            {"spec": ctx.spec, "draft_id": ctx.draft.id, "success": True},
-        )
-
-    @router.get("/{draft_id}/preview", response_class=HTMLResponse)
-    async def preview_yaml(
-        request: Request,
-        ctx: DraftContextDep,
-    ) -> HTMLResponse:
-        """Get YAML preview of the current spec."""
-        yaml_content = SpecBuilder.from_spec(ctx.spec).to_yaml()
-
-        return templates.TemplateResponse(
-            request,
-            "spec_builder/partials/yaml_preview.html",
-            {"yaml_content": yaml_content, "draft_id": ctx.draft.id},
-        )
-
-    @router.get("/{draft_id}/export/doc/{format_type}", response_model=None)
-    async def export_documentation(
-        request: Request,
-        draft_id: str,
-        format_type: str,
-        session: SessionDep,
-    ) -> Response:
-        """Download the draft's model as Markdown, a fields CSV or an ``xlsx`` workbook."""
-        from metaseed_hub.ui.services.documentation import documentation_response
-        from metaseed_hub.ui.spec_builder.access import (
-            get_user_context,
-            load_state_for_draft,
-        )
-
-        user_id, _tenant_id = await get_user_context(request, session)
-        try:
-            state, _draft = await load_state_for_draft(session, draft_id, user_id)
-        except HTTPException as e:
-            if e.status_code == 403:
-                return RedirectResponse(url="/hub/auth/login", status_code=302)
-            raise
-        if state.spec is None:
-            raise HTTPException(status_code=400, detail="No spec in progress")
-        download: Response = documentation_response(state.spec, format_type)
-        return download
-
-    async def _download(
-        request: Request,
-        draft_id: str,
-        session: SessionDep,
-        text_of: Callable[[ProfileSpec], str],
-        suffix: str,
-    ) -> StreamingResponse | RedirectResponse:
-        """The draft's specification as a file, written by ``text_of``.
-
-        A download that meets an expired session ends on the sign-in page:
-        ``get_user_context`` raises ``AuthRequiredError`` and the handler
-        redirects, rather than the browser saving a 401 body as the file.
-        """
-        from metaseed_hub.ui.spec_builder.access import (
-            get_user_context,
-            load_state_for_draft,
-        )
-
-        user_id, _tenant_id = await get_user_context(request, session)
-
-        # Load draft state. A draft someone else owns is a 403, and sending the
-        # user to sign in again is the only thing the browser can show them for
-        # a download it cannot render.
-        try:
-            state, _draft = await load_state_for_draft(session, draft_id, user_id)
-        except HTTPException as e:
-            if e.status_code == 403:
-                return RedirectResponse(url="/hub/auth/login", status_code=302)
-            raise
-
-        if state.spec is None:
-            raise HTTPException(status_code=400, detail="No spec in progress")
-
-        filename = f"{safe_filename(state.spec.name or '', fallback='profile')}{suffix}"
-        return StreamingResponse(
-            iter([text_of(state.spec)]),
-            media_type="application/x-yaml",
-            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-        )
-
-    @router.get("/{draft_id}/export", response_model=None)
-    async def export_yaml(
-        request: Request,
-        draft_id: str,
-        session: SessionDep,
-    ) -> StreamingResponse | RedirectResponse:
-        """Download the spec as the hub's YAML."""
-        return await _download(
-            request,
-            draft_id,
-            session,
-            lambda spec: SpecBuilder.from_spec(spec).to_yaml(),
-            ".yaml",
-        )
-
-    @router.get("/{draft_id}/export/linkml", response_model=None)
-    async def export_linkml(
-        request: Request,
-        draft_id: str,
-        session: SessionDep,
-    ) -> StreamingResponse | RedirectResponse:
-        """Download the spec as a LinkML schema, for LinkML's own tools."""
-        from metaseed.specs.linkml import to_linkml_yaml
-
-        return await _download(request, draft_id, session, to_linkml_yaml, ".linkml.yaml")

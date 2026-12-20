@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.templating import Jinja2Templates
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import EntityDefSpec, ProfileSpec
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -37,7 +38,7 @@ from metaseed_hub.ui.spec_builder.access import (
     require_owner_role,
 )
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import stored_state
 from tests.factories import make_dataset, make_spec, make_spec_draft, make_tenant, make_user
 
 
@@ -78,7 +79,7 @@ async def _shared_draft(
         tenant=tenant,
         user=owner,
         name="demo",
-        spec_data=SpecBuilderState(spec=_spec()).to_dict(),
+        spec_data=stored_state(SpecBuilderState(spec=_spec())),
     )
     session.add(draft)
     await session.flush()
@@ -263,7 +264,7 @@ class TestForkPublishing:
             tenant=author_tenant,
             created_by=author,
             name="source",
-            spec_data=SpecBuilderState(spec=_spec()).to_dict(),
+            spec_data=stored_state(SpecBuilderState(spec=_spec())),
         )
         session.add(source)
         await session.flush()
@@ -278,7 +279,7 @@ class TestForkPublishing:
             tenant=forker_tenant,
             user=forker,
             name="demo",
-            spec_data=SpecBuilderState(spec=_spec()).to_dict(),
+            spec_data=stored_state(SpecBuilderState(spec=_spec())),
             source_spec=source,
         )
         session.add(fork)
@@ -355,7 +356,7 @@ class TestPublishKeepsDatasetsBound:
             tenant=tenant,
             user=owner,
             name="demo-second",
-            spec_data=SpecBuilderState(spec=_spec()).to_dict(),
+            spec_data=stored_state(SpecBuilderState(spec=_spec())),
         )
         session.add(draft2)
         await session.commit()
@@ -376,74 +377,31 @@ class TestMetadataVersionIsValidated:
     """`ctx.spec.version = version` assigned the raw form value: ProfileSpec
     validates `version` on construction, not on assignment, so `v1.0` or
     `draft` was persisted — and every later load of the draft raised
-    SpecVersionError, bricking it. The route now refuses the value in the form
-    instead of storing it."""
+    SpecVersionError, bricking it. The form now refuses the value instead of
+    storing it; the route is metaseed's editor's since #395."""
 
-    async def _ctx(self, session: AsyncSession):
-        from metaseed_hub.ui.spec_builder.access import DraftContext, load_state_for_draft
+    async def _post(self, session: AsyncSession, version: str) -> tuple[str, dict]:
+        from tests.signed_in import owned_draft, signed_in, stored_spec_data
 
-        tenant = make_tenant()
-        session.add(tenant)
-        await session.flush()
-        owner = make_user(tenant=tenant, email="meta-owner@example.org")
-        session.add(owner)
-        await session.flush()
-        draft = make_spec_draft(
-            tenant=tenant,
-            user=owner,
-            name="meta",
-            spec_data=SpecBuilderState(spec=_spec()).to_dict(),
-        )
-        session.add(draft)
-        await session.commit()
-        builder, loaded = await load_state_for_draft(session, draft.id, owner.id)
-        return (
-            DraftContext(builder=builder, draft=loaded, user_id=owner.id, tenant_id=tenant.id),
-            draft.id,
-        )
+        draft_id, sub = await owned_draft(session, _spec())
+        with signed_in(sub) as client:
+            text = client.post(
+                f"/hub/spec-builder/{draft_id}/profile-metadata",
+                data={"name": "demo", "version": version, "root_entity": "Investigation"},
+            ).text
+        return text, (await stored_spec_data(session, draft_id))["spec"]
 
     async def test_a_malformed_version_is_refused_and_not_stored(
-        self, session: AsyncSession
+        self, session: AsyncSession, app_db: None
     ) -> None:
-        from metaseed_hub.ui.spec_builder.access import load_state_for_draft
+        text, spec = await self._post(session, "v1.0")
 
-        ctx, draft_id = await self._ctx(session)
-        endpoint = _draft_endpoint("/profile-metadata", "POST")
+        assert "version" in text.lower()
+        assert spec["version"] == "0.1"
 
-        response = await endpoint(
-            request=_request("POST"),
-            ctx=ctx,
-            session=session,
-            name="meta",
-            version="v1.0",
-            display_name="",
-            description="",
-            ontology="",
-            root_entity="Study",
-        )
+    async def test_a_wellformed_version_is_stored(
+        self, session: AsyncSession, app_db: None
+    ) -> None:
+        _text, spec = await self._post(session, "2.1")
 
-        assert "version" in response.body.decode().lower()
-        builder, _ = await load_state_for_draft(session, draft_id, ctx.user_id)
-        assert builder.spec is not None, "the draft must still load"
-        assert builder.spec.version != "v1.0"
-
-    async def test_a_wellformed_version_is_stored(self, session: AsyncSession) -> None:
-        from metaseed_hub.ui.spec_builder.access import load_state_for_draft
-
-        ctx, draft_id = await self._ctx(session)
-        endpoint = _draft_endpoint("/profile-metadata", "POST")
-
-        await endpoint(
-            request=_request("POST"),
-            ctx=ctx,
-            session=session,
-            name="meta",
-            version="2.1",
-            display_name="",
-            description="",
-            ontology="",
-            root_entity="Study",
-        )
-
-        builder, _ = await load_state_for_draft(session, draft_id, ctx.user_id)
-        assert builder.spec.version == "2.1"
+        assert spec["version"] == "2.1"

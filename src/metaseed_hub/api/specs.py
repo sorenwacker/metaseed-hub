@@ -16,6 +16,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs import content_hash
 from metaseed.specs.builder import SpecBuilder
 from pydantic import BaseModel
@@ -31,7 +32,7 @@ from metaseed_hub.models import Spec, SpecDraft, SpecStatus, User
 from metaseed_hub.notifications import collaboration_reached
 from metaseed_hub.sharing import resource_for
 from metaseed_hub.ui.spec_builder.access import delete_draft, state_of
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState, checked_spec_data
+from metaseed_hub.ui.spec_builder.state import checked_spec_data
 from metaseed_hub.ui.spec_builder.versioning import bump_refusal, latest_published_spec
 from metaseed_hub.ui.spec_builder_helpers import parse_spec_from_yaml
 

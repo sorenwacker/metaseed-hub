@@ -70,7 +70,7 @@ def test_the_explorer_and_the_builder_offer_it() -> None:
     builder = (TEMPLATES / "spec_builder" / "base.html").read_text(encoding="utf-8")
 
     for fmt in ("markdown", "csv", "xlsx"):
-        assert f"/hub/spec-builder/{{{{ draft_id }}}}/export/doc/{fmt}" in builder
+        assert f"{{{{ editor_url }}}}/export/doc/{fmt}" in builder
     # MD and CSV give the comparison report while comparing (#408) and
     # document the one profile otherwise; XLSX documents it always.
     assert "exportModel('xlsx')" in explore

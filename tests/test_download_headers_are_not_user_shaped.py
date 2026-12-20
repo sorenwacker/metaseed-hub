@@ -30,12 +30,13 @@ def test_an_empty_name_yields_the_fallback() -> None:
     assert safe_filename("", fallback="profile") == "profile"
 
 
-def test_both_download_routes_use_it() -> None:
+def test_the_dataset_download_route_uses_it() -> None:
+    """The specification downloads are metaseed's editor's since #395, which
+    shapes their filename itself; the dataset download is the hub's."""
     from pathlib import Path
 
     src = Path(__file__).resolve().parent.parent / "src" / "metaseed_hub"
-    for rel in ("ui/routes/dataset/editor.py", "ui/spec_builder/routes/draft_routes.py"):
-        assert "safe_filename" in (src / rel).read_text(), rel
+    assert "safe_filename" in (src / "ui/routes/dataset/editor.py").read_text()
 
 
 def test_the_adapter_export_shapes_its_filename_too() -> None:

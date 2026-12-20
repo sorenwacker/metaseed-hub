@@ -14,6 +14,7 @@ import ast
 from pathlib import Path
 
 import pytest
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import EntityDefSpec, ProfileSpec
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,7 +27,7 @@ from metaseed_hub.ui.spec_builder.access import (
     save_state_to_draft,
 )
 from metaseed_hub.ui.spec_builder.cache import state_cache
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import stored_state
 from tests.factories import make_spec_draft, make_tenant, make_user
 from tests.mcp_helpers import _calling_with, _drafting, _tool
 
@@ -58,7 +59,7 @@ async def _draft(session: AsyncSession) -> tuple[SpecDraft, User]:
         tenant=tenant,
         user=user,
         name="demo",
-        spec_data=SpecBuilderState(spec=_spec("Investigation")).to_dict(),
+        spec_data=stored_state(SpecBuilderState(spec=_spec("Investigation"))),
     )
     session.add(draft)
     await session.commit()
