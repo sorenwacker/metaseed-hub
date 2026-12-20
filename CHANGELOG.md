@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [0.96.0] - 261220
 
 ### Added
 - **The admin dashboard measures MCP use** (#414). A new **MCP use (last 30 days)** section shows the users who called a tool on the MCP endpoint, the calls per day and the calls per tool; the User Directory gains a **Last MCP call** column. Every tool call passes through one counting entry point (`metaseed_hub.mcp._usage`) and is counted once its credential is accepted, whether or not the tool then succeeds. Stored are a count per tool and day (table `mcp_tool_calls`) and `users.last_mcp_call_at`; no arguments, results or dataset names. Needs the migration `261218_mcp_tool_calls`; counting starts when it is deployed. `docs/administration.md` (MCP use) and `docs/mcp.md` say what is recorded; `tests/test_mcp_calls_are_counted.py`, `tests/test_usage_stats.py` and `tests/test_admin_shows_mcp_use.py` hold it.
