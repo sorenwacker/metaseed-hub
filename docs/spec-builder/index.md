@@ -31,7 +31,7 @@ The toolbar above the diagram arranges it the same way the [Explorer](../explore
 
 ### Entities
 
-Click **+ Entity** on the canvas to add an entity, then click an entity to edit it. From the entity editor you can rename the entity and mark one entity as the specification's **root**.
+Click **+ Entity** on the canvas to add an entity, then click an entity to edit it. From the entity editor you can rename the entity and mark one entity as the specification's **root**. Deleting an entity also removes the fields that nest it, which could hold nothing once it is gone, clears every reference to it, and drops a validation rule that applied to it alone.
 
 #### SEEK mapping
 
