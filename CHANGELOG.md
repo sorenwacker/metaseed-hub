@@ -7,6 +7,9 @@ All notable changes to this project will be documented in this file.
 ### Added
 - **The admin dashboard measures MCP use** (#414). A new **MCP use (last 30 days)** section shows the users who called a tool on the MCP endpoint, the calls per day and the calls per tool; the User Directory gains a **Last MCP call** column. Every tool call passes through one counting entry point (`metaseed_hub.mcp._usage`) and is counted once its credential is accepted, whether or not the tool then succeeds. Stored are a count per tool and day (table `mcp_tool_calls`) and `users.last_mcp_call_at`; no arguments, results or dataset names. Needs the migration `261218_mcp_tool_calls`; counting starts when it is deployed. `docs/administration.md` (MCP use) and `docs/mcp.md` say what is recorded; `tests/test_mcp_calls_are_counted.py`, `tests/test_usage_stats.py` and `tests/test_admin_shows_mcp_use.py` hold it.
 
+### Changed
+- **Runs on metaseed 0.84, and imports nothing from metaseed's web package** (#413). metaseed 0.84 declares its packaged template and static directories in `metaseed.ui_assets`; the hub reads them there, and the boundary module `ui/metaseed_ui.py`, which derived them from `metaseed.ui`, is gone. `tests/test_metaseed_coupling.py` now fails on any hub import of `metaseed.ui`.
+
 ### Fixed
 - **A dataset form with typed values asks before it is left** (#410). **← Overview**, **Back to parent** and another entity in the tree replaced the form and dropped what was typed without a word. The hub now loads metaseed's `unsaved-form.js` (metaseed #845) and marks the entity form with `data-unsaved-warning`, so these ask first; Save, inline-table cells and **+ Add** do not. `tests/test_typed_forms_ask_before_they_are_left.py` and a browser test hold it.
 
