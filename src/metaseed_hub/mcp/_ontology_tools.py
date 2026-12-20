@@ -1,8 +1,9 @@
 """Ontology lookup tools for the hub's MCP endpoint.
 
-Read-only lookups against EMBL-EBI OLS4, through the same
-:class:`~metaseed.services.ontology.OntologyService` the web UI's ontology
-routes use, so MCP callers share its cache and rate limiting. Nothing here
+Read-only lookups through metaseed's term router
+(:func:`~metaseed.services.terms.get_term_source`), the configured vocabularies
+and OLS4, the sources the web UI's ontology routes ask, so MCP callers share
+their cache and rate limiting. Nothing here
 touches a dataset, so the tools are scoped to authentication only — but they
 are authenticated: an open endpoint would let an unauthenticated caller drive
 traffic through the hub (the same reasoning as ``ui/routes/ontology_api.py``).
@@ -15,12 +16,12 @@ cycle.
 from __future__ import annotations
 
 import json
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any
 
-import httpx
-from metaseed.services import get_ontology_service
 from metaseed.services.ontology import OntologyServiceError
+from metaseed.services.term_check import TermSourceUnavailableError
 from metaseed.services.terms import get_term_source
+from starlette.concurrency import run_in_threadpool
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -32,28 +33,6 @@ if TYPE_CHECKING:
     from metaseed_hub.models import User
 
     Caller = Callable[[], AbstractAsyncContextManager[tuple[AsyncSession, User]]]
-
-REQUEST_TIMEOUT = 30.0
-
-
-async def _fetch_ontologies(base_url: str, rows: int) -> dict[str, Any] | None:
-    """The OLS4 ontology catalog page, or None when it is unreachable.
-
-    The shared OntologyService covers term search and lookup but has no
-    catalog call, so this one request goes directly to the same OLS4
-    deployment the service is configured for.
-
-    Args:
-        base_url: The OLS4 API base URL, from the service.
-        rows: How many ontologies to request.
-    """
-    try:
-        async with httpx.AsyncClient(timeout=REQUEST_TIMEOUT) as client:
-            response = await client.get(f"{base_url}/ontologies", params={"size": rows})
-            response.raise_for_status()
-            return cast("dict[str, Any]", response.json())
-    except httpx.HTTPError:
-        return None
 
 
 def register_ontology_tools(mcp: FastMCP, *, caller: Caller) -> None:
@@ -162,9 +141,11 @@ def register_ontology_tools(mcp: FastMCP, *, caller: Caller) -> None:
 
     @mcp.tool()
     async def list_ontologies(rows: int = 50) -> str:
-        """List the ontologies available in OLS4, with ids and names.
+        """List the ontologies the configured term sources can search.
 
-        Use this to discover which ontology ids search_ontology accepts.
+        Asks the first source that lists ontologies (OLS4, unless the server
+        configured another), so the list matches what search_ontology asks. Use
+        this to discover which ontology ids search_ontology accepts.
 
         Args:
             rows: Maximum number of ontologies to return (1-500).
@@ -173,23 +154,29 @@ def register_ontology_tools(mcp: FastMCP, *, caller: Caller) -> None:
         async with caller():
             pass  # Authentication only; a lookup touches nobody's data.
 
-        data = await _fetch_ontologies(get_ontology_service().base_url, rows)
-        if data is None:
-            raise ValueError("The ontology catalog could not be reached; try again later.")
+        try:
+            # Off the event loop: the source may be blocking HTTP.
+            listed = await run_in_threadpool(get_term_source().list_ontologies_sync, limit=rows)
+        except TermSourceUnavailableError as e:
+            raise ValueError(
+                f"The ontology list was not checked: the source did not answer ({e}). "
+                "Try again later."
+            ) from e
+        except LookupError as e:
+            raise ValueError(str(e)) from e
 
         reported = []
-        for ontology in data.get("_embedded", {}).get("ontologies", []):
-            config = ontology.get("config", {})
+        for entry in listed:
             item: dict[str, Any] = {
-                "id": ontology.get("ontologyId"),
-                "name": config.get("title") or config.get("preferredPrefix"),
-                "prefix": config.get("preferredPrefix"),
+                "id": entry.get("id"),
+                "name": entry.get("title") or entry.get("prefix"),
+                "prefix": entry.get("prefix"),
             }
-            if config.get("description"):
-                item["description"] = config["description"]
+            for key in ("description", "homepage"):
+                if entry.get(key):
+                    item[key] = entry[key]
             reported.append(item)
-        total = data.get("page", {}).get("totalElements", len(reported))
-        return json.dumps({"total": total, "ontologies": reported})
+        return json.dumps({"total": len(reported), "ontologies": reported})
 
     @mcp.tool()
     async def suggest_ontology_term(query: str, ontology: str | None = None) -> str:
