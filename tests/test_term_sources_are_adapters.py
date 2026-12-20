@@ -7,10 +7,10 @@ server would have been invisible in the hub's picker and to its MCP tools while
 the standalone application offered it. This gate is the same one as metaseed's,
 for the same rule, on this side of the boundary.
 
-Two things are allowed to keep naming the OLS service: the catalogue listing
-(which ontologies OLS hosts is a question about OLS) and the cache statistics
-(the OLS adapter is the source that caches, because it is the one that goes over
-the network).
+One thing is allowed to keep naming the OLS service: the cache statistics (the
+OLS adapter is the source that caches, because it is the one that goes over the
+network). The ontology listing asks the router too: the first source that can
+list ontologies answers it (#392).
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ HUB_SRC = Path("src/metaseed_hub")
 
 #: Modules allowed to name the OLS service, with the reason.
 MAY_USE_OLS_DIRECTLY: dict[str, str] = {
-    "mcp/_ontology_tools.py": "lists the ontologies OLS hosts",
     "ui/routes/ontology_api.py": "reports the OLS adapter's cache statistics",
 }
 
@@ -37,6 +36,7 @@ MUST_ROUTE = {
         "search_ontology",
         "get_ontology_term",
         "suggest_ontology_term",
+        "list_ontologies",
     ],
 }
 
@@ -70,7 +70,7 @@ def test_no_module_reaches_for_the_ols_service() -> None:
 
 
 def test_the_hub_does_not_speak_ols_http_itself() -> None:
-    """Except the catalogue call, which is a question about OLS."""
+    """Except the cache statistics, which are the OLS adapter's own."""
     offenders: list[str] = []
     for path in sorted(HUB_SRC.rglob("*.py")):
         module = str(path.relative_to(HUB_SRC))

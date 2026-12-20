@@ -12,6 +12,7 @@ from unittest.mock import patch
 
 import pytest
 from metaseed.services.ontology import OntologyTerm
+from metaseed.services.term_check import TermSourceUnavailableError
 from metaseed.services.terms import TermHit
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -26,10 +27,18 @@ class _FakeRouter:
         self,
         results: list[TermHit] | None = None,
         term: OntologyTerm | None = None,
+        listed: list[dict] | Exception | None = None,
     ) -> None:
         self._results = results or []
         self._term = term
+        self._listed = listed or []
         self.calls: list[tuple] = []
+
+    def list_ontologies_sync(self, limit=50):
+        self.calls.append(("list_ontologies_sync", limit))
+        if isinstance(self._listed, Exception):
+            raise self._listed
+        return list(self._listed)
 
     async def search(self, query, ontology=None, limit=20):
         self.calls.append(("search", query, ontology, limit))
@@ -160,56 +169,62 @@ class TestOntologyTools:
             }
         ]
 
-    async def test_the_ontology_catalog_can_be_listed(self, server, session: AsyncSession) -> None:
+    async def test_the_ontology_catalog_is_listed_by_the_term_sources(
+        self, server, session: AsyncSession
+    ) -> None:
+        """The listing asks the router, as metaseed's MCP tool does (#392); the
+        hub's own OLS request bypassed the service's rate limiter and User-Agent."""
         _t, _u, secret, _token = await _user_with_token(
             session, slug="ont00005", email="ont00005@example.org"
         )
-        catalog = {
-            "_embedded": {
-                "ontologies": [
-                    {
-                        "ontologyId": "go",
-                        "config": {
-                            "title": "Gene Ontology",
-                            "preferredPrefix": "GO",
-                            "description": "An ontology for gene products.",
-                        },
-                    }
-                ]
-            },
-            "page": {"totalElements": 1},
-        }
-
-        listing = await _tool(server, "list_ontologies")
-        with (
-            patch(
-                "metaseed_hub.mcp._ontology_tools._fetch_ontologies",
-                return_value=catalog,
-            ),
-            _calling_with(secret),
-        ):
-            result = json.loads(await listing())
-
-        assert result["total"] == 1
-        assert result["ontologies"] == [
-            {
-                "id": "go",
-                "name": "Gene Ontology",
-                "prefix": "GO",
-                "description": "An ontology for gene products.",
-            }
-        ]
-
-    async def test_an_unreachable_catalog_is_an_error(self, server, session: AsyncSession) -> None:
-        _t, _u, secret, _token = await _user_with_token(
-            session, slug="ont00006", email="ont00006@example.org"
+        fake = _FakeRouter(
+            listed=[
+                {
+                    "id": "go",
+                    "title": "Gene Ontology",
+                    "prefix": "GO",
+                    "description": "An ontology for gene products.",
+                    "homepage": "https://geneontology.example.org",
+                },
+                {"id": "test-vocab", "title": None, "prefix": "TV", "description": None},
+            ]
         )
 
         listing = await _tool(server, "list_ontologies")
         with (
-            patch("metaseed_hub.mcp._ontology_tools._fetch_ontologies", return_value=None),
+            patch("metaseed_hub.mcp._ontology_tools.get_term_source", return_value=fake),
             _calling_with(secret),
-            pytest.raises(ValueError, match="could not be reached"),
+        ):
+            result = json.loads(await listing(rows=20))
+
+        assert fake.calls == [("list_ontologies_sync", 20)]
+        assert result == {
+            "total": 2,
+            "ontologies": [
+                {
+                    "id": "go",
+                    "name": "Gene Ontology",
+                    "prefix": "GO",
+                    "description": "An ontology for gene products.",
+                    "homepage": "https://geneontology.example.org",
+                },
+                {"id": "test-vocab", "name": "TV", "prefix": "TV"},
+            ],
+        }
+
+    async def test_a_listing_nobody_could_get_is_not_checked(
+        self, server, session: AsyncSession
+    ) -> None:
+        _t, _u, secret, _token = await _user_with_token(
+            session, slug="ont00006", email="ont00006@example.org"
+        )
+        fake = _FakeRouter(listed=TermSourceUnavailableError("OLS did not answer"))
+
+        listing = await _tool(server, "list_ontologies")
+        with (
+            patch("metaseed_hub.mcp._ontology_tools.get_term_source", return_value=fake),
+            _calling_with(secret),
+            pytest.raises(ValueError, match="not checked"),
         ):
             await listing()
 
