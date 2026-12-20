@@ -1,0 +1,19 @@
+{# A field's allowed and suggested values, one rendering for the entity form and
+   the dataset table (#400). Allowed values (FieldSpec.allowed_values) are the
+   options of a dropdown; a stored value outside them is kept and marked, so a
+   save does not drop it. Suggested values (options) are a datalist beside a
+   text box, which accepts any value (metaseed #776). #}
+
+{% macro allowed_options(values, current, empty_label='') -%}
+<option value="">{{ empty_label }}</option>
+{% if current and current not in values %}
+<option value="{{ current }}" selected>{{ current }} (not allowed)</option>
+{% endif %}
+{% for choice in values %}
+<option value="{{ choice }}"{% if choice == current %} selected{% endif %}>{{ choice }}</option>
+{% endfor %}
+{%- endmacro %}
+
+{% macro suggestion_list(list_id, values) -%}
+<datalist id="{{ list_id }}">{% for choice in values %}<option value="{{ choice }}"></option>{% endfor %}</datalist>
+{%- endmacro %}

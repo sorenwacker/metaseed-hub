@@ -1,3 +1,4 @@
+{% import "partials/value_choices.html" as choices %}
 <div class="entity-form">
     <div class="entity-form-nav">
         <button type="button" class="btn btn-sm btn-ghost back-btn"
@@ -105,14 +106,9 @@
                         <option value="false" {{ "selected" if values.get(field.name) == false else "" }}>No</option>
                     </select>
 
-                    {% elif field.constraints and field.constraints.enum %}
+                    {% elif field.allowed_values %}
                     <select class="form-input" id="{{ field.name }}" name="{{ field.name }}" required>
-                        <option value="">Select...</option>
-                        {% for option in field.constraints.enum %}
-                        <option value="{{ option }}" {{ "selected" if values.get(field.name) == option else "" }}>
-                            {{ option }}
-                        </option>
-                        {% endfor %}
+                        {{ choices.allowed_options(field.allowed_values, values.get(field.name, '') | string, 'Select...') }}
                     </select>
 
                     {% elif field.type == "integer" %}
@@ -174,12 +170,14 @@
                     {% else %}
                     <input class="form-input" type="text" id="{{ field.name }}" name="{{ field.name }}"
                            value="{{ values.get(field.name, '') }}"
+                           {% if field.suggestions %}list="suggest-{{ field.name }}" autocomplete="off"{% endif %}
                            {% if field.constraints %}
                            {% if field.constraints.pattern %}pattern="{{ field.constraints.pattern | escape_pattern }}"{% endif %}
                            {% if field.constraints.min_length %}minlength="{{ field.constraints.min_length }}"{% endif %}
                            {% if field.constraints.max_length %}maxlength="{{ field.constraints.max_length }}"{% endif %}
                            {% endif %}
                            required>
+                    {% if field.suggestions %}{{ choices.suggestion_list('suggest-' ~ field.name, field.suggestions) }}{% endif %}
                     {% endif %}
 
                     {% if field.description %}
@@ -211,14 +209,9 @@
                         <option value="false" {{ "selected" if values.get(field.name) == false else "" }}>No</option>
                     </select>
 
-                    {% elif field.constraints and field.constraints.enum %}
+                    {% elif field.allowed_values %}
                     <select class="form-input" id="{{ field.name }}" name="{{ field.name }}">
-                        <option value="">Select...</option>
-                        {% for option in field.constraints.enum %}
-                        <option value="{{ option }}" {{ "selected" if values.get(field.name) == option else "" }}>
-                            {{ option }}
-                        </option>
-                        {% endfor %}
+                        {{ choices.allowed_options(field.allowed_values, values.get(field.name, '') | string, 'Select...') }}
                     </select>
 
                     {% elif field.type == "integer" %}
@@ -277,11 +270,13 @@
                     {% else %}
                     <input class="form-input" type="text" id="{{ field.name }}" name="{{ field.name }}"
                            value="{{ values.get(field.name, '') }}"
+                           {% if field.suggestions %}list="suggest-{{ field.name }}" autocomplete="off"{% endif %}
                            {% if field.constraints %}
                            {% if field.constraints.pattern %}pattern="{{ field.constraints.pattern | escape_pattern }}"{% endif %}
                            {% if field.constraints.min_length %}minlength="{{ field.constraints.min_length }}"{% endif %}
                            {% if field.constraints.max_length %}maxlength="{{ field.constraints.max_length }}"{% endif %}
                            {% endif %}>
+                    {% if field.suggestions %}{{ choices.suggestion_list('suggest-' ~ field.name, field.suggestions) }}{% endif %}
                     {% endif %}
 
                     {% if field.description %}
