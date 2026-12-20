@@ -130,12 +130,12 @@ Published specifications are included in `list_profiles`: those published to eve
 
 | Tool | |
 | --- | --- |
-| `search_ontology` | Search EMBL-EBI OLS4 for terms matching a query |
+| `search_ontology` | Search the configured term sources for terms matching a query |
 | `get_ontology_term` | One term's definition and synonyms, by CURIE id |
 | `suggest_ontology_term` | Lighter suggestions for a partly typed term |
-| `list_ontologies` | The ontologies OLS4 offers, with their ids |
+| `list_ontologies` | The ontologies the first source that can list them offers (OLS4 unless the server configures another), with their ids, prefixes and homepages |
 
-These are read-only lookups against the [Ontology Lookup Service](https://www.ebi.ac.uk/ols4), through the same cached, rate-limited service the web interface uses. They require a valid token — an open endpoint would let anyone drive traffic through the hub — but touch no dataset.
+These are read-only lookups through metaseed's term sources: vocabularies configured on the server, searched first, and the [Ontology Lookup Service](https://www.ebi.ac.uk/ols4), through the same cached, rate-limited service the web interface uses. A source that does not answer makes the result *not checked*, never a missing term or an empty list. The tools require a valid token — an open endpoint would let anyone drive traffic through the hub — but touch no dataset.
 
 ## What an agent cannot do to your work
 
