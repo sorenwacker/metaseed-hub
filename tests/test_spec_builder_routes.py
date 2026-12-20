@@ -447,3 +447,38 @@ async def test_an_added_field_reaches_the_diagram(session: AsyncSession) -> None
     assert {"name": "brand_new", "type": "string"} | {
         k: fields[-1][k] for k in ("required", "items", "reference")
     } == fields[-1]
+
+
+class TestTheFieldFormCancelsBackToItsDraft:
+    """The field form is metaseed's template; its Cancel goes back to this draft.
+
+    metaseed took the per-entity ``entity_url`` out of the template for one
+    ``editor_url`` (metaseed #857). A hub that passed only ``entity_url`` then
+    rendered Cancel as ``/entity/<name>``, outside the hub and the draft.
+    """
+
+    async def test_cancel_targets_the_draft_s_entity(self, session: AsyncSession) -> None:
+        from jinja2 import ChoiceLoader, FileSystemLoader
+        from metaseed.ui_assets import TEMPLATES_DIR as METASEED_TEMPLATES_DIR
+
+        templates = Jinja2Templates(directory="src/metaseed_hub/ui/templates")
+        templates.env.loader = ChoiceLoader(
+            [
+                FileSystemLoader("src/metaseed_hub/ui/templates"),
+                FileSystemLoader(str(METASEED_TEMPLATES_DIR)),
+            ]
+        )
+        router = APIRouter()
+        register_field_routes(router, templates)
+        endpoint = next(
+            route.endpoint  # type: ignore[attr-defined]
+            for route in router.routes
+            if route.path.endswith("/entity/{entity_name}/field/{idx}")  # type: ignore[attr-defined]
+            and "GET" in route.methods  # type: ignore[attr-defined]
+        )
+        draft, tenant, owner = await _owned_draft(session, _cross_referencing_spec())
+        ctx = await _context(session, draft, tenant, owner)
+
+        response = await endpoint(request=_request("GET"), entity_name="Study", idx=0, ctx=ctx)
+
+        assert f'hx-get="/hub/spec-builder/{draft.id}/entity/Study"' in response.body.decode()

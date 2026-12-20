@@ -129,9 +129,11 @@ def register_field_routes(router: APIRouter, templates: Jinja2Templates) -> None
                 # The template's ISA tag select lists these; without them it
                 # offered nothing but "(unset)".
                 "isa_tags": ISA_TAGS,
-                # The template is metaseed's; it names no URL of its own beyond
-                # this one, which is per-draft and /hub-prefixed here.
-                "entity_url": (f"/hub/spec-builder/{ctx.draft.id}/entity/{entity_name}"),
+                # The template is metaseed's and names no URL of its own: from
+                # metaseed #857 it posts under editor_url, before it under
+                # entity_url, and the dependency bound admits both.
+                "editor_url": f"/hub/spec-builder/{ctx.draft.id}",
+                "entity_url": f"/hub/spec-builder/{ctx.draft.id}/entity/{entity_name}",
             },
         )
 
