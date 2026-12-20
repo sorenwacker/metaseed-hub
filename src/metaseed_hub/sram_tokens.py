@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
+from metaseed.availability import service_did_not_answer
 
 from metaseed_hub.config import Settings, get_settings
 from metaseed_hub.entitlements import ENTITLEMENT_CLAIM
@@ -131,8 +132,13 @@ async def introspect(
             response.status_code,
         )
         raise IntrospectionCredentialError(str(response.status_code))
-    if response.status_code >= 500:
-        raise IntrospectionUnavailableError(f"SRAM answered {response.status_code}")
+    try:
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        # A server error or a 429 is SRAM not answering, never a verdict on the
+        # token; any other status is read as SRAM's answer below.
+        if service_did_not_answer(exc):
+            raise IntrospectionUnavailableError(f"SRAM answered {response.status_code}") from exc
     try:
         answer = _parse(response.json())
     except ValueError as exc:

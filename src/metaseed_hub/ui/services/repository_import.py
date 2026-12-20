@@ -22,8 +22,8 @@ from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, Literal
 
-import httpx
 from metaseed import adapters
+from metaseed.availability import service_did_not_answer
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
@@ -141,14 +141,6 @@ def run_source_import(profile: str, value: str) -> MetaseedClient:
     return client
 
 
-def _repository_did_not_answer(exc: Exception) -> bool:
-    """Whether the failure is the repository's availability, not the identifier."""
-    if isinstance(exc, httpx.TransportError):
-        return True
-    status = getattr(getattr(exc, "response", None), "status_code", None)
-    return isinstance(status, int) and status >= 500
-
-
 async def _create(
     session: AsyncSession,
     tenant_id: str,
@@ -206,7 +198,7 @@ async def import_record(
         return Outcome(identifier, "failed", detail=str(exc))
     except Exception as exc:
         logger.exception("Repository import failed for %s:%s", profile, identifier)
-        if _repository_did_not_answer(exc):
+        if service_did_not_answer(exc):
             return Outcome(identifier, "not_checked", detail=str(exc)[:200])
         return Outcome(identifier, "failed", detail=str(exc)[:200])
 
