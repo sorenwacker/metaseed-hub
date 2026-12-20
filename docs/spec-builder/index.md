@@ -23,7 +23,9 @@ Both lists group the versions of one specification together, newest first, under
 
 ## The draft editor
 
-The editor combines an entity tree, a diagram (ERD) canvas, and a form editor, with **Profile**, **Rules**, **Checks** and **Comments** tabs in the sidebar, with **Share** above them. Comments are threaded: a reply can itself be replied to, and the panel shows the whole thread at any depth. A reply to a comment that no longer exists — deleted while you were writing — is refused rather than posted as a new top-level comment.
+The editor is metaseed's Spec Builder editor, the one metaseed's own web interface shows, working on the draft stored in the hub. It combines a diagram (ERD) canvas and a form editor, with **Profile**, **Rules**, **Notes**, **Checks** and **Comments** tabs in the sidebar, with **Share** above them. **Notes** holds Markdown notes kept with the draft, for whoever edits it; **Comments** is where people discuss it. Comments are threaded: a reply can itself be replied to, and the panel shows the whole thread at any depth. A reply to a comment that no longer exists — deleted while you were writing — is refused rather than posted as a new top-level comment.
+
+On **Profile**, the name takes lowercase letters, digits and single hyphens between them, such as `my-profile`; the field converts what you type into that form, and a name in another form is refused. The version takes `MAJOR.MINOR` or `MAJOR.MINOR.PATCH`. An edit the editor refuses, on **Profile** or in the entity, field or rule editor, changes nothing: the draft keeps what it held, and the editor says why.
 
 The toolbar above the diagram arranges it the same way the [Explorer](../explorer.md) does: **Layout** by force, **Tree** as the containment tree with the root at the top.
 
