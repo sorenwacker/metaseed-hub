@@ -344,122 +344,40 @@ class TestOAuthScopes:
 
 
 class TestSpecExportAuth:
-    """Tests for spec builder export authentication handling."""
+    """The specification download, metaseed's editor's route on the hub's draft (#395)."""
 
-    @pytest.mark.asyncio
-    async def test_export_refuses_the_session_rather_than_saving_a_401(self) -> None:
+    async def test_export_refuses_the_session_rather_than_saving_a_401(
+        self, session, app_db
+    ) -> None:
         """A download that meets an expired session must end on the sign-in
-        page, not save the refusal body as a .yaml file. The route raises the
+        page, not save the refusal body as a .yaml file. The store raises the
         one session error and the application-wide handler redirects."""
-        from pathlib import Path
-        from unittest.mock import AsyncMock, patch
-
-        import pytest as _pytest
-        from fastapi import APIRouter
-        from fastapi.templating import Jinja2Templates
-
-        from metaseed_hub.ui.dependencies import AuthRequiredError
-
-        mock_request = Mock()
-        mock_request.cookies = {}
-        mock_session = AsyncMock()
-
-        async def mock_get_user_context(*args, **kwargs):
-            raise AuthRequiredError()
-
-        # Patch at the source module since the import happens inside the function
-        with patch(
-            "metaseed_hub.ui.spec_builder.access.get_user_context",
-            side_effect=mock_get_user_context,
-        ):
-            from metaseed_hub.ui.spec_builder.routes.draft_routes import (
-                register_draft_routes,
-            )
-
-            # Create a minimal router to get the export function
-            router = APIRouter()
-            templates = Jinja2Templates(
-                directory=str(Path(__file__).parent.parent / "src/metaseed_hub/ui/templates")
-            )
-            register_draft_routes(router, templates)
-
-            # Find the export route handler
-            export_route = None
-            for route in router.routes:
-                if hasattr(route, "path") and route.path.endswith("/export"):
-                    export_route = route
-                    break
-
-            assert export_route is not None
-
-            with _pytest.raises(AuthRequiredError):
-                await export_route.endpoint(
-                    request=mock_request,
-                    draft_id="test-draft-id",
-                    session=mock_session,
-                )
-
-    @pytest.mark.asyncio
-    async def test_export_returns_yaml_when_authenticated(self) -> None:
-        """Export endpoint returns YAML file when authenticated."""
-        from pathlib import Path
-        from unittest.mock import AsyncMock, patch
-
-        from fastapi import APIRouter
-        from fastapi.responses import StreamingResponse
-        from fastapi.templating import Jinja2Templates
+        from fastapi.testclient import TestClient
         from metaseed.specs.schema import ProfileSpec
 
-        mock_request = Mock()
-        mock_request.cookies = {"metaseed_session": "a-session"}
-        mock_session = AsyncMock()
+        from metaseed_hub.main import create_app
+        from tests.signed_in import owned_draft
 
-        # Create a mock spec state
-        mock_spec = ProfileSpec(name="TestSpec", version="1.0")
-        mock_state = Mock()
-        mock_state.spec = mock_spec
+        draft_id, _sub = await owned_draft(session, ProfileSpec(name="test-export", version="1.0"))
 
-        mock_draft = Mock()
-        mock_draft.id = "test-draft-id"
+        response = TestClient(create_app()).get(
+            f"/hub/spec-builder/{draft_id}/export", follow_redirects=False
+        )
 
-        # Patch at the source module since the import happens inside the function
-        with (
-            patch(
-                "metaseed_hub.ui.spec_builder.access.get_user_context",
-                new_callable=AsyncMock,
-                return_value=("user-id", "tenant-id"),
-            ),
-            patch(
-                "metaseed_hub.ui.spec_builder.access.load_state_for_draft",
-                new_callable=AsyncMock,
-                return_value=(mock_state, mock_draft),
-            ),
-        ):
-            from metaseed_hub.ui.spec_builder.routes.draft_routes import (
-                register_draft_routes,
-            )
+        assert response.status_code in (302, 303)
+        assert "/auth/login" in response.headers["location"]
 
-            router = APIRouter()
-            templates = Jinja2Templates(
-                directory=str(Path(__file__).parent.parent / "src/metaseed_hub/ui/templates")
-            )
-            register_draft_routes(router, templates)
+    async def test_export_returns_yaml_when_authenticated(self, session, app_db) -> None:
+        """Export endpoint returns YAML file when authenticated."""
+        from metaseed.specs.schema import ProfileSpec
 
-            # Find the export route handler
-            export_route = None
-            for route in router.routes:
-                if hasattr(route, "path") and route.path.endswith("/export"):
-                    export_route = route
-                    break
+        from tests.signed_in import owned_draft, signed_in
 
-            assert export_route is not None
+        draft_id, sub = await owned_draft(session, ProfileSpec(name="test-export", version="1.0"))
 
-            response = await export_route.endpoint(
-                request=mock_request,
-                draft_id="test-draft-id",
-                session=mock_session,
-            )
+        with signed_in(sub) as client:
+            response = client.get(f"/hub/spec-builder/{draft_id}/export")
 
-            assert isinstance(response, StreamingResponse)
-            assert response.media_type == "application/x-yaml"
-            assert 'attachment; filename="TestSpec.yaml"' in response.headers["content-disposition"]
+        assert response.status_code == 200
+        assert 'filename="test-export.yaml"' in response.headers["content-disposition"]
+        assert "name: test-export" in response.text

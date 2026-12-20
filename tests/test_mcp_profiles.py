@@ -49,16 +49,17 @@ async def test_profiles_include_published_specs(server, session: AsyncSession) -
 
 def _shared_spec_data() -> dict:
     """spec_data as the publish flow stores it: SpecBuilderState with a spec."""
+    from metaseed.session.spec_builder import SpecBuilderState
     from metaseed.specs.builder import SpecBuilder
 
-    from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+    from metaseed_hub.ui.spec_builder.state import stored_state
 
     builder = SpecBuilder.empty("SharedSpec", "1.0", description="published for everyone")
     builder.add_entity("Sample", description="One sample")
     builder.add_field("Sample", "name", "string", required=True)
     builder.add_field("Sample", "tissue", "string", example="leaf")
     builder.set_root_entity("Sample")
-    return SpecBuilderState(spec=builder.spec).to_dict()
+    return stored_state(SpecBuilderState(spec=builder.spec))
 
 
 class TestPublishedSpecs:
@@ -189,10 +190,11 @@ class TestProfileRelationships:
         self, server, session: AsyncSession
     ) -> None:
         """list_profiles offers published specs, so this must resolve them."""
+        from metaseed.session.spec_builder import SpecBuilderState
         from metaseed.specs.builder import SpecBuilder
 
         from metaseed_hub.models import SpecStatus
-        from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+        from metaseed_hub.ui.spec_builder.state import stored_state
         from tests.factories import make_spec
 
         tenant, user, secret, _token = await _user_with_token(
@@ -210,7 +212,7 @@ class TestProfileRelationships:
                 created_by=user,
                 name="RelSpec",
                 version="1.0",
-                spec_data=SpecBuilderState(spec=builder.spec).to_dict(),
+                spec_data=stored_state(SpecBuilderState(spec=builder.spec)),
                 status=SpecStatus.PUBLISHED,
             )
         )

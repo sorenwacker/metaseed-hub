@@ -13,6 +13,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 from metaseed.services.term_check import Outcome, TermVerdict
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.datastructures import FormData
@@ -21,7 +22,7 @@ from metaseed_hub.auth import TokenUser
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
 from metaseed_hub.ui.routes import entity as entity_routes
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import stored_state
 from tests.factories import make_dataset, make_spec_draft, make_tenant, make_user
 
 pytestmark = pytest.mark.asyncio
@@ -56,7 +57,7 @@ async def _validate(session: AsyncSession, organism: str, verdict: TermVerdict |
     session.add(user)
     await session.flush()
     draft = make_spec_draft(
-        tenant=tenant, user=user, name="terms", spec_data=SpecBuilderState(spec=SPEC).to_dict()
+        tenant=tenant, user=user, name="terms", spec_data=stored_state(SpecBuilderState(spec=SPEC))
     )
     session.add(draft)
     await session.flush()

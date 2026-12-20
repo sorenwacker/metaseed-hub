@@ -16,6 +16,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,7 +24,7 @@ from metaseed_hub.models import SpecDraft, Tenant, User
 from metaseed_hub.ui.spec_builder.access import DraftContext, load_state_for_draft
 from metaseed_hub.ui.spec_builder.routes.check_routes import register_check_routes
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import stored_state
 from tests.factories import make_spec_draft, make_tenant, make_user
 
 _TEMPLATES = Jinja2Templates(directory="src/metaseed_hub/ui/templates")
@@ -78,7 +79,7 @@ async def _owned_draft(session: AsyncSession, spec: ProfileSpec) -> tuple[SpecDr
         tenant=tenant,
         user=owner,
         name="demo",
-        spec_data=SpecBuilderState(spec=spec).to_dict(),
+        spec_data=stored_state(SpecBuilderState(spec=spec)),
     )
     session.add(draft)
     await session.commit()

@@ -1,11 +1,12 @@
-"""Tests that SpecBuilderState serialization is lossless.
+"""Tests that the stored form of a draft's state is lossless.
 
-A draft is cloned from a published spec via SpecBuilderState.from_dict and saved
-back via to_dict. The serialization must therefore preserve every field of the
+A draft is cloned from a published spec via ``state_from_stored`` and saved back
+via ``stored_state``. The stored form must therefore preserve every field of the
 ProfileSpec schema, including spec_version, ontologies, entity examples, and the
 coordinate/date-range validation-rule fields.
 """
 
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import (
     EntityDefSpec,
     FieldSpec,
@@ -14,8 +15,11 @@ from metaseed.specs.schema import (
     ProfileSpec,
     ValidationRuleSpec,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import state_from_stored, stored_state
+from tests.factories import make_spec_draft
+from tests.signed_in import account, signed_in, stored_spec_data
 
 
 def _rich_spec() -> ProfileSpec:
@@ -73,10 +77,10 @@ def _rich_spec() -> ProfileSpec:
 
 
 def test_state_roundtrip_preserves_all_spec_fields() -> None:
-    """to_dict/from_dict round-trips a rich spec without dropping fields."""
+    """stored_state/state_from_stored round-trips a rich spec without dropping fields."""
     state = SpecBuilderState(spec=_rich_spec())
 
-    restored = SpecBuilderState.from_dict(state.to_dict())
+    restored = state_from_stored(stored_state(state))
 
     assert restored.spec is not None
     spec = restored.spec
@@ -116,34 +120,36 @@ def test_state_roundtrip_preserves_basic_spec() -> None:
     """A minimal spec still round-trips correctly."""
     state = SpecBuilderState(spec=ProfileSpec(name="Basic", version="0.1"))
 
-    restored = SpecBuilderState.from_dict(state.to_dict())
+    restored = state_from_stored(stored_state(state))
 
     assert restored.spec is not None
     assert restored.spec.name == "Basic"
     assert restored.spec.version == "0.1"
 
 
-def test_reset_to_empty_clears_editing_pointers() -> None:
+async def test_reset_clears_the_editing_pointers(session: AsyncSession, app_db: None) -> None:
     """Resetting a draft must not persist pointers into the now-empty spec."""
-    state = SpecBuilderState(spec=ProfileSpec(name="Old", version="1.0"))
+    sub, owner, tenant = await account(session, "owner")
+    state = SpecBuilderState(spec=ProfileSpec(name="test-old", version="1.0"))
     state.editing_entity = "Sample"
     state.editing_field_idx = 3
     state.editing_rule_idx = 2
+    draft = make_spec_draft(
+        tenant=tenant, user=owner, name="test-reset", version="2.0", spec_data=stored_state(state)
+    )
+    session.add(draft)
+    await session.commit()
 
-    state.reset_to_empty("MyDraft", "2.0")
+    with signed_in(sub) as client:
+        client.post(f"/hub/spec-builder/{draft.id}/reset", follow_redirects=False)
 
-    assert state.spec is not None
-    assert state.spec.name == "MyDraft"
-    assert state.spec.version == "2.0"
-    assert state.spec.entities == {}
-    assert state.editing_entity is None
-    assert state.editing_field_idx is None
-    assert state.editing_rule_idx is None
-    # And the persisted form carries no stale pointers.
-    dumped = state.to_dict()
-    assert dumped["editing_entity"] is None
-    assert dumped["editing_field_idx"] is None
-    assert dumped["editing_rule_idx"] is None
+    stored = await stored_spec_data(session, draft.id)
+    assert stored["spec"]["name"] == "test-reset"
+    assert stored["spec"]["version"] == "2.0"
+    assert stored["spec"]["entities"] == {}
+    assert stored["editing_entity"] is None
+    assert stored["editing_field_idx"] is None
+    assert stored["editing_rule_idx"] is None
 
 
 def test_clone_is_not_reachable_by_get() -> None:

@@ -14,13 +14,14 @@ from typing import Any
 import pytest
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import ProfileSpec
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.models import SpecDraft
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import stored_state
 from tests.factories import make_spec, make_tenant, make_user
 
 pytestmark = pytest.mark.asyncio
@@ -48,7 +49,7 @@ async def test_the_second_fork_is_a_draft_with_a_suffixed_name(session: AsyncSes
         created_by=author,
         name="forkable",
         version="1.0",
-        spec_data=SpecBuilderState(spec=ProfileSpec(name="forkable", version="1.0")).to_dict(),
+        spec_data=stored_state(SpecBuilderState(spec=ProfileSpec(name="forkable", version="1.0"))),
     )
     session.add(spec)
     await session.commit()

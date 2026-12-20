@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from datetime import datetime
 
-    from .state import SpecBuilderState
+    from metaseed.session.spec_builder import SpecBuilderState
 
 logger = logging.getLogger(__name__)
 

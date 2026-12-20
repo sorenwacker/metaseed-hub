@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 
 import pytest
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import EntityDefSpec, ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,7 +28,7 @@ from metaseed_hub.ui.spec_builder.access import (
     save_state_to_draft,
 )
 from metaseed_hub.ui.spec_builder.cache import state_cache
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import state_from_stored, stored_state
 from tests.factories import make_spec_draft, make_tenant, make_user
 
 
@@ -55,7 +56,7 @@ async def _draft(session: AsyncSession) -> tuple[SpecDraft, str]:
         tenant=tenant,
         user=user,
         name="demo",
-        spec_data=state.to_dict(),
+        spec_data=stored_state(state),
     )
     session.add(draft)
     await session.commit()
@@ -69,10 +70,10 @@ async def _write_as_another_worker(session: AsyncSession, draft: SpecDraft, enti
     It deliberately does not touch this process's cache, which is exactly the
     situation a second uvicorn worker creates.
     """
-    state = SpecBuilderState.from_dict(draft.spec_data)
+    state = state_from_stored(draft.spec_data)
     assert state.spec is not None
     state.spec.entities[entity] = EntityDefSpec(description=f"{entity} entity", fields=[])
-    draft.spec_data = state.to_dict()
+    draft.spec_data = stored_state(state)
     from sqlalchemy.orm.attributes import flag_modified
 
     flag_modified(draft, "spec_data")

@@ -15,13 +15,14 @@ from typing import Any
 import pytest
 from fastapi import APIRouter, Request
 from fastapi.templating import Jinja2Templates
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.models import ThreadComment
 from metaseed_hub.ui.spec_builder.routes import comment_routes
 from metaseed_hub.ui.spec_builder.routes.comment_routes import register_comment_routes
-from metaseed_hub.ui.spec_builder.state import SpecBuilderState
+from metaseed_hub.ui.spec_builder.state import stored_state
 from tests.factories import make_spec_draft, make_tenant, make_user
 
 pytestmark = pytest.mark.asyncio
@@ -56,7 +57,7 @@ async def test_a_reply_to_a_reply_renders(session: AsyncSession) -> None:
         tenant=tenant,
         user=user,
         name="threaded",
-        spec_data=SpecBuilderState(spec=ProfileSpec(name="threaded", version="1.0")).to_dict(),
+        spec_data=stored_state(SpecBuilderState(spec=ProfileSpec(name="threaded", version="1.0"))),
     )
     session.add(draft)
     await session.flush()
@@ -106,7 +107,7 @@ async def test_a_reply_to_a_missing_parent_is_refused_not_rehomed(session: Async
         tenant=tenant,
         user=user,
         name="orphaned",
-        spec_data=SpecBuilderState(spec=ProfileSpec(name="orphaned", version="1.0")).to_dict(),
+        spec_data=stored_state(SpecBuilderState(spec=ProfileSpec(name="orphaned", version="1.0"))),
     )
     session.add(draft)
     await session.commit()

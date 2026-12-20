@@ -44,9 +44,8 @@ async def _two_drafts_sharing_a_spec_name(session: AsyncSession):
 
 def _state_named(name: str):
     """A builder state whose spec carries ``name``."""
+    from metaseed.session.spec_builder import SpecBuilderState
     from metaseed.specs.schema import ProfileSpec
-
-    from metaseed_hub.ui.spec_builder.state import SpecBuilderState
 
     state = SpecBuilderState()
     state.spec = ProfileSpec(

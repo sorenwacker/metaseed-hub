@@ -1,17 +1,18 @@
-"""State management for the Spec Builder in Metaseed Hub.
+"""How a draft's editing state is stored, and what is refused on the way.
 
-Contains dataclasses for managing spec builder state including the working
-specification, current editing context, and change tracking.
+The state is metaseed's ``SpecBuilderState``; this module turns it into the
+``spec_data`` a draft or specification row holds and back, and says why a
+stored specification is refused.
 """
 
 from __future__ import annotations
 
 import html
-from dataclasses import dataclass
-from typing import Any, Self
+from typing import Any
 
 from fastapi import Request
 from fastapi.responses import HTMLResponse
+from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import ProfileSpec
 from pydantic import ValidationError
 
@@ -109,7 +110,7 @@ def checked_spec_data(state: SpecBuilderState) -> dict[str, Any]:
         state: The state to store.
 
     Returns:
-        ``state.to_dict()``.
+        ``stored_state(state)``.
 
     Raises:
         SpecNotSavedError: If the serialised spec breaks a rule of the
@@ -117,7 +118,7 @@ def checked_spec_data(state: SpecBuilderState) -> dict[str, Any]:
     """
     from metaseed_hub.ui.spec_builder.versioning import SpecVersionError
 
-    data = state.to_dict()
+    data = stored_state(state)
     if data["spec"] is not None:
         try:
             dict_to_spec(data["spec"])
@@ -204,66 +205,35 @@ def dict_to_spec(data: dict[str, Any]) -> ProfileSpec:
         raise StoredSpecError(error, data) from None
 
 
-@dataclass
-class SpecBuilderState:
-    """Server-side state for the Spec Builder.
+def stored_state(state: SpecBuilderState) -> dict[str, Any]:
+    """The ``spec_data`` a draft or specification row stores for ``state``.
 
-    Attributes:
-        spec: The ProfileSpec being edited, or None if not started.
-        editing_entity: Name of entity currently being edited, or None.
-        editing_field_idx: Index of field being edited within current entity.
-        editing_rule_idx: Index of validation rule being edited.
-        template_source: Tuple of (profile, version) if cloned from template.
+    The editing pointers are kept so a reopened draft shows the entity it was
+    left at, and the notes with the specification they are about.
     """
+    return {
+        "spec": spec_to_dict(state.spec) if state.spec else None,
+        "editing_entity": state.editing_entity,
+        "editing_field_idx": state.editing_field_idx,
+        "editing_rule_idx": state.editing_rule_idx,
+        "template_source": list(state.template_source) if state.template_source else None,
+        "notes": state.notes,
+    }
 
-    spec: ProfileSpec | None = None
-    editing_entity: str | None = None
-    editing_field_idx: int | None = None
-    editing_rule_idx: int | None = None
-    template_source: tuple[str, str] | None = None
 
-    def reset_to_empty(self: Self, name: str, version: str) -> None:
-        """Reset to an empty spec keyed to a draft, clearing editing pointers.
+def state_from_stored(data: dict[str, Any]) -> SpecBuilderState:
+    """The state a row's ``spec_data`` holds; the reverse of :func:`stored_state`.
 
-        The spec becomes a fresh empty ``ProfileSpec`` keeping the draft's
-        name/version. The editing pointers MUST be cleared too, or the
-        persisted state keeps referencing an entity/field that no longer
-        exists.
-        """
-        self.spec = ProfileSpec(
-            name=name,
-            version=version,
-            root_entity="",
-            entities={},
-            validation_rules=[],
-        )
-        self.editing_entity = None
-        self.editing_field_idx = None
-        self.editing_rule_idx = None
-
-    def to_dict(self: Self) -> dict[str, Any]:
-        """Serialize state to a dict for database storage."""
-        return {
-            "spec": spec_to_dict(self.spec) if self.spec else None,
-            "editing_entity": self.editing_entity,
-            "editing_field_idx": self.editing_field_idx,
-            "editing_rule_idx": self.editing_rule_idx,
-            "template_source": list(self.template_source) if self.template_source else None,
-        }
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> Self:
-        """Load state from a dict (from database)."""
-        spec = None
-        if data.get("spec"):
-            spec = dict_to_spec(data["spec"])
-        template_source = None
-        if data.get("template_source"):
-            template_source = tuple(data["template_source"])
-        return cls(
-            spec=spec,
-            editing_entity=data.get("editing_entity"),
-            editing_field_idx=data.get("editing_field_idx"),
-            editing_rule_idx=data.get("editing_rule_idx"),
-            template_source=template_source,
-        )
+    Raises:
+        StoredSpecError: If the stored spec is one the installed metaseed refuses.
+        SpecVersionError: If its version is not ``MAJOR.MINOR[.PATCH]``.
+    """
+    template_source = data.get("template_source")
+    return SpecBuilderState(
+        spec=dict_to_spec(data["spec"]) if data.get("spec") else None,
+        editing_entity=data.get("editing_entity"),
+        editing_field_idx=data.get("editing_field_idx"),
+        editing_rule_idx=data.get("editing_rule_idx"),
+        template_source=(template_source[0], template_source[1]) if template_source else None,
+        notes=data.get("notes") or "",
+    )
