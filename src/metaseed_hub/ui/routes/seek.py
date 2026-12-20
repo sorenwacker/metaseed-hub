@@ -592,17 +592,17 @@ async def seek_push(
 
     def work() -> Any:
         from metaseed import MetaseedClient
-        from metaseed.seek import (
-            build_provisioning_plan,
-            execute_provisioning_plan,
-            sync_dataset_to_seek,
-        )
+        from metaseed.seek import provision_profile, sync_dataset_to_seek
         from metaseed.seek.provision import resolve_cv_ids
+        from metaseed.services.terms import get_term_source
 
         client = _client_for(connection, timeout=PUSH_TIMEOUT_SECONDS)
         # The person's choice; only fall back when they have never chosen.
         project_id = connection.project_id or client.default_project_id()
-        execute_provisioning_plan(client, build_provisioning_plan(profile), project_id=project_id)
+        # The hub's term sources name the CV terms' IRIs. A push reuses an
+        # instance's vocabulary by title, so one created without them would
+        # stay label-only there.
+        provision_profile(client, profile, project_id=project_id, term_source=get_term_source())
         return sync_dataset_to_seek(
             client,
             MetaseedClient.from_facade(facade),

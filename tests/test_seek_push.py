@@ -68,25 +68,45 @@ class TestADatasetOnAHubStoredSpecification:
         assert HUB_SPEC in response.text
 
     async def test_the_push_provisions_its_specification(self, draft_dataset, app_db) -> None:
+        """Through metaseed's one provisioning sequence, with the hub's term
+        sources: without them every vocabulary the push created on SEEK held
+        labels only, and SEEK keeps the first vocabulary of a title (#401)."""
         from types import SimpleNamespace
         from unittest.mock import MagicMock
 
         await _save_settings("https://seek.example.org", _working)
-        plan = MagicMock()
+        provision = MagicMock()
+        term_source = object()
         pushed = SimpleNamespace(
             investigations=["1"], studies=[], assays=[], samples=[], errors=[], unlinked=[]
         )
 
         response = await _post(
             f"/hub/seek/datasets/{draft_dataset.id}/push",
-            metaseed__seek__build_provisioning_plan=plan,
-            metaseed__seek__execute_provisioning_plan=MagicMock(),
+            metaseed__seek__provision_profile=provision,
+            metaseed__services__terms__get_term_source=MagicMock(return_value=term_source),
             metaseed__seek__provision__resolve_cv_ids=MagicMock(return_value={}),
             metaseed__seek__sync_dataset_to_seek=MagicMock(return_value=pushed),
         )
 
         assert 'data-testid="seek-result-ok"' in response.text, response.text
-        assert plan.call_args.args[0].name == HUB_SPEC
+        provision.assert_called_once()
+        assert provision.call_args.args[1].name == HUB_SPEC
+        assert provision.call_args.kwargs["term_source"] is term_source
+
+
+def test_the_hub_provisions_only_through_provision_profile() -> None:
+    """Building and running the plan itself is how the push came to leave the
+    term sources out; provision_profile requires the caller to name them."""
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[1] / "src" / "metaseed_hub"
+    offenders = [
+        f"{path.relative_to(src)}"
+        for path in src.rglob("*.py")
+        if re.search(r"\b(build|execute)_provisioning_plan\b", path.read_text(encoding="utf-8"))
+    ]
+    assert not offenders, "call metaseed.seek.provision_profile:\n" + "\n".join(offenders)
 
 
 class TestAPushThatTakesLong:
@@ -113,8 +133,7 @@ class TestAPushThatTakesLong:
         await _post(
             f"/hub/seek/datasets/{dataset.id}/push",
             remember,
-            metaseed__seek__build_provisioning_plan=MagicMock(),
-            metaseed__seek__execute_provisioning_plan=MagicMock(),
+            metaseed__seek__provision_profile=MagicMock(),
             metaseed__seek__provision__resolve_cv_ids=MagicMock(return_value={}),
             metaseed__seek__sync_dataset_to_seek=MagicMock(return_value=pushed),
         )
@@ -259,8 +278,7 @@ class TestAPushChecksFirst:
         response = await _post(
             f"/hub/seek/datasets/{dataset.id}/push",
             nothing_installed,
-            metaseed__seek__build_provisioning_plan=MagicMock(),
-            metaseed__seek__execute_provisioning_plan=provision,
+            metaseed__seek__provision_profile=provision,
             metaseed__seek__provision__resolve_cv_ids=MagicMock(return_value={}),
             metaseed__seek__sync_dataset_to_seek=sync,
         )
