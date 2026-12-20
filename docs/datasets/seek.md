@@ -30,7 +30,7 @@ The connection is set in the **Connection** step of the SEEK page. Your profile 
 2. Click **Save and check**. The hub asks the instance for your projects and records the result.
 3. Choose the **Project** that pushes go to. The choice is saved when you make it.
 
-The instance must be reachable from the hub server. The key is stored encrypted and is never shown again; leaving the key field blank keeps the stored one. Records are created as the person the key belongs to, which is why each user has their own connection.
+The instance must be reachable from the hub server. When the check fails, the message names the cause: a name the server cannot resolve, nothing answering, a rejected key, an address that is not a SEEK API, or an instance that is down or busy (a server error or HTTP 429), which needs no change on your side. The key is stored encrypted and is never shown again; leaving the key field blank keeps the stored one. Records are created as the person the key belongs to, which is why each user has their own connection.
 
 ## Installing the ISA Templates
 
