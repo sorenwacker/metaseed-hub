@@ -156,6 +156,12 @@ class TestOneRecord:
                 request=httpx.Request("GET", "https://repository.example.org"),
                 response=httpx.Response(503),
             ),
+            # Rate limited: the repository did not judge the accession (#394).
+            httpx.HTTPStatusError(
+                "slow down",
+                request=httpx.Request("GET", "https://repository.example.org"),
+                response=httpx.Response(429),
+            ),
         ],
     )
     async def test_a_repository_that_does_not_answer_is_not_checked(

@@ -692,6 +692,19 @@ class TestWhenSeekIsDown:
         assert "not serving SEEK" in message
         assert "key" not in message.lower(), "the key is not the problem"
 
+    def test_a_429_says_the_instance_is_busy(self) -> None:
+        """Rate limited is the instance's state, like a 5xx; nothing to change here (#394)."""
+        from metaseed_hub.ui.routes.seek import _verification_failure
+
+        exc = httpx.HTTPStatusError(
+            "429",
+            request=httpx.Request("GET", "https://seek.example.org/projects"),
+            response=httpx.Response(429),
+        )
+        message = _verification_failure(exc, "https://seek.example.org")
+        assert "not serving SEEK" in message
+        assert "try again" in message
+
     def test_a_push_failure_reads_the_same_way(self) -> None:
         from metaseed_hub.ui.routes.seek import _push_failure
 
