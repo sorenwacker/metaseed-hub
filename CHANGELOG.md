@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+- **Only allowed values restrict a field; suggested values stay suggestions** (#400). The dataset table offered a field's suggested values (`options`) as a dropdown of its only choices, which showed a stored value outside them as empty. The entity form read `constraints.enum` itself, did not offer suggestions, and dropped a stored value outside the allowed list on the next save. Both now read metaseed's `allowed_values` and `options` (metaseed #776), through one set of template macros (`partials/value_choices.html`). Allowed values, or a validation rule's enum, make a dropdown that keeps and marks a stored value outside it as *(not allowed)*. Suggested values are listed beside a text box that accepts any value. A single nested entity's cells get the dropdown and suggestions too. `tests/test_suggested_values_stay_suggestions.py` holds it, and it fails on any hub code that reads a field's `constraints.enum` itself.
+
 ## [0.96.0] - 261220
 
 ### Added
