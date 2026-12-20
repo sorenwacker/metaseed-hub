@@ -146,6 +146,21 @@ async def test_an_unreachable_sram_is_not_checked_not_a_refusal(session: AsyncSe
 
 
 @pytest.mark.asyncio
+async def test_a_rate_limited_sram_is_not_checked_not_a_refusal(session: AsyncSession) -> None:
+    """A 429 carries a body; read as an answer, it refused a valid token (#394)."""
+    await _account(session)
+    sram = httpx.AsyncClient(
+        transport=httpx.MockTransport(lambda _r: httpx.Response(429, json={"active": False}))
+    )
+
+    with pytest.raises(BearerError) as refused:
+        await resolve_bearer(session, "opaque", http_client=sram)
+
+    assert refused.value.status_code == 503
+    assert "not checked" in refused.value.detail.lower()
+
+
+@pytest.mark.asyncio
 async def test_a_rejected_hub_credential_is_the_administrators_problem(
     session: AsyncSession, caplog
 ) -> None:
