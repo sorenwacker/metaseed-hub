@@ -30,6 +30,7 @@ from urllib.parse import quote, urlsplit
 import httpx
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from metaseed.availability import service_did_not_answer
 from starlette.concurrency import run_in_threadpool
 
 from metaseed_hub.auth import TokenUser
@@ -139,14 +140,14 @@ def _verification_failure(exc: Exception, url: str) -> str:
         code = exc.response.status_code
         if code in (401, 403):
             return "SEEK rejected the API key. Check it was copied whole and has not expired."
-        if code >= 500:
+        if service_did_not_answer(exc):
             # "SEEK rejected GET /isa_tags (503): no available server" read as a
-            # bad request; the instance was simply down, and every endpoint said
-            # the same thing.
+            # bad request; the instance was simply down or busy, and every
+            # endpoint said the same thing.
             return (
                 f"{host} is not serving SEEK right now (HTTP {code}). The "
-                "instance or the proxy in front of it is down — nothing to "
-                "change here; try again once it is back."
+                "instance or the proxy in front of it is down or busy — nothing "
+                "to change here; try again later."
             )
         if code == 404:
             return (
