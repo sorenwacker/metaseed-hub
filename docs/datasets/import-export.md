@@ -50,7 +50,7 @@ A hub restart ends a job that is still running: its panel says *interrupted by a
 | Nothing to import | The repository answered, and holds no records of the kind the importer reads for this identifier |
 | Already imported | You have a dataset for this record under both names described above |
 | Failed | The identifier was malformed, or the repository's answer could not be read |
-| Not checked | The repository did not answer in time; try again later |
+| Not checked | The repository did not answer: it could not be reached, did not answer in time, answered with a server error, or asked the hub to slow down (HTTP 429); try again later |
 
 An identifier that fails does not stop the ones after it, and no dataset is created for anything but an **Imported** row. A repeated identifier in one submission is fetched once.
 
