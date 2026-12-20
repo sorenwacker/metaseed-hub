@@ -24,4 +24,4 @@ Answers to questions users have asked about working with the hub. For connecting
 
 ## Datasets
 
-**Why do I get a text box where I expect a list of allowed values?** A field with allowed values, entered under either *Allowed values* or *Options* in the Spec Builder, shows a dropdown in the entity form and in the dataset table. A field with neither setting is a free-text field by design.
+**Why do I get a text box where I expect a list of allowed values?** Only a field with *Allowed Values* (under *Constraints* in the Spec Builder) is restricted to a list, and only such a field is a dropdown in the entity form and in the dataset table. *Suggested Values* are offered as you type in a text box, and any other value is accepted, since validation does not check them. A field with neither setting is a free-text field by design.
