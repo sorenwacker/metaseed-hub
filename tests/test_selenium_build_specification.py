@@ -88,11 +88,11 @@ def _click_node(browser, name: str) -> None:
 
 
 def _add_field(browser, name: str, field_type: str) -> None:
-    _visible(browser, ".add-field-form input[name='name']").send_keys(name)
+    _visible(browser, ".add-field-inline input[name='name']").send_keys(name)
     Select(
-        browser.find_element(By.CSS_SELECTOR, ".add-field-form select[name='field_type']")
+        browser.find_element(By.CSS_SELECTOR, ".add-field-inline select[name='field_type']")
     ).select_by_value(field_type)
-    _click(browser, ".add-field-form button[type='submit']")
+    _click(browser, ".add-field-inline button[type='submit']")
     _wait(browser).until(
         lambda d: name in d.find_element(By.ID, "editor-content").get_attribute("textContent")
     )
