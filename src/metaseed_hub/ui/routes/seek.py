@@ -31,6 +31,7 @@ import httpx
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from metaseed.availability import service_did_not_answer
+from metaseed.web.downloads import attachment_headers
 from starlette.concurrency import run_in_threadpool
 
 from metaseed_hub.auth import TokenUser
@@ -420,11 +421,10 @@ async def seek_isa_templates(dataset_id: str, session: DbSession, user: SeekUser
             ),
         ) from None
 
-    stem = "".join(c for c in f"{dataset.profile}-{dataset.version}" if c.isalnum() or c in "-_.")
     return Response(
         json.dumps(document, indent=2),
         media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{stem}-isa-templates.json"'},
+        headers=attachment_headers(f"{dataset.profile}-{dataset.version}-isa-templates.json"),
     )
 
 

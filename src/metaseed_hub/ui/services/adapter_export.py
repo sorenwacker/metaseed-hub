@@ -13,6 +13,7 @@ from typing import Any
 
 from fastapi import HTTPException, Request
 from fastapi.responses import StreamingResponse
+from metaseed.web.downloads import attachment_headers
 
 from metaseed_hub.features import feature_of_action, granted
 
@@ -116,5 +117,5 @@ def adapter_zip(action: Any, fmt: str, client: Any, stem: str) -> StreamingRespo
     return StreamingResponse(
         buffer,
         media_type="application/zip",
-        headers={"Content-Disposition": f'attachment; filename="{stem}-{fmt}.zip"'},
+        headers=attachment_headers(f"{stem}-{fmt}.zip"),
     )
