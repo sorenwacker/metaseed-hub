@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.97.0] - 261221
+
 ### Added
 - **A Notes tab in the draft editor** (#395). Markdown notes kept with the draft, for whoever edits it, beside the Comments where people discuss it. They come with metaseed's editor and are stored in the draft's `spec_data`.
 
