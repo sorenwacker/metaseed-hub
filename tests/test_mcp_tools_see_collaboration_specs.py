@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from metaseed_hub.collaborations import record_memberships
 from metaseed_hub.tokens import issue_token
 from tests.factories import make_spec, make_tenant, make_user
-from tests.mcp_helpers import _calling_with, _tool
+from tests.mcp_helpers import _calling_with, _refusal, _tool
 
 pytestmark = pytest.mark.asyncio
 
@@ -112,8 +112,9 @@ async def test_an_outsider_sees_it_in_none(server, session) -> None:
         for call in (
             lambda: tools["get_profile_schema"](name, "1.0"),
             lambda: tools["get_profile_relationships"](name, "1.0"),
-            lambda: tools["spec_clone"](name, "1.0", "my-copy"),
             lambda: tools["create_dataset"]("ds-on-collab", name, "1.0"),
         ):
             with pytest.raises(ValueError, match="No profile named"):
                 await call()
+        # metaseed's Spec Builder tools reply with a refusal instead of raising it.
+        assert "No profile named" in await _refusal(tools["spec_clone"](name, "1.0", "my-copy"))
