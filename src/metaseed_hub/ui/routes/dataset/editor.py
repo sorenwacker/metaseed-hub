@@ -6,6 +6,7 @@ from typing import Annotated, Any
 from fastapi import File, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response
 from metaseed import SkippedNode
+from metaseed.web.downloads import attachment_headers
 
 from metaseed_hub.auth import TokenUser
 from metaseed_hub.features import feature_of_action, granted
@@ -31,7 +32,6 @@ from metaseed_hub.ui.helpers import (
 )
 from metaseed_hub.ui.helpers.load_report import skipped_node_message
 from metaseed_hub.ui.helpers.spec_hash import dataset_profile_spec, spec_drift_message
-from metaseed_hub.ui.helpers.text import safe_filename
 from metaseed_hub.ui.helpers.validation_report import validation_issues
 from metaseed_hub.ui.render import render_template
 from metaseed_hub.ui.routes.seek import spec_supports_seek
@@ -653,12 +653,12 @@ async def dataset_export(
 
     # If no data, use dataset name for filename
     if not filename or filename == "export.xlsx":
-        filename = f"{safe_filename(dataset.name, fallback='dataset')}.xlsx"
+        filename = f"{dataset.name or 'dataset'}.xlsx"
 
     return StreamingResponse(
         excel_bytes,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers=attachment_headers(filename),
     )
 
 
@@ -679,7 +679,7 @@ async def dataset_export_yaml(
     return Response(
         export_to_yaml(facade),
         media_type="application/yaml",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers=attachment_headers(filename),
     )
 
 
@@ -724,7 +724,7 @@ async def dataset_export_adapter(
     # from_facade, not __new__ plus a private attribute — the same fork the
     # metaseed review retired from metaseed's own routes.
     client = MetaseedClient.from_facade(state.get_or_create_facade())
-    return adapter_zip(action, fmt, client, safe_filename(dataset.name, fallback="dataset"))
+    return adapter_zip(action, fmt, client, dataset.name or "dataset")
 
 
 @router.post("/{dataset_id}/import")

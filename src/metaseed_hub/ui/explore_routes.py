@@ -7,7 +7,6 @@ tenant-scoped loading of database-backed specs.
 from __future__ import annotations
 
 import logging
-import re
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
@@ -17,6 +16,7 @@ from metaseed.specs.loader import SpecLoader, SpecLoadError
 from metaseed.specs.merge import DiffVisualizer, SpecComparator, comparison_report
 from metaseed.specs.schema import ProfileSpec
 from metaseed.specs.versioning import version_sort_key
+from metaseed.web.downloads import attachment_headers
 from sqlalchemy import and_, case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
@@ -643,14 +643,12 @@ def create_explore_router(templates: Jinja2Templates) -> APIRouter:
         kind = format_type if format_type in ("csv", "html") else "markdown"
         if kind == "html":
             return Response(content, media_type="text/html")
-        name = "-vs-".join(
-            re.sub(r"[^\w.-]+", "-", f"{key}-{version}") for key, version in profile_tuples
-        )
+        name = "-vs-".join(f"{key}-{version}" for key, version in profile_tuples)
         extension = "md" if kind == "markdown" else "csv"
         return Response(
             content,
             media_type="text/csv" if kind == "csv" else "text/markdown",
-            headers={"Content-Disposition": f'attachment; filename="{name}.{extension}"'},
+            headers=attachment_headers(f"{name}.{extension}"),
         )
 
     return router

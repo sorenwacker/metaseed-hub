@@ -10,6 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse
+from metaseed.web.downloads import attachment_headers
 from starlette.responses import Response
 
 from metaseed_hub.access import require_dataset_owner
@@ -60,7 +61,6 @@ from metaseed_hub.ui.dependencies import (
     login_url_for,
 )
 from metaseed_hub.ui.helpers.dataset_diff import detailed_diff
-from metaseed_hub.ui.helpers.text import safe_filename
 from metaseed_hub.ui.render import get_templates, render_template
 from metaseed_hub.ui.security import csrf_error_response, validate_csrf_or_error
 from metaseed_hub.ui.services.adapter_export import (
@@ -239,7 +239,7 @@ async def _record_response(
     headers = {"Link": _signposts(request, release)}
     if as_file:
         name = f"{_stem(release)}.dcat.{RECORD_TYPES[media_type]}"
-        headers["Content-Disposition"] = f'attachment; filename="{name}"'
+        headers.update(attachment_headers(name))
     return Response(serialized(record, media_type), media_type=media_type, headers=headers)
 
 
@@ -509,7 +509,7 @@ def _stamp(request: Request, release: DatasetRelease) -> list[tuple[str, Any]]:
 
 
 def _stem(release: DatasetRelease) -> str:
-    return f"{safe_filename(release.name, fallback='dataset')}-release-{release.release_number}"
+    return f"{release.name or 'dataset'}-release-{release.release_number}"
 
 
 @router.get("/releases/{release_id}/export/yaml")
@@ -525,7 +525,7 @@ async def release_export_yaml(
     return Response(
         header + "\n" + body,
         media_type="application/yaml",
-        headers={"Content-Disposition": f'attachment; filename="{_stem(release)}.yaml"'},
+        headers=attachment_headers(f"{_stem(release)}.yaml"),
     )
 
 
@@ -553,7 +553,7 @@ async def release_export_workbook(
     return StreamingResponse(
         output,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        headers={"Content-Disposition": f'attachment; filename="{_stem(release)}.xlsx"'},
+        headers=attachment_headers(f"{_stem(release)}.xlsx"),
     )
 
 
@@ -566,7 +566,7 @@ async def release_export_canonical(
     return Response(
         canonical_json(release.data),
         media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{_stem(release)}.canonical.json"'},
+        headers=attachment_headers(f"{_stem(release)}.canonical.json"),
     )
 
 

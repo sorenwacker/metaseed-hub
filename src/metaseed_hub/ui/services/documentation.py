@@ -3,7 +3,7 @@
 The file, its media type and its name are metaseed's
 :func:`metaseed.specs.documentation.documentation_file`, the one the standalone
 explorer, ``metaseed spec export`` and the ``spec_export`` MCP tool serve. The
-hub adds the response: the name goes through :func:`safe_filename`, since a
+hub adds the response, named through metaseed's ``attachment_headers`` since a
 draft's name is the user's text, and a format metaseed does not write is not
 found.
 """
@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING
 
 from fastapi import HTTPException, Response
 from metaseed.specs.documentation import DOCUMENTATION_FORMATS, documentation_file
-
-from metaseed_hub.ui.helpers.text import safe_filename
+from metaseed.web.downloads import attachment_headers
 
 if TYPE_CHECKING:
     from metaseed.specs.schema import ProfileSpec
@@ -44,5 +43,5 @@ def documentation_response(spec: ProfileSpec, format_type: str) -> Response:
     return Response(
         content=file.content,
         media_type=file.media_type,
-        headers={"Content-Disposition": f'attachment; filename="{safe_filename(file.filename)}"'},
+        headers=attachment_headers(file.filename),
     )
