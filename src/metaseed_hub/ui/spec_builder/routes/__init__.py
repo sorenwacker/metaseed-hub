@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends
 from fastapi.templating import Jinja2Templates
 from metaseed.web.spec_editor import create_spec_editor_router
 
-from ..store import DraftTableStore, bind_session
+from ..store import EDITOR_PREFIX, DraftTableStore, bind_session
 from .check_routes import register_check_routes
 from .comment_routes import register_comment_routes
 from .draft_routes import register_draft_routes
@@ -42,7 +42,7 @@ def create_spec_builder_router(templates: Jinja2Templates) -> APIRouter:
     composed = APIRouter()
     composed.include_router(router)
     composed.include_router(
-        create_spec_editor_router(templates, DraftTableStore(), prefix="/spec-builder/{draft_id}"),
+        create_spec_editor_router(templates, DraftTableStore(), prefix=EDITOR_PREFIX),
         tags=["spec-builder"],
         dependencies=[Depends(bind_session)],
     )
