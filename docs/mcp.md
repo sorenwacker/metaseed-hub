@@ -71,9 +71,11 @@ Each of these reports what is still missing after the change, using the profile'
 
 ### Building a specification
 
+These are metaseed's Spec Builder tools, the ones its own MCP server offers, registered here on a store over your drafts (metaseed ADR 011). The tool reference with every argument is metaseed's [Spec Builder MCP Tools](https://sorenwacker.github.io/metaseed/api/spec-builder-mcp/) page; this section says what differs on the hub.
+
 | Tool | |
 | --- | --- |
-| `spec_create` | Start a new specification as a private draft |
+| `spec_create` | Start a new specification as a private draft, with an optional display name and ontology |
 | `spec_import_yaml` | Start a new private draft from a YAML specification document |
 | `spec_clone` | Start a new private draft from a built-in profile or a published specification |
 | `spec_add_entity` | Add an entity type |
@@ -90,13 +92,14 @@ Each of these reports what is still missing after the change, using the profile'
 | `spec_set_root_entity` | Set the entity a dataset starts from |
 | `spec_set_metadata` | Change the profile-level name, version, display name, description, or ontology |
 | `spec_status` | A summary of the draft: name, version, root, entities, rules |
-| `spec_validate` | What is wrong with the draft, under `problems`, and what merely looks unintended, under `warnings` |
+| `spec_validate` | What is wrong with the draft, under `issues`, and what merely looks unintended, under `warnings` |
+| `spec_compare` | Compare a draft with a built-in or published profile version: the changes, classified, and the version bump they require |
 | `spec_preview_yaml` | The draft as YAML |
-| `spec_export` | A specification as documentation, `markdown`, `csv` (one row per field) or `xlsx`: one of your drafts (`draft`), or a built-in or published profile you can see (`profile` and `version`). The same documentation the spec builder and the explorer download, with metaseed's file names. Markdown and CSV come back as text; a workbook as `{filename, media_type, encoding, content}` with the content base64, as from metaseed's own MCP server |
+| `spec_export` | A specification as documentation, `markdown`, `csv` (one row per field) or `xlsx`: one of your drafts (`draft`), or a built-in or published profile you can see (`profile` and `version`). The same documentation the spec builder and the explorer download, with metaseed's file names. Markdown and CSV come back as text; a workbook as `{filename, media_type, encoding, content}` with the content base64. Unlike metaseed's own server, the hub writes no file (`output_path`) and has no `spec_save`: a draft is saved with every edit, and publishing stays in the web interface |
 | `list_spec_drafts` | Your drafts |
 | `spec_delete_draft` | Remove one of your own drafts |
 
-A tool's `draft` argument is the draft's name. When you hold several versions of that name as drafts, the name alone is ambiguous and the tool says so; name one as `name@version`, for example `cropxr-phenotyping@1.3`. A draft's name is its specification's profile name: the name you give `spec_create`, `spec_import_yaml` or `spec_clone` becomes the profile name, and renaming the profile with `spec_set_metadata` renames the draft, so the response carries the name to address it by from then on. Every draft save, from these tools, from the browser or from a `metaseed hub push`, is checked against the revision the caller read; a save that would overwrite an edit made since is refused and the tool says so.
+A tool's `draft` argument is the draft's name. When you hold several versions of that name as drafts, the name alone is ambiguous and the tool says so; name one as `name@version`, for example `cropxr-phenotyping@1.3`. A draft's name is its specification's profile name: the name you give `spec_create`, `spec_import_yaml` or `spec_clone` becomes the profile name, and renaming the profile with `spec_set_metadata` renames the draft, so the response carries the name to address it by from then on. Each new draft and each edit replies with the draft's address (`draft`), its summary and the `issues` `spec_validate` would report. A refusal, such as a draft you do not hold or an entity that does not exist, replies `{"error": "..."}` and changes nothing. Every draft save, from these tools, from the browser or from a `metaseed hub push`, is checked against the revision the caller read; a save that would overwrite an edit made since is refused and the tool says so.
 
 A specification is a tree: every entity except the root must be linked under a parent by a field on the parent whose type is `list` or `entity` and whose `items` names the child. An unlinked entity is an orphan a dataset can never reach, and `spec_validate` does not flag orphans. The endpoint's instructions carry this workflow (shared with the standalone metaseed MCP server), so connected agents link entities as they build.
 
@@ -118,9 +121,9 @@ A marker, unlike a numeric constraint, has a representable empty value, so it ne
 
 Adding a nested field with `items` also creates the parent's `identifier` field and a back-reference on the child, so the relationship is complete in both directions without further calls. `spec_delete_draft` removes a draft the caller owns; a draft a dataset is built on is not deleted, because the dataset would lose its specification.
 
-#### Problems and warnings
+#### Issues and warnings
 
-`spec_validate` reports two lists. `problems` are defects: the draft does not build, and `valid` is false. `warnings` are advisory — an entity with no declared `is_identifier` whose identifier would be inferred onto an optional free-text field, for instance. A warning does not make a draft invalid, so `valid` stays true and `problems` stays empty; it names something worth deciding on before publishing.
+`spec_validate` reports two lists. `issues` are defects: the draft does not build, and `valid` is false. `warnings` are advisory — an entity with no declared `is_identifier` whose identifier would be inferred onto an optional free-text field, for instance. A warning does not make a draft invalid, so `valid` stays true and `issues` stays empty; it names something worth deciding on before publishing.
 
 Drafts are private to you. **Publishing is not available to an agent** — it shares a specification with every user of the hub, or with a collaboration, so it stays something you do yourself in the web interface.
 
