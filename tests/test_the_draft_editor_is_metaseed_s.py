@@ -153,3 +153,19 @@ def test_a_stored_state_keeps_its_notes_and_template() -> None:
     assert again.notes == "Test notes"
     assert again.template_source == ("miappe", "1.1")
     assert again.spec == state.spec
+
+
+def test_the_page_asks_metaseed_for_the_editor_s_address() -> None:
+    """The page that hosts the editor gives its partials the address metaseed's
+    router posts them to; worked out in the hub, the two could differ."""
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parent.parent / "src" / "metaseed_hub"
+    offenders = [
+        f"{path.relative_to(src)}:{number}"
+        for path in sorted(src.rglob("*.py"))
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if '"editor_url":' in line and "editor_url(" not in line
+    ]
+
+    assert offenders == [], "use metaseed.web.spec_editor.editor_url: " + ", ".join(offenders)
