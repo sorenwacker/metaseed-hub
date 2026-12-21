@@ -5,8 +5,12 @@ is not a browser, so it presents a personal access token instead
 (:mod:`metaseed_hub.tokens`), and every tool acts as exactly the user that token
 was issued to.
 
-**Why the tools are defined here rather than reused from metaseed.** Every
-metaseed MCP tool is a synchronous function, and FastMCP calls sync tools
+**The Spec Builder tools are metaseed's.** metaseed defines them as async
+tools against a draft store the host supplies (metaseed ADR 011); this package
+registers them with ``DraftTableSpecStore`` over the caller's own drafts.
+
+**Why the other tools are defined here rather than reused from metaseed.** Every
+other metaseed MCP tool is a synchronous function, and FastMCP calls sync tools
 directly on the event loop -- ``call_fn_with_arg_validation`` ends in
 ``if fn_is_async: return await fn(...) else: return fn(...)``. A sync tool
 therefore cannot await the hub's ``AsyncSession``, and serving several people
@@ -29,6 +33,7 @@ from typing import TYPE_CHECKING, Any
 from mcp.server.fastmcp import FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
 from metaseed.agent.mcp.server import SPEC_BUILDING_INSTRUCTIONS
+from metaseed.agent.mcp.tools.spec_builder import register_spec_builder_tools
 from sqlalchemy import select
 
 from metaseed_hub import dataset_origin
@@ -39,13 +44,11 @@ from metaseed_hub.mcp._entity_tools import register_entity_tools
 from metaseed_hub.mcp._history_tools import register_history_tools
 from metaseed_hub.mcp._ontology_tools import register_ontology_tools
 from metaseed_hub.mcp._profile_tools import register_profile_tools
-from metaseed_hub.mcp._rule_tools import register_rule_tools
-from metaseed_hub.mcp._spec_tools import register_spec_tools
+from metaseed_hub.mcp._spec_drafts import DraftTableSpecStore
 from metaseed_hub.mcp._usage import CountingFastMCP, note_caller
 from metaseed_hub.models import (
     Dataset,
     Spec,
-    SpecDraft,
     SpecStatus,
     User,
 )
@@ -332,67 +335,6 @@ async def _editing(session: AsyncSession, dataset: Dataset, user: User) -> Async
     await save_dataset_state(session, dataset, state, user, max_bytes=MAX_DATASET_BYTES)
 
 
-async def _owned_draft(session: AsyncSession, user: User, name: str) -> SpecDraft:
-    """The caller's own spec draft, by name, or by ``name@version``.
-
-    Scoped to the user, not only the tenant, so one user cannot edit
-    another's. A draft is one name at one version, so a person holding two
-    versions of a name is asked to say which rather than getting either.
-    """
-    wanted_version: str | None = None
-    if "@" in name:
-        name, wanted_version = name.rsplit("@", 1)
-    conditions = [
-        SpecDraft.tenant_id == user.tenant_id,
-        SpecDraft.user_id == user.id,
-        SpecDraft.name == name,
-    ]
-    if wanted_version is not None:
-        conditions.append(SpecDraft.version == wanted_version)
-    result = await session.execute(select(SpecDraft).where(*conditions).order_by(SpecDraft.version))
-    drafts = list(result.scalars().all())
-    if not drafts:
-        raise ValueError(f"No specification draft named {name!r} in your account")
-    if len(drafts) > 1:
-        versions = ", ".join(d.version for d in drafts)
-        raise ValueError(
-            f"You hold several drafts named {name!r}: versions {versions}. "
-            f"Name one as {name}@<version>."
-        )
-    return drafts[0]
-
-
-@asynccontextmanager
-async def _building(session: AsyncSession, draft: SpecDraft, user: User) -> AsyncIterator[Any]:
-    """Yield a SpecBuilder over ``draft``, then persist what the block changed.
-
-    ``SpecBuilder`` is metaseed's, pure, and already shared by the web UI: the
-    hub adds only loading and saving. Drafts are written, never published specs
-    -- publishing shares a specification with every user, so it stays a human
-    action.
-    """
-    from metaseed_hub.ui.spec_builder.access import save_state_to_draft, state_of
-
-    state = state_of(draft)
-    if state.spec is None:
-        raise ValueError(f"Draft {draft.name!r} holds no specification to edit")
-    # The revision this copy was read at: a browser save that lands before the
-    # block commits moves it, and the save below then refuses rather than
-    # overwrite that save with this older copy.
-    revision = draft.updated_at
-
-    from metaseed.specs.builder import SpecBuilder
-
-    builder = SpecBuilder.from_spec(state.spec)
-    yield builder
-
-    state.spec = builder.spec
-    # Saved the way a browser save is: this context once wrote the column
-    # itself, without the row lock, the revision check or the free-name check,
-    # so a version change onto a version the account held raised IntegrityError.
-    await save_state_to_draft(session, state, draft, expected_revision=revision)
-
-
 async def _published_spec_or_refuse(
     session: AsyncSession,
     profile: str,
@@ -461,6 +403,17 @@ async def _profile_spec(
             f"The published specification {published.name!r} {published.version!r} "
             f"could not be loaded: {e}"
         ) from e
+
+
+@asynccontextmanager
+async def _caller_drafts() -> AsyncIterator[DraftTableSpecStore]:
+    """The drafts of the user the current call acts as.
+
+    Raises:
+        NotAuthenticatedError: If no valid, unrevoked token was presented.
+    """
+    async with _caller() as (session, user):
+        yield DraftTableSpecStore(session, user, _profile_spec)
 
 
 def _allowed_hosts() -> list[str]:
@@ -840,14 +793,9 @@ def create_mcp_server(name: str = "metaseed-hub") -> FastMCP:
         validation_report=_validation_report,
     )
     register_history_tools(mcp, caller=_caller, owned_dataset=_owned_dataset)
-    register_spec_tools(
-        mcp,
-        caller=_caller,
-        owned_draft=_owned_draft,
-        building=_building,
-        profile_spec=_profile_spec,
-    )
-    register_rule_tools(mcp, caller=_caller, owned_draft=_owned_draft, building=_building)
+    # metaseed's Spec Builder tools, on the caller's own drafts (metaseed ADR 011).
+    # No local_files: this server runs for many people on a host none of them owns.
+    register_spec_builder_tools(mcp, _caller_drafts)
     register_profile_tools(mcp, caller=_caller, profile_spec=_profile_spec)
     register_ontology_tools(mcp, caller=_caller)
 

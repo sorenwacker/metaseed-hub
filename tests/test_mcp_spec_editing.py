@@ -9,12 +9,13 @@ including the field attributes that make a spec a tree rather than a flat list.
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 import yaml
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tests.mcp_helpers import _calling_with, _drafting, _field, _spec_of, _tool
+from tests.mcp_helpers import _calling_with, _drafting, _field, _refusal, _spec_of, _tool
 
 
 class TestSpecCorrectability:
@@ -199,8 +200,10 @@ class TestSpecCorrectability:
         """Rejections come from SpecBuilder and reach the agent as errors."""
         secret = await _drafting(server, session, slug="fix00011", name="Strict2")
         update = await _tool(server, "spec_update_entity")
-        with _calling_with(secret), pytest.raises(ValueError, match="not found"):
-            await update("Strict2", "NoSuchEntity", description="nope")
+        with _calling_with(secret):
+            assert re.search(
+                "not found", await _refusal(update("Strict2", "NoSuchEntity", description="nope"))
+            )
 
     async def test_another_users_draft_is_not_correctable(
         self, server, session: AsyncSession
@@ -209,8 +212,10 @@ class TestSpecCorrectability:
         await _drafting(server, session, slug="fix00013", name="TheirsToo")
 
         rename = await _tool(server, "spec_rename_entity")
-        with _calling_with(secret_a), pytest.raises(ValueError, match="No specification draft"):
-            await rename("TheirsToo", "A", "B")
+        with _calling_with(secret_a):
+            assert re.search(
+                "No specification draft", await _refusal(rename("TheirsToo", "A", "B"))
+            )
 
 
 class TestSpecFieldRelationships:
@@ -234,7 +239,7 @@ class TestSpecFieldRelationships:
             await add_entity("Films", "Collection")
             await add_entity("Films", "Movie")
             await add_field("Films", "Collection", "movies", "list", items="Movie")
-            previewed = json.loads(await preview("Films"))["yaml"]
+            previewed = await preview("Films")
 
         entities = yaml.safe_load(previewed)["entities"]
         movies = next(f for f in entities["Collection"]["fields"] if f["name"] == "movies")
@@ -334,7 +339,7 @@ class TestSpecFieldRelationships:
                 await add_field("Dangling", "Collection", "movies", "list", items="NoSuchEntity")
             )
 
-        assert any("NoSuchEntity" in problem for problem in result["problems"])
+        assert any("NoSuchEntity" in issue for issue in result["issues"])
 
 
 class TestSpecFieldMarkers:
@@ -375,7 +380,7 @@ class TestSpecFieldMarkers:
                 label="Sample identifier",
                 tier="required",
             )
-            previewed = json.loads(await preview("Marked"))["yaml"]
+            previewed = await preview("Marked")
 
         entities = yaml.safe_load(previewed)["entities"]
         field = next(f for f in entities["Sample"]["fields"] if f["name"] == "sample_id")
@@ -428,7 +433,7 @@ class TestSpecFieldMarkers:
             # are "no marker", not "a marker whose value is false or empty".
             await add_field("MarkedEmpty", "Sample", "name", "string", owns=False, unit="mm")
             await update_field("MarkedEmpty", "Sample", "name", unit="")
-            previewed = json.loads(await preview("MarkedEmpty"))["yaml"]
+            previewed = await preview("MarkedEmpty")
 
         assert "owns" not in previewed
         assert "unit" not in previewed
@@ -471,10 +476,12 @@ class TestSpecFieldMarkers:
         with _calling_with(secret):
             await add_entity("MarkedBadly", "Sample")
             await add_field("MarkedBadly", "Sample", "name", "string", description="kept")
-            with pytest.raises(ValueError, match="tier"):
-                await update_field(
+            refusal = await _refusal(
+                update_field(
                     "MarkedBadly", "Sample", "name", description="changed", tier="whenever"
                 )
+            )
+            assert "tier" in refusal
 
         field = _field(await _spec_of("MarkedBadly"), "Sample", "name")
         assert field["description"] == "kept", "the refused call still changed the field"
@@ -489,8 +496,12 @@ class TestSpecFieldMarkers:
         add_field = await _tool(server, "spec_add_field")
         with _calling_with(secret):
             await add_entity("MarkedBadlyToo", "Sample")
-            with pytest.raises(ValueError, match="tier"):
-                await add_field("MarkedBadlyToo", "Sample", "name", "string", tier="whenever")
+            assert re.search(
+                "tier",
+                await _refusal(
+                    add_field("MarkedBadlyToo", "Sample", "name", "string", tier="whenever")
+                ),
+            )
 
         assert (await _spec_of("MarkedBadlyToo"))["entities"]["Sample"]["fields"] == []
 

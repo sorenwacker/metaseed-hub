@@ -8,6 +8,8 @@ tests/conftest.py, so no test module has to import from another test module.
 
 from __future__ import annotations
 
+import json
+from collections.abc import Awaitable
 from contextlib import contextmanager
 from unittest.mock import patch
 
@@ -78,7 +80,7 @@ async def _drafting(server, session: AsyncSession, *, slug: str, name: str) -> s
     _t, _u, secret, _token = await _user_with_token(session, slug=slug, email=f"{slug}@example.org")
     create = await _tool(server, "spec_create")
     with _calling_with(secret):
-        await create(name, "1.0", "a test specification")
+        await create(name, "1.0", description="a test specification")
     return secret
 
 
@@ -96,3 +98,15 @@ async def _spec_of(name: str) -> dict:
 
 def _field(spec: dict, entity: str, name: str) -> dict:
     return next(f for f in spec["entities"][entity]["fields"] if f["name"] == name)
+
+
+async def _refusal(reply: Awaitable[str]) -> str:
+    """The message of a refused tool call, whose reply is ``{"error": ...}``.
+
+    metaseed's Spec Builder tools reply with the refusal instead of raising it
+    (metaseed ADR 011), so the draft a refused call names is left as it was.
+    """
+    result = json.loads(await reply)
+    assert set(result) == {"error"}, f"not a refusal: {result}"
+    message: str = result["error"]
+    return message

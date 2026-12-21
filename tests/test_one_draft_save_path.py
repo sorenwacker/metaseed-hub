@@ -19,10 +19,10 @@ from metaseed.specs.schema import EntityDefSpec, ProfileSpec
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from metaseed_hub.mcp import _building
+from metaseed_hub.mcp import _profile_spec
+from metaseed_hub.mcp._spec_drafts import DraftTableSpecStore
 from metaseed_hub.models import SpecDraft, User
 from metaseed_hub.ui.spec_builder.access import (
-    DraftConflictError,
     load_state_for_draft,
     save_state_to_draft,
 )
@@ -73,14 +73,17 @@ async def test_an_agent_edit_does_not_discard_a_browser_save_made_meanwhile(
     """Before: the agent's copy overwrote the row and both reported success."""
     draft, user = await _draft(session)
 
-    with pytest.raises(DraftConflictError):
-        async with _building(session, draft, user) as builder:
-            # A browser save lands while the agent holds its copy.
-            browser_state, browser_draft = await load_state_for_draft(session, draft.id, user.id)
-            assert browser_state.spec is not None
-            browser_state.spec.entities["Sample"] = EntityDefSpec(description="added in browser")
-            await save_state_to_draft(session, browser_state, browser_draft)
-            builder.set_metadata(display_name="Agent")
+    store = DraftTableSpecStore(session, user, _profile_spec)
+    builder = await store.open(draft.name)
+    # A browser save lands while the agent holds its copy.
+    browser_state, browser_draft = await load_state_for_draft(session, draft.id, user.id)
+    assert browser_state.spec is not None
+    browser_state.spec.entities["Sample"] = EntityDefSpec(description="added in browser")
+    await save_state_to_draft(session, browser_state, browser_draft)
+    builder.set_metadata(display_name="Agent")
+
+    with pytest.raises(ValueError, match="changed since this call read it"):
+        await store.commit(draft.name, builder)
 
     await session.refresh(draft)
     assert "Sample" in draft.spec_data["spec"]["entities"], "the browser's edit survived"
@@ -94,7 +97,7 @@ async def test_an_agent_version_change_onto_an_occupied_version_is_saved_like_a_
     create = await _tool(server, "spec_create")
     set_metadata = await _tool(server, "spec_set_metadata")
     with _calling_with(secret):
-        await create("coll", "2.0", "the next version")
+        await create("coll", "2.0", description="the next version")
         await set_metadata("coll@1.0", version="2.0")
 
     rows = (

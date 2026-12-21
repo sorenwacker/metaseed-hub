@@ -23,7 +23,7 @@ from typing import Any
 import pytest
 
 from metaseed_hub.mcp._profile_tools import register_profile_tools
-from metaseed_hub.mcp._spec_tools import register_spec_tools
+from metaseed_hub.mcp._spec_drafts import DraftTableSpecStore
 
 
 class _RecordingResolver:
@@ -80,11 +80,6 @@ async def _caller() -> Any:
     yield (object(), _User())
 
 
-async def _unused(*args: Any, **kwargs: Any) -> Any:
-    """A collaborator these two tools do not reach before the resolver."""
-    raise AssertionError("not part of this test")
-
-
 @pytest.mark.asyncio
 async def test_get_profile_relationships_prefers_the_callers_tenant() -> None:
     resolver = _RecordingResolver()
@@ -99,19 +94,13 @@ async def test_get_profile_relationships_prefers_the_callers_tenant() -> None:
 
 
 @pytest.mark.asyncio
-async def test_spec_clone_prefers_the_callers_tenant() -> None:
+async def test_the_spec_tools_profiles_prefer_the_callers_tenant() -> None:
+    """``spec_clone``, ``spec_compare`` and ``spec_export`` ask the store's ``profile``."""
     resolver = _RecordingResolver()
-    mcp = _FakeMCP()
-    register_spec_tools(
-        mcp,
-        caller=_caller,
-        owned_draft=_unused,
-        building=_unused,
-        profile_spec=resolver,
-    )
+    store = DraftTableSpecStore(object(), _User(), resolver)
 
     with pytest.raises(_ResolverObservedError):
-        await mcp.tools["spec_clone"]("miappe", "1.1")
+        await store.profile("miappe", "1.1")
 
     assert resolver.calls[0]["prefer_tenant"] == "tenant-of-the-caller"
     assert resolver.calls[0]["for_user_id"] == "u-1"

@@ -11,14 +11,14 @@ from __future__ import annotations
 import base64
 import io
 import json
+import re
 
-import pytest
 from metaseed.specs.documentation import documentation_file, profile_markdown
 from metaseed.specs.loader import SpecLoader
 from openpyxl import load_workbook
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from tests.mcp_helpers import _calling_with, _drafting, _tool
+from tests.mcp_helpers import _calling_with, _drafting, _refusal, _tool
 
 
 async def _built(server, session: AsyncSession, *, slug: str, name: str) -> str:
@@ -83,8 +83,10 @@ class TestSpecExport:
         stranger = await _drafting(server, session, slug="export05", name="Own")
         export = await _tool(server, "spec_export")
 
-        with _calling_with(stranger), pytest.raises(ValueError, match="No specification draft"):
-            await export("markdown", draft="Private")
+        with _calling_with(stranger):
+            assert re.search(
+                "No specification draft", await _refusal(export("markdown", draft="Private"))
+            )
 
     async def test_a_draft_and_a_profile_together_are_refused(
         self, server, session: AsyncSession
@@ -92,12 +94,15 @@ class TestSpecExport:
         secret = await _built(server, session, slug="export06", name="Both")
         export = await _tool(server, "spec_export")
 
-        with _calling_with(secret), pytest.raises(ValueError, match="either"):
-            await export("markdown", draft="Both", profile="miappe", version="1.2")
+        with _calling_with(secret):
+            assert re.search(
+                "either",
+                await _refusal(export("markdown", draft="Both", profile="miappe", version="1.2")),
+            )
 
     async def test_an_unknown_format_is_refused(self, server, session: AsyncSession) -> None:
         secret = await _built(server, session, slug="export07", name="Format")
         export = await _tool(server, "spec_export")
 
-        with _calling_with(secret), pytest.raises(ValueError, match="markdown"):
-            await export("pdf", draft="Format")
+        with _calling_with(secret):
+            assert re.search("markdown", await _refusal(export("pdf", draft="Format")))
