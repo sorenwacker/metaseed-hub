@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from metaseed.specs import content_hash, short_hash
 from metaseed.specs.builder import SpecBuilder
 from metaseed.specs.schema import FieldType
+from metaseed.web.spec_editor import editor_url
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -49,6 +50,7 @@ from metaseed_hub.ui.spec_builder.state import (
     dict_to_spec,
     spec_to_dict,
 )
+from metaseed_hub.ui.spec_builder.store import EDITOR_PREFIX
 from metaseed_hub.ui.spec_builder.versioning import (
     SpecVersionError,
     bump_refusal,
@@ -134,7 +136,7 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
                 "draft_id": draft_id,
                 # Where metaseed's editor is mounted for this draft; its
                 # partials post back under it, and so do the page's panels.
-                "editor_url": f"/hub/spec-builder/{draft.id}",
+                "editor_url": editor_url(request, EDITOR_PREFIX),
                 "tenant": draft.tenant,
                 "spec": builder.spec,
                 "editing_entity": builder.editing_entity,

@@ -24,6 +24,11 @@ if TYPE_CHECKING:
     from metaseed_hub.models import SpecDraft
 
 
+#: Where metaseed's editor is mounted, the draft's page beside it: the router
+#: and the page ask ``editor_url`` with this one prefix.
+EDITOR_PREFIX = "/spec-builder/{draft_id}"
+
+
 async def bind_session(
     request: Request, session: Annotated[AsyncSession, Depends(get_session)]
 ) -> None:
