@@ -10,14 +10,15 @@ Editing an existing draft in place is covered in test_mcp_spec_editing.py.
 from __future__ import annotations
 
 import json
+import re
 
-import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from tests.factories import make_tenant, make_user
 from tests.mcp_helpers import (
     _calling_with,
     _drafting,
+    _refusal,
     _spec_of,
     _tool,
     _user_with_token,
@@ -95,7 +96,7 @@ class TestSpecTools:
         with _calling_with(secret):
             result = json.loads(await validate("Empty"))
 
-        assert result["problems"] == SpecBuilder.empty("Empty", "1.0").validate()
+        assert result["issues"] == SpecBuilder.empty("Empty", "1.0").validate()
         assert result["valid"] is True
 
     async def test_validation_reports_advisories_separately_from_problems(
@@ -119,7 +120,7 @@ class TestSpecTools:
             await add_field("Inferred", "Sample", "notes", "string")
             result = json.loads(await validate("Inferred"))
 
-        assert result["problems"] == [], "an advisory is not a defect"
+        assert result["issues"] == [], "an advisory is not a defect"
         assert result["valid"] is True, "a draft that builds stays valid"
         assert any("is_identifier" in warning for warning in result["warnings"])
         assert any("Sample" in warning for warning in result["warnings"])
@@ -149,8 +150,8 @@ class TestSpecTools:
         secret = await _drafting(server, session, slug="spec0008", name="Strict")
 
         set_root = await _tool(server, "spec_set_root_entity")
-        with _calling_with(secret), pytest.raises(ValueError, match="not found"):
-            await set_root("Strict", "NoSuchEntity")
+        with _calling_with(secret):
+            assert re.search("not found", await _refusal(set_root("Strict", "NoSuchEntity")))
 
     async def test_yaml_can_be_previewed(self, server, session: AsyncSession) -> None:
         secret = await _drafting(server, session, slug="spec0005", name="Yamly")
@@ -159,10 +160,10 @@ class TestSpecTools:
         preview = await _tool(server, "spec_preview_yaml")
         with _calling_with(secret):
             await add_entity("Yamly", "Study")
-            result = json.loads(await preview("Yamly"))
+            previewed = await preview("Yamly")
 
-        assert "Study" in result["yaml"]
-        assert "name: Yamly" in result["yaml"]
+        assert "Study" in previewed
+        assert "name: Yamly" in previewed
 
     async def test_an_agent_cannot_publish(self, server) -> None:
         """Publishing shares a specification with every user of the hub, so it
@@ -178,8 +179,10 @@ class TestSpecTools:
         await _drafting(server, session, slug="spec0007", name="Theirs")
 
         add_entity = await _tool(server, "spec_add_entity")
-        with _calling_with(secret_a), pytest.raises(ValueError, match="No specification draft"):
-            await add_entity("Theirs", "Sneaky")
+        with _calling_with(secret_a):
+            assert re.search(
+                "No specification draft", await _refusal(add_entity("Theirs", "Sneaky"))
+            )
 
 
 _ROUND_TRIP_YAML = """
@@ -226,9 +229,9 @@ class TestSpecImportYaml:
             created = json.loads(await import_yaml(_ROUND_TRIP_YAML))
             assert created["name"] == "RoundTrip", "an empty name falls back to the spec's own"
             assert created["version"] == "1.0"
-            previewed = json.loads(await preview("RoundTrip"))
+            previewed = await preview("RoundTrip")
 
-        assert parse_spec_from_yaml(previewed["yaml"]) == parse_spec_from_yaml(_ROUND_TRIP_YAML)
+        assert parse_spec_from_yaml(previewed) == parse_spec_from_yaml(_ROUND_TRIP_YAML)
 
     async def test_the_draft_name_argument_wins_over_the_specs_own(
         self, server, session: AsyncSession
@@ -251,8 +254,8 @@ class TestSpecImportYaml:
         """Same rule as spec_create: draft names are unique per user."""
         secret = await _drafting(server, session, slug="imp00003", name="RoundTrip")
         import_yaml = await _tool(server, "spec_import_yaml")
-        with _calling_with(secret), pytest.raises(ValueError, match="already exists"):
-            await import_yaml(_ROUND_TRIP_YAML)
+        with _calling_with(secret):
+            assert re.search("already exists", await _refusal(import_yaml(_ROUND_TRIP_YAML)))
 
     async def test_invalid_yaml_is_a_clean_error(self, server, session: AsyncSession) -> None:
         """A syntax error reads as a ValueError the agent can act on, not a
@@ -261,16 +264,16 @@ class TestSpecImportYaml:
             session, slug="imp00004", email="imp00004@example.org"
         )
         import_yaml = await _tool(server, "spec_import_yaml")
-        with _calling_with(secret), pytest.raises(ValueError, match="Invalid YAML"):
-            await import_yaml("entities: [unclosed")
+        with _calling_with(secret):
+            assert re.search("Invalid YAML", await _refusal(import_yaml("entities: [unclosed")))
 
     async def test_a_non_mapping_document_is_refused(self, server, session: AsyncSession) -> None:
         _t, _u, secret, _token = await _user_with_token(
             session, slug="imp00005", email="imp00005@example.org"
         )
         import_yaml = await _tool(server, "spec_import_yaml")
-        with _calling_with(secret), pytest.raises(ValueError, match="mapping"):
-            await import_yaml("- just\n- a list")
+        with _calling_with(secret):
+            assert re.search("mapping", await _refusal(import_yaml("- just\n- a list")))
 
     async def test_an_imported_draft_is_scoped_to_its_importer(
         self, server, session: AsyncSession
@@ -297,10 +300,10 @@ class TestSpecImportYaml:
             await import_yaml(_ROUND_TRIP_YAML, "OnlyMine")
         with _calling_with(secret_b):
             assert json.loads(await listing()) == [], "not visible in the other user's list"
-            with pytest.raises(ValueError, match="No specification draft"):
-                await status("OnlyMine")
-            with pytest.raises(ValueError, match="No specification draft"):
-                await add_entity("OnlyMine", "Intruder")
+            assert re.search("No specification draft", await _refusal(status("OnlyMine")))
+            assert re.search(
+                "No specification draft", await _refusal(add_entity("OnlyMine", "Intruder"))
+            )
 
 
 class TestSpecClone:
@@ -352,8 +355,8 @@ class TestSpecClone:
             session, slug="clo00004", email="clo00004@example.org"
         )
         clone = await _tool(server, "spec_clone")
-        with _calling_with(secret), pytest.raises(ValueError, match=r"available.*1\.1"):
-            await clone("miappe", "99.9")
+        with _calling_with(secret):
+            assert re.search(r"available.*1\.1", await _refusal(clone("miappe", "99.9")))
 
     async def test_an_unknown_profile_points_at_list_profiles(
         self, server, session: AsyncSession
@@ -362,8 +365,8 @@ class TestSpecClone:
             session, slug="clo00005", email="clo00005@example.org"
         )
         clone = await _tool(server, "spec_clone")
-        with _calling_with(secret), pytest.raises(ValueError, match="list_profiles"):
-            await clone("no-such-profile", "1.0")
+        with _calling_with(secret):
+            assert re.search("list_profiles", await _refusal(clone("no-such-profile", "1.0")))
 
     async def test_a_name_collision_is_a_clean_error(self, server, session: AsyncSession) -> None:
         """A name is taken at its version: cloning miappe 1.1 beside a draft
@@ -372,8 +375,8 @@ class TestSpecClone:
         clone = await _tool(server, "spec_clone")
         with _calling_with(secret):
             await clone("miappe", "1.1")
-        with _calling_with(secret), pytest.raises(ValueError, match="already exists"):
-            await clone("miappe", "1.1")
+        with _calling_with(secret):
+            assert re.search("already exists", await _refusal(clone("miappe", "1.1")))
 
 
 class TestSpecDeleteDraft:
@@ -405,8 +408,7 @@ class TestSpecDeleteDraft:
         add_entity = await _tool(server, "spec_add_entity")
         with _calling_with(secret):
             await delete("Gone")
-            with pytest.raises(ValueError, match="No specification draft"):
-                await add_entity("Gone", "Study")
+            assert re.search("No specification draft", await _refusal(add_entity("Gone", "Study")))
 
     async def test_another_users_draft_is_not_deletable(
         self, server, session: AsyncSession
@@ -430,16 +432,16 @@ class TestSpecDeleteDraft:
         delete = await _tool(server, "spec_delete_draft")
         with _calling_with(secret_a):
             await create("Guarded", "1.0")
-        with _calling_with(secret_b), pytest.raises(ValueError, match="No specification draft"):
-            await delete("Guarded")
+        with _calling_with(secret_b):
+            assert re.search("No specification draft", await _refusal(delete("Guarded")))
 
         assert (await _spec_of("Guarded"))["name"] == "Guarded", "the owner still has it"
 
     async def test_an_unknown_name_is_a_clean_error(self, server, session: AsyncSession) -> None:
         secret = await _drafting(server, session, slug="del00004", name="Kept")
         delete = await _tool(server, "spec_delete_draft")
-        with _calling_with(secret), pytest.raises(ValueError, match="No specification draft"):
-            await delete("NeverExisted")
+        with _calling_with(secret):
+            assert re.search("No specification draft", await _refusal(delete("NeverExisted")))
 
     async def test_a_draft_a_dataset_depends_on_is_kept(
         self, server, session: AsyncSession
@@ -467,8 +469,8 @@ class TestSpecDeleteDraft:
         await session.commit()
 
         delete = await _tool(server, "spec_delete_draft")
-        with _calling_with(secret), pytest.raises(ValueError, match="dependent"):
-            await delete("InUse")
+        with _calling_with(secret):
+            assert re.search("dependent", await _refusal(delete("InUse")))
 
         assert (await _spec_of("InUse"))["name"] == "InUse", "the draft survived"
 
@@ -545,37 +547,18 @@ class TestDraftScoping:
         add_entity = await _tool(server, "spec_add_entity")
         with _calling_with(secret_a):
             await create("Private", "1.0")
-        with _calling_with(secret_b), pytest.raises(ValueError, match="No specification draft"):
-            await add_entity("Private", "Sneaky")
+        with _calling_with(secret_b):
+            assert re.search(
+                "No specification draft", await _refusal(add_entity("Private", "Sneaky"))
+            )
 
 
 class TestALoadedProfileIsNotEditedInPlace:
     """metaseed parses a profile once per process and hands every caller the
-    same ``ProfileSpec`` (metaseed #311). ``_new_named_draft`` gave a cloned
-    specification the draft's name by editing the object it was handed, so a
-    clone named "Extended" renamed the built-in profile for every later
-    request in the process."""
-
-    async def test_naming_a_draft_leaves_the_given_spec_untouched(
-        self, session: AsyncSession
-    ) -> None:
-        from metaseed.specs.loader import SpecLoader
-
-        from metaseed_hub.mcp._spec_tools import _new_named_draft
-
-        tenant = make_tenant(slug="cpy00001")
-        session.add(tenant)
-        await session.flush()
-        user = make_user(tenant=tenant, email="cpy00001@example.org")
-        session.add(user)
-        await session.commit()
-        spec = SpecLoader().load_profile("1.1", "miappe")
-
-        draft = await _new_named_draft(session, user, "Extended", spec)
-
-        assert draft.name == "Extended"
-        assert draft.spec_data["spec"]["name"] == "Extended"
-        assert spec.name == "miappe", "the loaded profile was edited in place"
+    same ``ProfileSpec`` (metaseed #311). Naming a cloned draft once edited the
+    object it was handed, so a clone named "Extended" renamed the built-in
+    profile for every later request in the process. metaseed's own test guards
+    the copy; this one checks it holds through the hub's store."""
 
     async def test_cloning_does_not_rename_the_built_in_profile(
         self, server, session: AsyncSession
