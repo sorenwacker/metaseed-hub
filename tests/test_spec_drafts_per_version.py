@@ -25,7 +25,7 @@ from metaseed_hub.models import SpecDraft
 from metaseed_hub.ui.dependencies import ensure_tenant_and_user, tenant_slug_for
 from metaseed_hub.ui.spec_builder.access import create_new_draft, free_draft_name
 from tests.factories import make_spec_draft, make_tenant, make_user
-from tests.mcp_helpers import _calling_with, _drafting, _tool
+from tests.mcp_helpers import _calling_with, _drafting, _refusal, _tool
 
 pytestmark = pytest.mark.asyncio
 
@@ -167,8 +167,8 @@ async def test_an_agent_names_a_version_when_the_name_alone_is_ambiguous(
     await session.commit()
     status = await _tool(server, "spec_status")
 
-    with _calling_with(secret), pytest.raises(ValueError, match="1.0, 2.0"):
-        await status("Twice")
+    with _calling_with(secret):
+        assert "1.0, 2.0" in await _refusal(status("Twice"))
     with _calling_with(secret):
         summary = json.loads(await status("Twice@2.0"))
     assert summary["version"] == "2.0"
