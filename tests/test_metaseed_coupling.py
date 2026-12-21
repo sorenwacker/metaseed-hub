@@ -108,20 +108,13 @@ def _metaseed_imports(path: Path) -> list[tuple[int, str, str | None]]:
 def _supported(module: str, name: str | None) -> bool:
     """Whether metaseed exports, declares or lists as pending this import (#403).
 
-    The same reading as metaseed's own ``tests/test_integration_surface.py``,
-    from the installed package, so the hub is held to the metaseed it runs on.
+    metaseed's own rule, ``integration_surface.allows``, asked of the installed
+    package, so the hub is held to the metaseed it runs on by the same check
+    metaseed's ``tests/test_integration_surface.py`` applies.
     """
-    import metaseed
-    from metaseed import integration_surface as surface
+    from metaseed import integration_surface
 
-    if module == "metaseed":
-        # ``from metaseed import adapters`` imports a declared module by name.
-        return name is None or name in metaseed.__all__ or f"metaseed.{name}" in surface.DECLARED
-    if module in surface.DECLARED:
-        return name is None or name in surface.DECLARED[module]
-    if module in surface.PENDING:
-        return name is None or name in surface.PENDING[module][0]
-    return False
+    return integration_surface.allows(module, name)
 
 
 def test_the_hub_imports_only_what_metaseed_exports_or_declares() -> None:
