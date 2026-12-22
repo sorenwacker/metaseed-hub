@@ -73,8 +73,8 @@ class TestStaticAssets:
         assert response.headers["content-type"].startswith("text/javascript")
 
     def test_spec_builder_js_accessible(self, client: TestClient) -> None:
-        """Spec builder JS file loads."""
-        response = client.get("/hub-static/js/spec-builder.js")
+        """The draft editor's ontology lookup script loads."""
+        response = client.get("/hub-static/js/spec-builder-lookup.js")
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/javascript")
 

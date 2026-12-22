@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{#- The draft page: the hub's parts in metaseed's editor frame (metaseed ADR 012).
+
+    The frame (sidebar tabs and panels, diagram, entity panel, preview, dialogs
+    and their scripts) is metaseed's spec_builder/frame.html; this page holds
+    only what is the hub's: its layout and navigation, Share, the Checks and
+    Comments tabs, and New, Save and Publish. -#}
+{% from "spec_builder/frame.html" import editor_frame, editor_scripts %}
+
+{% block title %}Spec Builder{% if spec.name %} - {{ spec.name }}{% endif %} - Metaseed Hub{% endblock %}
+
+{% block nav %}
+<a href="{{ root_url }}/spec-builder" class="nav-item">Builder</a>
+{% if spec.name %}
+<span class="nav-sep">/</span>
+<span class="nav-item active">{{ spec.name }}</span>
+{% elif draft %}
+<span class="nav-sep">/</span>
+<span class="nav-item active">{{ draft.name or "Untitled" }}</span>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+{% set share %}
+<div class="sidebar-share">
+    {% set share_url = root_url ~ "/sharing/draft/" ~ draft_id %}
+    {% include "partials/share_button.html" %}
+</div>
+{% endset %}
+
+{% set tabs %}
+<button class="sidebar-tab" data-tab="checks" onclick="switchSidebarTab('checks')">
+    Checks
+</button>
+<button class="sidebar-tab" data-tab="comments" onclick="switchSidebarTab('comments')">
+    Comments
+</button>
+{% endset %}
+
+{% set panels %}
+{# Checks: problems and advisories about the specification, refetched whenever
+   the tab is clicked, so the report reflects the edits made since the page
+   loaded. #}
+<div id="tab-checks" class="sidebar-tab-content">
+    <div id="checks-panel"
+         hx-get="{{ draft_url }}/checks"
+         hx-trigger="load, click from:.sidebar-tab[data-tab='checks']"
+         hx-swap="innerHTML">
+        Loading...
+    </div>
+</div>
+<div id="tab-comments" class="sidebar-tab-content">
+    <div id="comments-panel">
+        <div id="spec-comments-list"
+             hx-get="{{ draft_url }}/comments"
+             hx-trigger="load"
+             hx-swap="innerHTML">
+            Loading comments...
+        </div>
+        <form class="comment-add-form"
+              hx-post="{{ draft_url }}/comments"
+              hx-target="#spec-comments-list"
+              hx-swap="innerHTML"
+              data-after-request-reset>
+            <textarea name="content" placeholder="Add a comment..." class="form-input" rows="2" required></textarea>
+            <button type="submit" class="btn btn-sm btn-primary">Post</button>
+        </form>
+    </div>
+</div>
+{% endset %}
+
+{% set actions %}
+<form method="post" action="{{ draft_url }}/reset"
+      class="inline-form"
+      onsubmit="return confirm('Clear all entities and start fresh?')">
+    <button type="submit" class="btn btn-sm btn-secondary" title="Reset specification">New</button>
+</form>
+<button class="btn btn-sm btn-primary" data-testid="spec-save"
+        hx-post="{{ draft_url }}/save"
+        hx-target="#notification-container"
+        hx-swap="beforeend"
+        title="Save draft">Save</button>
+{# Publishing asks who it is for. A confirm dialog cannot carry a choice, so
+   the audience is a control beside the button. #}
+<form class="publish-form"
+      hx-post="{{ draft_url }}/publish"
+      hx-target="#notification-container"
+      hx-swap="beforeend"
+      hx-confirm="Publish this specification?&#10;&#10;The draft is replaced by the published specification, which cannot be edited in place. You can undo this with Unpublish, which brings it back as a private draft.">
+    {# A release is addressed to a collaboration or to the hub, never to one
+       of a collaboration's groups. #}
+    <select class="publish-audience" id="publish-audience"
+            name="audience_urn" data-testid="publish-audience"
+            aria-label="Publish to"
+            title="Who will be able to see this specification">
+        <option value="">Everyone on this hub</option>
+        {% for collaboration in publish_audiences %}
+        <option value="{{ collaboration.urn }}">{{ collaboration.name }} ({{ collaboration.organisation }})</option>
+        {% endfor %}
+    </select>
+    <button class="btn btn-sm btn-success" type="submit"
+            title="Publish specification">Publish</button>
+</form>
+{% endset %}
+
+{{ editor_frame(spec, editor_url, template_source, sidebar_top=share, tabs=tabs,
+                panels=panels, actions=actions) }}
+{% endblock %}
+
+{% block scripts %}
+{{ editor_scripts(diagram, root_entity=spec.root_entity, field_types=field_types,
+                  editor_url=editor_url, static_url=static_url) }}
+<script src="{{ static_url }}/js/ontology-autocomplete.js"></script>
+<script src="{{ root_url }}/hub-static/js/spec-builder-lookup.js"
+        data-suggest-url="{{ root_url }}/api/ontology/suggest"></script>
+{% endblock %}

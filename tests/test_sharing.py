@@ -322,7 +322,7 @@ class TestEveryPageLoadsTheOnePanel:
 
     PAGES = [
         ("dataset.html", "/hub/sharing/dataset/"),
-        ("spec_builder/base.html", "/hub/sharing/draft/"),
+        ("spec_builder/draft.html", "/sharing/draft/"),
         ("spec_builder/view.html", "/hub/sharing/spec/"),
     ]
 
@@ -349,6 +349,11 @@ class TestEveryPageLoadsTheOnePanel:
             f"{template} has no Share button"
         )
         assert 'data-tab="sharing"' not in markup, f"{template} still has a Sharing tab"
+        if "editor_frame(" in markup:
+            # The draft page fills metaseed's editor frame, whose sidebar_top
+            # is the top of its sidebar, above the tabs (metaseed ADR 012).
+            assert "sidebar_top=share" in markup, f"{template}: Share is not the sidebar's top"
+            return
         button = markup.index("partials/share_button.html")
         aside_open = markup.rfind("<aside", 0, button)
         aside_close = markup.rfind("</aside>", 0, button)

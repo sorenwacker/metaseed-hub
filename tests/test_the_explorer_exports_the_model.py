@@ -13,6 +13,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+from metaseed.ui_assets import TEMPLATES_DIR as METASEED_TEMPLATES_DIR
 from openpyxl import load_workbook
 from starlette.routing import Mount
 
@@ -67,7 +68,10 @@ async def test_an_unknown_profile_is_not_found(session) -> None:
 
 def test_the_explorer_and_the_builder_offer_it() -> None:
     explore = (TEMPLATES / "explore" / "index.html").read_text(encoding="utf-8")
-    builder = (TEMPLATES / "spec_builder" / "base.html").read_text(encoding="utf-8")
+    # The Builder's downloads are in metaseed's editor frame (metaseed ADR 012).
+    builder = (Path(METASEED_TEMPLATES_DIR) / "spec_builder" / "frame.html").read_text(
+        encoding="utf-8"
+    )
 
     for fmt in ("markdown", "csv", "xlsx"):
         assert f"{{{{ editor_url }}}}/export/doc/{fmt}" in builder

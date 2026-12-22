@@ -49,7 +49,12 @@ async def test_the_linkml_download_is_the_draft_as_a_schema(
     assert parse_spec_from_yaml(response.text) == spec
 
 
-def test_the_builder_offers_the_linkml_download() -> None:
-    builder = (TEMPLATES / "spec_builder/base.html").read_text(encoding="utf-8")
+@pytest.mark.asyncio
+async def test_the_builder_offers_the_linkml_download(session: AsyncSession, app_db: None) -> None:
+    from tests.signed_in import owned_draft, signed_in
 
-    assert 'href="{{ editor_url }}/export/linkml"' in builder
+    draft_id, sub = await owned_draft(session, _isa())
+    with signed_in(sub) as client:
+        page = client.get(f"/hub/spec-builder/{draft_id}").text
+
+    assert f'href="/hub/spec-builder/{draft_id}/export/linkml"' in page

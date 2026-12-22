@@ -49,7 +49,7 @@ def test_publishing_is_still_confirmed_and_asks_who_for() -> None:
     longer always means every user, so the audience is an explicit choice
     rather than a warning: the confirmation covers what is irreversible about
     publishing, and the control covers who will see it."""
-    base = (TEMPLATES / "spec_builder" / "base.html").read_text()
+    base = (TEMPLATES / "spec_builder" / "draft.html").read_text()
 
     publish = next(t for t in TAG.findall(base) if "/publish" in t)
     assert "hx-confirm" in publish

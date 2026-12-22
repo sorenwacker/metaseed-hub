@@ -12,8 +12,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from metaseed.specs import content_hash, short_hash
 from metaseed.specs.builder import SpecBuilder
-from metaseed.specs.schema import FieldType
-from metaseed.web.spec_editor import editor_url
+from metaseed.web.spec_editor import page_context
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
@@ -128,20 +127,19 @@ def register_draft_routes(router: APIRouter, templates: Jinja2Templates) -> None
         )
         members = list(members_result.scalars().all())
 
+        root_url = str(request.scope.get("root_path", "")).rstrip("/")
         return await render(
             request,
-            "spec_builder/base.html",
+            "spec_builder/draft.html",
             {
+                # The frame's context, as metaseed's own page gets it: the
+                # editor's address, the diagram data, the field types.
+                **page_context(request, EDITOR_PREFIX, builder, static_url=f"{root_url}/static"),
+                "root_url": root_url,
+                "draft_url": f"{root_url}/spec-builder/{draft_id}",
                 "draft": draft,
                 "draft_id": draft_id,
-                # Where metaseed's editor is mounted for this draft; its
-                # partials post back under it, and so do the page's panels.
-                "editor_url": editor_url(request, EDITOR_PREFIX),
                 "tenant": draft.tenant,
-                "spec": builder.spec,
-                "editing_entity": builder.editing_entity,
-                "template_source": builder.template_source,
-                "field_types": [t.value for t in FieldType],
                 "members": members,
                 "draft_owner": draft_owner,
                 "current_user_id": user_id,
