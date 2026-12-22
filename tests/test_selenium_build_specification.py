@@ -128,7 +128,7 @@ def _empty_draft(browser) -> None:
 def test_an_entity_and_its_field_are_built_previewed_and_checked(driver) -> None:  # noqa: F811
     _empty_draft(driver)
 
-    _click(driver, "button[onclick='showAddEntityModal()']")
+    _click(driver, "[onclick='showAddEntityModal()']")
     _visible(driver, "#new-entity-name").send_keys(ENTITY)
     _click(driver, "#add-entity-modal .modal-footer button[type='submit']")
     _click_node(driver, ENTITY)

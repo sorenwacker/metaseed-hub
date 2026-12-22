@@ -9,13 +9,17 @@ pages load. See docs/explorer.md.
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
+from metaseed.ui_assets import TEMPLATES_DIR as METASEED_TEMPLATES_DIR
 
 UI = Path(__file__).resolve().parents[1] / "src" / "metaseed_hub" / "ui"
+# The Builder's toolbar is metaseed's editor frame, which the draft page fills
+# (metaseed ADR 012); the Explorer's is the hub's own.
 TOOLBARS = [
-    UI / "templates" / "spec_builder" / "base.html",
+    Path(METASEED_TEMPLATES_DIR) / "spec_builder" / "frame.html",
     UI / "templates" / "explore" / "index.html",
 ]
 
@@ -42,7 +46,8 @@ def test_the_library_script_the_pages_load_defines_it() -> None:
 def test_every_spec_graph_offers_tree_beside_layout(toolbar: Path) -> None:
     page = toolbar.read_text()
 
-    assert "/hub/static/js/erd-common.js" in page
+    # The frame loads it from the static address its host passes in.
+    assert re.search(r'src="(?:/hub/static|\{\{ static_url \}\})/js/erd-common\.js', page)
     assert 'onclick="autoLayout()"' in page
     assert 'onclick="toggleHierarchicalLayout()"' in page
     assert 'data-testid="btn-tree-layout"' in page

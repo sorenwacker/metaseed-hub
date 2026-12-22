@@ -36,7 +36,7 @@ RENAMED = "TestSpecimen"
 
 
 def _add_entity(browser, name: str) -> None:
-    _click(browser, "button[onclick='showAddEntityModal()']")
+    _click(browser, "[onclick='showAddEntityModal()']")
     _visible(browser, "#new-entity-name").send_keys(name)
     _click(browser, "#add-entity-modal .modal-footer button[type='submit']")
     _click_node(browser, name)
