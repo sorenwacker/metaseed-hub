@@ -5,7 +5,7 @@
  * (erd-common.js, spec-builder-core.js, ontology-autocomplete.js), loaded
  * from the mounted metaseed static directory before this file. This file
  * supplies only the hub-specific configuration (draft-scoped URLs, the
- * server's entity-update parameter names, the ontology suggestions endpoint)
+ * ontology suggestions endpoint)
  * and hub-only glue, then publishes the globals the templates' inline
  * handlers use. autoLayout/zoomIn/zoomOut/fitGraph come as globals from
  * erd-common.js.
@@ -94,13 +94,9 @@
     var graph = SpecBuilderGraph.create({
         getEntities: function() { return window.entities || {}; },
         rootEntity: function() { return window.rootEntity; },
+        // The editor's routes are metaseed's (#395), so the entity form is
+        // posted whole, as metaseed's own page posts it (#429).
         url: apiUrl,
-        // The hub server expects new_name/description/ontology_term.
-        updateEntityBody: function(formData, oldName) {
-            return 'new_name=' + encodeURIComponent(formData.get('name') || '') +
-                   '&description=' + encodeURIComponent(formData.get('description') || '') +
-                   '&ontology_term=' + encodeURIComponent(formData.get('ontology_term') || '');
-        },
         onNetworkReady: function(network) {
             network.on('zoom', function(params) {
                 updateZoomHint(params.scale);
@@ -146,29 +142,12 @@
     // Globals for the templates' inline handlers
     // =========================================================================
 
+    // Every function of the editor core, as metaseed's own page publishes
+    // them: its partials call them by name, and a hand-picked list left
+    // updateEntity and deleteEntity undefined, so Apply and Delete did
+    // nothing (#429).
+    Object.assign(window, graph);
     window.toggleLeftSidebar = toggleLeftSidebar;
     window.startAddRelationship = startAddRelationship;
     window.copyYamlToClipboard = copyYamlToClipboard;
-
-    // metaseed's field form submits through updateField, which resolves its URL
-    // via the configured apiUrl above. The hub rendered a forked template that
-    // posted with htmx instead, so this was never exposed.
-    window.updateField = graph.updateField;
-    window.selectEntity = graph.selectEntity;
-
-    window.showAddEntityModal = graph.showAddEntityModal;
-    window.hideAddEntityModal = graph.hideAddEntityModal;
-    window.onEntityAdded = graph.onEntityAdded;
-    window.showPreview = graph.showPreview;
-    window.hidePreview = graph.hidePreview;
-    window.showRuleModal = graph.showRuleModal;
-    window.hideRuleModal = graph.hideRuleModal;
-    window.switchSidebarTab = graph.switchSidebarTab;
-    window.hideEntity = graph.hideEntity;
-    window.showEntity = graph.showEntity;
-    window.showAllEntities = graph.showAllEntities;
-    window.hideSelectedEntity = graph.hideSelectedEntity;
-    window.closeEditorPanel = graph.closeEditorPanel;
-    window.dropNewEntity = graph.dropNewEntity;
-    window.addEntityAtPosition = graph.addEntityAtPosition;
 })();
