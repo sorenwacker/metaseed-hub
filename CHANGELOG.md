@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- **The entity editor's Apply and Delete work in the hub** (#429). Since #395 the editor's routes are metaseed's, but the page's script still published only a hand-picked list of metaseed's editor functions and rewrote the entity form's body for the hub's old routes. Apply called `updateEntity`, which the page never defined, so the form fell back to a plain browser submit and a rename, description or SEEK setting was lost; Delete Entity called the missing `deleteEntity` and did nothing. The script now publishes every function of metaseed's editor core, as metaseed's own page does, and posts the entity form whole. `tests/test_selenium_entity_details.py` renames an entity, sets its SEEK role and deletes one in the hub's editor.
+
 ## [0.98.0] - 261221
 
 ### Changed
