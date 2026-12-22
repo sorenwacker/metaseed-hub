@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **The draft editor is metaseed's editor frame with the hub's parts in it** (#426, metaseed ADR 012). `spec_builder/base.html` was a copy of metaseed's page frame, shadowing it, and its script was a hand-kept copy of metaseed's wiring; the copy left out the functions the entity panel calls (#429). The page is now `spec_builder/draft.html`, which fills metaseed's `editor_frame` with Share, the Checks and Comments tabs and New, Save and Publish, and loads metaseed's scripts through `editor_scripts`; the hub's own script is `spec-builder-lookup.js`, the ontology lookup against `/api/ontology/suggest`. The editor gains metaseed's Hide button in the entity panel, and New Entity opens its dialog on a click; the page's addresses come from the root path rather than a literal `/hub`. The `hub.css` rules for the old page are gone. `tests/test_the_draft_editor_is_metaseed_s.py` fails when a hub template holds the frame's panels, dialogs or core script, and `tests/test_the_served_draft_page.py` renders the page and fails on an inline handler no loaded script publishes.
+
 ## [0.98.1] - 261222
 
 ### Fixed
