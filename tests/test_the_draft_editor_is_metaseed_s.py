@@ -169,3 +169,36 @@ def test_the_page_asks_metaseed_for_the_editor_s_address() -> None:
     ]
 
     assert offenders == [], "use metaseed.web.spec_editor.editor_url: " + ", ".join(offenders)
+
+
+#: Elements only the editor's frame holds: its panels, its dialogs and its core
+#: script. A hub template with one of them is a copy of metaseed's frame.
+_FRAME_MARKS = (
+    'id="profile-metadata-panel"',
+    'id="validation-rules-panel"',
+    'id="notes-panel-content"',
+    'id="add-entity-modal"',
+    'id="validation-rule-modal"',
+    "spec-builder-core.js",
+)
+
+
+def test_no_hub_template_holds_the_editor_frame() -> None:
+    """The draft page fills metaseed's frame (metaseed ADR 012, #426).
+
+    The page was a copy of the frame, and the copy's script left out the
+    editor functions the entity panel calls, so Apply and Delete Entity saved
+    nothing (#429).
+    """
+    from pathlib import Path
+
+    from metaseed_hub.ui.app import TEMPLATES_DIR
+
+    copies = [
+        f"{path.relative_to(TEMPLATES_DIR)}: {mark}"
+        for path in sorted(Path(TEMPLATES_DIR).rglob("*.html"))
+        for mark in _FRAME_MARKS
+        if mark in path.read_text(encoding="utf-8")
+    ]
+
+    assert copies == [], "call metaseed's editor_frame and editor_scripts: " + ", ".join(copies)
