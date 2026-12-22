@@ -88,3 +88,28 @@ def test_delete_removes_the_entity(driver) -> None:  # noqa: F811
 
     _wait(driver).until(lambda d: not _on_the_graph(d, ENTITY))
     assert f"{ENTITY}:" not in _preview(driver)
+
+
+_CLIPPED = """
+const bar = document.querySelector('.erd-canvas-toolbar').getBoundingClientRect();
+return [...document.querySelectorAll(
+        '.erd-canvas-toolbar button, .erd-canvas-toolbar a, .erd-canvas-toolbar select')]
+    .filter(control => control.offsetParent !== null)
+    .filter(control => {
+        const box = control.getBoundingClientRect();
+        return box.right > Math.min(bar.right, window.innerWidth) + 1
+            || box.bottom > bar.bottom + 1;
+    })
+    .map(control => control.textContent.trim() || control.getAttribute('name'));
+"""
+
+
+def test_every_toolbar_control_is_in_view(driver) -> None:  # noqa: F811
+    """The page fills metaseed's editor frame with the hub's New, Save, audience
+    and Publish beside metaseed's toolbar (#426). The toolbar did not wrap, and
+    the canvas clips what overflows it, so on a 1280-pixel window Save and
+    Publish were cut off and could not be clicked."""
+    driver.set_window_size(1280, 900)
+    _empty_draft(driver)
+
+    assert driver.execute_script(_CLIPPED) == []
