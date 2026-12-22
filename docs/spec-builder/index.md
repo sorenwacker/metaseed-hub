@@ -27,11 +27,11 @@ The editor is metaseed's Spec Builder editor, the one metaseed's own web interfa
 
 On **Profile**, the name takes lowercase letters, digits and single hyphens between them, such as `my-profile`; the field converts what you type into that form, and a name in another form is refused. The version takes `MAJOR.MINOR` or `MAJOR.MINOR.PATCH`. An edit the editor refuses, on **Profile** or in the entity, field or rule editor, changes nothing: the draft keeps what it held, and the editor says why.
 
-The toolbar above the diagram arranges it the same way the [Explorer](../explorer.md) does: **Layout** by force, **Tree** as the containment tree with the root at the top.
+The toolbar above the diagram arranges it the same way the [Explorer](../explorer.md) does: **Layout** by force, **Tree** as the containment tree with the root at the top. Its actions follow: **Preview**, the downloads, then **New**, **Save** and **Publish**.
 
 ### Entities
 
-Click **+ Entity** on the canvas to add an entity, then click an entity to edit it. From the entity editor you can rename the entity and mark one entity as the specification's **root**. Deleting an entity also removes the fields that nest it, which could hold nothing once it is gone, clears every reference to it, and drops a validation rule that applied to it alone.
+Click **New Entity** at the top of the sidebar, drag it onto the canvas, or double-click the canvas, to add an entity; then click an entity to edit it. From the entity editor you can rename the entity and mark one entity as the specification's **root**. Deleting an entity also removes the fields that nest it, which could hold nothing once it is gone, clears every reference to it, and drops a validation rule that applied to it alone.
 
 #### SEEK mapping
 
