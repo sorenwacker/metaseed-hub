@@ -10,13 +10,16 @@ or templates, so these two checks are their vulture.
 from __future__ import annotations
 
 import re
+import shutil
 from collections.abc import Iterator
 from pathlib import Path
 
 from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC_DIR
+from metaseed.ui_assets import stamp_stylesheet, stylesheet_text
+
+from tests.stylesheets import HUB_CSS, hub_css
 
 HUB_UI = Path("src/metaseed_hub/ui")
-HUB_CSS = HUB_UI / "static/css/hub.css"
 LIBRARY_STATIC = METASEED_STATIC_DIR
 
 
@@ -44,11 +47,36 @@ def _top_level_blocks(css: str) -> Iterator[tuple[str, str]]:
 
 
 def test_no_selector_is_defined_twice_at_the_top_level() -> None:
+    """Across the parts: a rule moved to another part still counts."""
     seen: dict[str, int] = {}
-    for selector, _body in _top_level_blocks(HUB_CSS.read_text()):
+    for selector, _body in _top_level_blocks(hub_css()):
         seen[selector] = seen.get(selector, 0) + 1
     duplicated = sorted(selector for selector, count in seen.items() if count > 1)
-    assert not duplicated, f"defined more than once in hub.css: {duplicated}"
+    assert seen and not duplicated, f"defined more than once in hub.css: {duplicated}"
+
+
+IMPORT = re.compile(r'@import url\("(?P<part>[^"?]+)\?h=[0-9a-f]+"\);')
+
+
+def test_hub_css_holds_only_the_imports_of_its_parts() -> None:
+    """``base.html`` links ``hub.css`` with the release version; nginx keeps
+    ``/hub/hub-static/`` for a week, so the parts are imported by hash (#434)."""
+    entry = HUB_CSS.read_text(encoding="utf-8")
+    rest = IMPORT.sub("", re.sub(r"/\*.*?\*/", "", entry, flags=re.S))
+    imported = [match["part"] for match in IMPORT.finditer(entry)]
+    parts = sorted(path.name for path in HUB_CSS.parent.glob("hub-*.css"))
+
+    assert imported, "hub.css imports no part"
+    assert not rest.strip(), f"hub.css holds more than imports: {rest.strip()[:80]!r}"
+    assert sorted(imported) == parts, "a part is not imported, or imported twice"
+
+
+def test_each_import_names_its_part_s_current_hash(tmp_path: Path) -> None:
+    """Run ``make stylesheet`` when this fails."""
+    copy = tmp_path / "css"
+    shutil.copytree(HUB_CSS.parent, copy)
+
+    assert not stamp_stylesheet(copy / HUB_CSS.name), "stale hash in hub.css: run make stylesheet"
 
 
 def _classes_in_templates() -> set[str]:
@@ -69,7 +97,7 @@ def _classes_in_templates() -> set[str]:
 
 def _classes_known_to_styles_or_scripts() -> set[str]:
     """Classes with a rule, or named by a script as a hook, in the hub or the library."""
-    sources = [HUB_CSS, *(HUB_UI / "static/js").glob("*.js")]
+    sources = [*HUB_CSS.parent.glob("*.css"), *(HUB_UI / "static/js").glob("*.js")]
     sources += list(LIBRARY_STATIC.glob("css/*.css")) + list(LIBRARY_STATIC.glob("js/*.js"))
     known: set[str] = set()
     for path in sources:
@@ -109,11 +137,8 @@ def test_the_checks_success_card_overrides_every_library_success_property() -> N
     spilling past the card in the narrow sidebar. The hub's rule must set every
     property the library's does, so a property the library adds later cannot
     leak in the same way."""
-    # Every stylesheet the library ships: from metaseed 0.88 ``style.css`` only
-    # imports its parts (metaseed #632), which hold the rules.
-    library_css = "\n".join(p.read_text() for p in sorted(LIBRARY_STATIC.glob("css/*.css")))
-    library = _properties(library_css, ".validation-success")
-    hub = _properties(HUB_CSS.read_text(), ".validation-summary.validation-success")
+    library = _properties(stylesheet_text(), ".validation-success")
+    hub = _properties(hub_css(), ".validation-summary.validation-success")
     assert library, "the library no longer styles .validation-success; drop this test"
     assert sorted(set(library) - set(hub)) == []
 
@@ -121,6 +146,6 @@ def test_the_checks_success_card_overrides_every_library_success_property() -> N
 def test_the_checks_summary_text_wraps_inside_the_card() -> None:
     """A flex item does not shrink below its longest word unless told to, so
     "specification" overflowed the card's border in the sidebar."""
-    text = _properties(HUB_CSS.read_text(), ".validation-summary-text")
+    text = _properties(hub_css(), ".validation-summary-text")
     assert text.get("min-width") == "0"
     assert text.get("overflow-wrap") == "anywhere"
