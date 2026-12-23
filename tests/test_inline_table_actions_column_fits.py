@@ -10,9 +10,9 @@ from __future__ import annotations
 
 import re
 
-from metaseed_hub.ui.app import STATIC_DIR
+from tests.stylesheets import hub_css
 
-CSS = (STATIC_DIR / "css" / "hub.css").read_text(encoding="utf-8")
+CSS = hub_css()
 
 
 def _rule(selector: str) -> str:

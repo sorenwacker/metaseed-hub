@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.spec_builder.grouping import group_by_specification
 from tests.factories import make_spec_draft, make_tenant, make_user
+from tests.stylesheets import hub_css
 
 pytestmark = pytest.mark.asyncio
 
@@ -92,18 +93,16 @@ async def test_a_version_that_is_not_two_numbers_still_lists(
 def test_a_version_row_carries_none_of_the_cards_own_dividers() -> None:
     """The card's rules and spacing belong to the card. Left alone they drew a
     line beside every date and above every pair of buttons."""
-    from pathlib import Path
 
-    css = Path("src/metaseed_hub/ui/static/css/hub.css").read_text()
+    css = hub_css()
 
     for inherited in (".spec-meta", ".spec-version", ".spec-actions"):
         assert f".spec-version-row {inherited} {{" in css, inherited
 
 
 def test_a_card_is_as_tall_as_its_own_versions() -> None:
-    from pathlib import Path
 
-    css = Path("src/metaseed_hub/ui/static/css/hub.css").read_text()
+    css = hub_css()
 
     grid = css[css.index(".spec-grid {") : css.index("}", css.index(".spec-grid {"))]
     assert "align-items: start" in grid

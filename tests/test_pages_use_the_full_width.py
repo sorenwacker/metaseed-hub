@@ -10,17 +10,8 @@ block of legal prose keeps a reading column.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
-CSS = (
-    Path(__file__).resolve().parents[1]
-    / "src"
-    / "metaseed_hub"
-    / "ui"
-    / "static"
-    / "css"
-    / "hub.css"
-)
+from tests.stylesheets import hub_css
 
 #: Every class a page's outermost element carries.
 PAGES = (
@@ -45,7 +36,7 @@ def _rules_for(css: str, selector: str) -> list[str]:
 
 
 def test_no_page_container_caps_its_width() -> None:
-    css = CSS.read_text()
+    css = hub_css()
 
     capped = [
         page for page in PAGES if any("max-width" in rule for rule in _rules_for(css, "." + page))
@@ -58,7 +49,7 @@ def test_no_page_container_adds_a_gutter_of_its_own() -> None:
     """``.hub-main`` gives every page the one gutter; the specification list
     and the admin dashboard padded theirs again, so their content started
     further in than every other page's."""
-    css = CSS.read_text()
+    css = hub_css()
 
     padded = [
         page
@@ -73,7 +64,7 @@ def test_the_page_description_sits_under_the_title() -> None:
     """One header for every page: title, its description under it, actions on
     the right. Four pages had the description beside the title on one line,
     and SEEK carried a rule of its own to stack it."""
-    css = CSS.read_text()
+    css = hub_css()
 
     (header,) = _rules_for(css, ".page-header")
     (lede,) = _rules_for(css, ".page-header > p")
@@ -85,12 +76,12 @@ def test_the_page_description_sits_under_the_title() -> None:
 def test_the_setup_guide_uses_the_width() -> None:
     """The guide's steps stopped at 46rem inside a full-width card, leaving
     the right two fifths of the page empty."""
-    (steps,) = _rules_for(CSS.read_text(), ".setup-steps p")
+    (steps,) = _rules_for(hub_css(), ".setup-steps p")
     assert "max-width" not in steps
 
 
 def test_the_repository_buttons_share_one_width_and_do_not_wrap() -> None:
-    css = CSS.read_text()
+    css = hub_css()
 
     (grid,) = _rules_for(css, ".import-repositories")
     (button,) = _rules_for(css, ".import-repository .btn")

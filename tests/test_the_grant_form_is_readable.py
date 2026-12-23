@@ -11,14 +11,15 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-CSS = Path("src/metaseed_hub/ui/static/css/hub.css")
+from tests.stylesheets import hub_css
+
 PANEL = Path("src/metaseed_hub/ui/templates/partials/members_panel.html")
 
 
 def _rule(selector: str) -> str:
     """The body of the one top-level rule for ``selector``."""
     pattern = re.compile(r"(?:^|\})\s*" + re.escape(selector) + r"\s*\{([^}]*)\}", re.MULTILINE)
-    found = pattern.search(CSS.read_text())
+    found = pattern.search(hub_css())
     assert found, f"no rule for {selector}"
     return found.group(1)
 

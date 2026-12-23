@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.stylesheets import hub_css
+
 TEMPLATE = Path("src/metaseed_hub/ui/templates/dataset.html")
 
 
@@ -23,6 +25,6 @@ def test_delete_comes_after_the_entity_tree_outside_the_actions() -> None:
 
 
 def test_the_foot_is_pushed_to_the_bottom() -> None:
-    css = Path("src/metaseed_hub/ui/static/css/hub.css").read_text()
+    css = hub_css()
     rule = css[css.index(".sidebar-danger {") :]
     assert "margin-top: auto" in rule[: rule.index("}")]
