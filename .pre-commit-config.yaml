@@ -16,6 +16,15 @@ repos:
 
   - repo: local
     hooks:
+      - id: stylesheet
+        name: stamp hub.css part hashes (docs/developer/architecture.md)
+        entry: uv run --no-sync python scripts/stamp_stylesheet.py
+        language: system
+        files: ^src/metaseed_hub/ui/static/css/.*\.css$
+        pass_filenames: false
+
+  - repo: local
+    hooks:
       - id: mypy
         name: mypy
         entry: uv run mypy --ignore-missing-imports --strict

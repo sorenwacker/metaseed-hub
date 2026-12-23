@@ -1,4 +1,4 @@
-.PHONY: dev next test lint docs clean up down db-migrate db-wait setup-keycloak reset
+.PHONY: dev next test lint stylesheet docs clean up down db-migrate db-wait setup-keycloak reset
 
 up:
 	docker compose up -d
@@ -52,6 +52,9 @@ test:
 lint:
 	uv run ruff check src tests
 	uv run mypy src
+
+stylesheet: ## Write each hub.css part's content hash into its import in hub.css
+	uv run python scripts/stamp_stylesheet.py || true
 
 docs:
 	uv run mkdocs serve
