@@ -1,0 +1,946 @@
+/* Standards Grid */
+.standards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: var(--space-md);
+}
+
+.standard-card {
+    background: var(--clr-background);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-lg);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    display: flex;
+    flex-direction: column;
+}
+
+.standard-card:hover:not(.disabled) {
+    border-color: var(--clr-primary);
+    box-shadow: var(--shadow-sm);
+}
+
+.standard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-sm);
+}
+
+.standard-header h3 {
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--clr-ink);
+    margin: 0;
+}
+
+.version-select {
+    font-size: 0.75rem;
+    padding: 2px 6px;
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-sm);
+    background: white;
+    color: var(--clr-ink);
+    cursor: pointer;
+}
+
+.version-badge {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    background: var(--clr-primary-bg);
+    color: var(--clr-primary);
+    border-radius: var(--radius-sm);
+}
+
+.standard-desc {
+    font-size: 0.8125rem;
+    color: var(--clr-ink-light);
+    margin: 0 0 var(--space-md);
+    line-height: 1.5;
+}
+
+.standard-actions {
+    display: flex;
+    gap: var(--space-sm);
+    margin-top: auto;
+    padding-top: var(--space-md);
+}
+
+.standard-actions .btn {
+    text-align: center;
+    flex: 0 0 calc(50% - var(--space-sm) / 2);
+}
+
+.standard-actions .btn-ghost {
+    margin-left: auto;
+}
+
+/* Import Options */
+.import-options {
+    display: flex;
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+}
+
+.import-options .form-row {
+    display: flex;
+    gap: var(--space-md);
+}
+
+.import-options .form-group {
+    flex: 1;
+}
+
+.import-options .form-label {
+    display: block;
+    margin-bottom: var(--space-xs);
+    font-size: 0.875rem;
+    color: var(--clr-ink-light);
+}
+
+.import-options .form-select {
+    width: 100%;
+    padding: var(--space-sm) var(--space-md);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-sm);
+    font-size: 0.9375rem;
+    background: var(--clr-paper);
+}
+
+/* Import Zone */
+.import-zone {
+    border: 2px dashed var(--clr-border);
+    border-radius: var(--radius-lg);
+    padding: var(--space-2xl);
+    text-align: center;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.import-zone:hover,
+.import-zone.drag-over {
+    border-color: var(--clr-primary);
+    background: var(--clr-primary-bg);
+}
+
+.import-icon {
+    color: var(--clr-ink-light);
+    margin-bottom: var(--space-md);
+}
+
+.import-text {
+    font-size: 0.9375rem;
+    color: var(--clr-ink);
+    margin: 0 0 var(--space-xs);
+}
+
+.import-link {
+    color: var(--clr-primary);
+    cursor: pointer;
+    text-decoration: underline;
+}
+
+.import-link:hover {
+    color: var(--clr-primary-dark);
+}
+
+.import-hint {
+    font-size: 0.8125rem;
+    color: var(--clr-ink-light);
+    margin: 0;
+}
+
+/* ==========================================================================
+   Spec Builder Sharing Styles
+   ========================================================================== */
+
+.sharing-section {
+    padding: var(--space-md);
+}
+
+.sharing-hint {
+    font-size: 0.8125rem;
+    color: var(--clr-ink-light);
+    margin: 0 0 var(--space-md);
+}
+
+.sharing-section .member-list {
+    margin-bottom: var(--space-md);
+}
+
+/* Editor Error State */
+.editor-error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: var(--space-2xl);
+    min-height: 300px;
+}
+
+.editor-error h3 {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    color: var(--clr-ink);
+    margin: 0 0 var(--space-sm);
+}
+
+.editor-error p {
+    color: var(--clr-ink-light);
+    margin: 0 0 var(--space-lg);
+    max-width: 400px;
+}
+
+/* ==========================================================================
+   Dataset Overview Styles
+   ========================================================================== */
+
+.dataset-overview {
+    padding: var(--space-lg);
+    height: 100%;
+    overflow-y: auto;
+}
+
+.overview-header {
+    margin-bottom: var(--space-xl);
+}
+
+.overview-hint {
+    color: var(--clr-ink-light);
+    font-size: 0.9375rem;
+    margin: 0;
+}
+
+.overview-section {
+    margin-bottom: var(--space-lg);
+    background: var(--clr-background);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-lg);
+}
+
+.overview-section h3 {
+    font-family: var(--font-display);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--clr-ink);
+    margin: 0 0 var(--space-md);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.overview-section .member-list {
+    margin-bottom: var(--space-md);
+}
+
+.overview-section .member-add {
+    display: flex;
+    gap: var(--space-sm);
+}
+
+.overview-section .member-add .form-input {
+    flex: 1;
+}
+
+/* Entity overview: counts per type, then every entity in tree order */
+.entity-overview-counts {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-lg);
+    margin: 0 0 var(--space-md);
+    padding: 0;
+    font-size: 0.875rem;
+    color: var(--clr-ink-light);
+}
+
+/* .data-table cells are padding-free for the inline-editing grid, where an
+   input fills the cell. These cells hold text. */
+.entity-overview-table td {
+    padding: var(--space-sm) var(--space-md);
+}
+
+.entity-overview-controls {
+    display: flex;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-sm);
+}
+
+.entity-overview-table tr.is-expanded .tree-expand {
+    transform: rotate(90deg);
+}
+
+.entity-overview-table .tree-expand-spacer {
+    display: inline-block;
+    width: 1rem;
+}
+
+.entity-overview-child-count {
+    margin-left: var(--space-sm);
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+}
+
+.entity-overview-more .form-help {
+    margin-left: var(--space-sm);
+}
+
+.entity-overview-table .entity-name {
+    color: var(--clr-ink);
+    text-decoration: none;
+}
+
+.entity-overview-table .entity-name:hover {
+    color: var(--clr-primary);
+    text-decoration: underline;
+}
+
+/* Overview Tabs */
+.overview-tabs {
+    display: flex;
+    gap: var(--space-xs);
+    border-bottom: 1px solid var(--clr-border);
+    margin-bottom: var(--space-lg);
+}
+
+.overview-tab {
+    background: none;
+    border: none;
+    padding: var(--space-sm) var(--space-md);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--clr-ink-light);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.overview-tab:hover {
+    color: var(--clr-ink);
+}
+
+.overview-tab.active {
+    color: var(--clr-primary);
+    border-bottom-color: var(--clr-primary);
+}
+
+.tabs-underline.source-tabs {
+    padding-bottom: 0;
+    gap: var(--space-xs);
+}
+.tabs-underline .source-tab {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+.tabs-underline .source-tab:hover {
+    background: none;
+}
+.tabs-underline .source-tab.active {
+    background: none;
+    border-bottom-color: var(--clr-primary);
+}
+.tabs-underline .tab-count,
+.overview-tab .tab-count {
+    background: var(--clr-surface);
+    color: var(--clr-ink-light);
+    font-size: 0.75rem;
+    padding: 0.125rem 0.375rem;
+    border-radius: var(--radius-sm);
+}
+
+.tabs-underline .source-tab.active .tab-count,
+.overview-tab.active .tab-count {
+    background: var(--clr-primary-bg);
+    color: var(--clr-primary);
+}
+
+.overview-tab-content {
+    display: none;
+}
+
+.overview-tab-content.active {
+    display: block;
+}
+
+/* Threaded Comments - Compact Layout */
+.comments-thread {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.comment {
+    border-radius: var(--radius-sm);
+    padding: var(--space-sm);
+    background: var(--clr-background);
+    border: 1px solid var(--clr-border);
+}
+
+.comment-reply {
+    margin-left: var(--space-md);
+    background: var(--clr-surface);
+    border-color: var(--clr-border-light);
+}
+
+.comment-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-bottom: 2px;
+}
+
+.comment-avatar {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--clr-primary);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.625rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.comment-author {
+    font-weight: 600;
+    font-size: 0.75rem;
+    color: var(--clr-ink);
+}
+
+.comment-time {
+    font-size: 0.625rem;
+    color: var(--clr-ink-light);
+}
+
+.comment-delete {
+    margin-left: auto;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    font-size: 0.875rem;
+    padding: 0 4px;
+}
+
+.comment:hover .comment-delete {
+    opacity: 1;
+}
+
+.comment-content {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--clr-ink);
+    white-space: pre-wrap;
+}
+
+.comment-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-top: 4px;
+    padding-top: 4px;
+}
+
+.comment-reactions {
+    display: flex;
+    gap: var(--space-xs);
+}
+
+.reaction-btn {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: none;
+    border: 1px solid transparent;
+    padding: 2px 4px;
+    border-radius: var(--radius-sm);
+    color: var(--clr-ink-light);
+    cursor: pointer;
+    font-size: 0.625rem;
+    transition: all 0.15s ease;
+}
+
+.reaction-btn svg {
+    width: 12px;
+    height: 12px;
+}
+
+.reaction-btn:hover {
+    background: var(--clr-surface);
+    border-color: var(--clr-border);
+}
+
+.reaction-btn.active {
+    background: var(--clr-primary-bg);
+    border-color: var(--clr-primary);
+    color: var(--clr-primary);
+}
+
+.reaction-count {
+    font-weight: 600;
+}
+
+.btn-text {
+    font-size: 0.625rem;
+    color: var(--clr-ink-light);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+}
+
+.btn-text:hover {
+    color: var(--clr-primary);
+    text-decoration: underline;
+}
+
+.reply-form {
+    margin-top: var(--space-xs);
+    padding-top: var(--space-xs);
+    border-top: 1px solid var(--clr-border-light);
+}
+
+.reply-form.hidden {
+    display: none;
+}
+
+.reply-form textarea {
+    margin-bottom: var(--space-xs);
+    font-size: 0.8125rem;
+    padding: var(--space-xs);
+}
+
+.reply-form-actions {
+    display: flex;
+    gap: var(--space-xs);
+    justify-content: flex-end;
+}
+
+.reply-form-actions .btn {
+    font-size: 0.75rem;
+    padding: 4px 8px;
+}
+
+.comment-replies {
+    margin-top: var(--space-xs);
+}
+
+.load-more-trigger {
+    text-align: center;
+    padding: var(--space-sm);
+    color: var(--clr-ink-light);
+    font-size: 0.75rem;
+}
+
+.load-more-trigger .loading-text {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.load-more-trigger .loading-text::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--clr-border);
+    border-top-color: var(--clr-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Source-repository import: shown by htmx only while the request is in flight
+   (hx-indicator), so a slow archive is visibly "working" rather than silent. */
+.import-source-progress {
+    display: none;
+    margin-top: var(--space-xs);
+    color: var(--clr-ink-light);
+    font-size: 0.75rem;
+}
+
+.import-source-progress.htmx-request {
+    display: block;
+}
+
+.import-source-progress .loading-text {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.import-source-progress .loading-text::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--clr-border);
+    border-top-color: var(--clr-primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+.comments-list {
+    margin-bottom: var(--space-md);
+    min-height: 60px;
+}
+
+.comment-add-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xs);
+    margin-top: var(--space-sm);
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--clr-border);
+}
+
+.comment-add-form textarea {
+    resize: vertical;
+    min-height: 50px;
+    font-size: 0.8125rem;
+    padding: var(--space-xs);
+}
+
+.comment-add-form .btn {
+    align-self: flex-end;
+    font-size: 0.75rem;
+    padding: 4px 10px;
+}
+
+.error-actions {
+    display: flex;
+    gap: var(--space-sm);
+    margin-top: var(--space-md);
+}
+
+/* Ontology Input */
+.ontology-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+}
+
+.ontology-input-wrapper .form-input {
+    flex: 1;
+}
+
+.ontology-icon {
+    display: inline-flex;
+    margin-left: 6px;
+    vertical-align: middle;
+    color: var(--clr-moss);
+    fill: currentColor;
+    cursor: help;
+}
+
+.ontology-badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--clr-moss);
+    background: var(--clr-success-bg);
+    padding: 2px 6px;
+    border-radius: var(--radius-sm);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* Ontology Autocomplete */
+.ontology-term-info { margin-top: var(--space-xs); }
+.ontology-term-line { margin: 0; font-size: 0.8125rem; color: var(--clr-ink-light); line-height: 1.4; }
+.ontology-term-line strong { color: var(--clr-ink); }
+.ontology-term-missing { color: var(--color-danger, #a33); }
+
+/* The suggestion list hangs below its input, outside the group that holds it.
+   The builder's form groups and forms clip their overflow, which hid every
+   suggestion; a container holding a lookup must let it out. */
+.form-group:has(.ontology-autocomplete-wrapper),
+.metadata-form:has(.ontology-autocomplete-wrapper),
+.field-edit-form:has(.ontology-autocomplete-wrapper) {
+    overflow: visible;
+}
+
+.ontology-autocomplete-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.ontology-autocomplete-dropdown {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 240px;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid var(--clr-border);
+    border-top: none;
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    box-shadow: var(--shadow-md);
+    z-index: 1000;
+}
+
+.ontology-autocomplete-dropdown.hidden {
+    display: none;
+}
+
+.ontology-option {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-sm);
+    padding: var(--space-sm) var(--space-md);
+    cursor: pointer;
+    border-bottom: 1px solid var(--clr-border-light);
+    transition: background var(--transition-fast);
+}
+
+.ontology-option:last-child {
+    border-bottom: none;
+}
+
+.ontology-option:hover,
+.ontology-option.highlighted {
+    background: var(--clr-success-bg);
+}
+
+.ontology-option-label {
+    font-weight: 500;
+    color: var(--clr-ink);
+    flex: 1 0 auto;
+}
+
+.ontology-option-id {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--clr-moss);
+    background: var(--clr-paper);
+    padding: 0.1rem 0.3rem;
+    border-radius: var(--radius-sm);
+}
+
+.ontology-option-source {
+    font-size: 0.75rem;
+    color: var(--clr-ink-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.ontology-no-results {
+    padding: var(--space-md);
+    color: var(--clr-ink-light);
+    font-style: italic;
+    text-align: center;
+}
+
+/* Admin Dashboard */
+.admin-dashboard {
+    width: 100%;
+}
+
+.admin-header {
+    margin-bottom: var(--space-xl);
+}
+
+.admin-header h1 {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    color: var(--clr-forest);
+    margin-bottom: var(--space-xs);
+}
+
+.admin-subtitle {
+    color: var(--clr-ink-light);
+    font-size: 0.95rem;
+}
+
+.admin-warning {
+    background: #fdecea;
+    border: 1px solid #f5c6cb;
+    border-left: 4px solid #c0392b;
+    color: #7b241c;
+    padding: var(--space-md);
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--space-xl);
+    font-size: 0.95rem;
+}
+
+.admin-warning code {
+    background: rgba(192, 57, 43, 0.1);
+    padding: 0 0.25rem;
+    border-radius: 3px;
+}
+
+/* A container running something other than its pin. Colour alone would not
+   carry this, so the row is also named in the warning above the table. */
+.drift-behind {
+    color: #7b241c;
+    font-weight: 600;
+}
+
+.admin-section {
+    background: var(--clr-surface);
+    border-radius: var(--radius-lg);
+    padding: var(--space-lg);
+    margin-bottom: var(--space-lg);
+    box-shadow: var(--shadow-sm);
+}
+
+.admin-section h2 {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    color: var(--clr-forest);
+    margin-bottom: var(--space-md);
+    padding-bottom: var(--space-sm);
+    border-bottom: 1px solid var(--clr-border);
+}
+
+.admin-section h3 {
+    font-size: 0.95rem;
+    color: var(--clr-ink);
+    margin-bottom: var(--space-sm);
+}
+
+.section-description {
+    color: var(--clr-ink-light);
+    font-size: 0.9rem;
+    margin-bottom: var(--space-md);
+}
+
+/* Stat Cards */
+.stats-grid {
+    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: var(--space-md);
+}
+
+.stat-card {
+    min-width: 200px;
+    background: var(--clr-paper);
+    border-radius: var(--radius-md);
+    padding: var(--space-lg);
+    text-align: center;
+    border: 1px solid var(--clr-border);
+}
+
+.stat-value {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    font-weight: 600;
+    color: var(--clr-forest);
+    line-height: 1.2;
+}
+
+.stat-label {
+    font-weight: 500;
+    margin-bottom: var(--space-sm);
+    font-size: 0.85rem;
+    color: var(--clr-ink-light);
+    margin-top: var(--space-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Activity Grid */
+.activity-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: var(--space-lg);
+}
+
+.activity-panel {
+    background: var(--clr-paper);
+    border-radius: var(--radius-md);
+    padding: var(--space-md);
+    border: 1px solid var(--clr-border);
+}
+
+/* Admin Tables */
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.admin-table th,
+.admin-table td {
+    padding: var(--space-sm) var(--space-md);
+    text-align: left;
+    border-bottom: 1px solid var(--clr-border-light);
+}
+
+.admin-table th {
+    font-weight: 500;
+    color: var(--clr-ink-light);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: var(--clr-paper);
+}
+
+.admin-table tbody tr:hover {
+    background: var(--clr-paper);
+}
+
+/* An error's text is arbitrary: an exception message, a path with a UUID in it.
+   Left alone the row grows until the table pushes past the page. The cell wraps
+   mid-token where it must, and the table can scroll horizontally rather than
+   widening its container. */
+.admin-table-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+}
+
+.admin-error-text {
+    overflow-wrap: anywhere;
+    max-width: 40rem;
+}
+
+.admin-error-text summary {
+    cursor: pointer;
+}
+
+.admin-error-when {
+    white-space: nowrap;
+}
+
+.admin-error-request {
+    overflow-wrap: anywhere;
+    max-width: 20rem;
+}
+
+.admin-table-full {
+    background: var(--clr-paper);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    border: 1px solid var(--clr-border);
+}
+
+.admin-table-full th {
+    background: var(--clr-parchment);
+}
+
+.empty-state {
+    grid-column: 1 / -1;
+    color: var(--clr-ink-light);
+    font-style: italic;
+    text-align: center;
+    padding: var(--space-lg);
+}
