@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **Locked to metaseed 0.90.0** (metaseed #879, #877). A record's parent link, such as a Study's `investigation_id`, is set from the record it sits under, whatever a form, table or import sent; a dataset read from the database whose links contradict its tree has them set from the tree. The record tables leave a list reference, such as MIAPPE's `Event.observation_unit_ids`, editable. The Spec Builder no longer offers *Parent Ref*, and a stored `parent_ref` reads as `reference`. The bound stays `>=0.88.0,<1`.
+
 ## [0.100.0] - 261223
 
 ### Changed
