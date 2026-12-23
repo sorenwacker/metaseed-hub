@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.100.0] - 261223
+
 ### Changed
 - **Locked to metaseed 0.89.0** (metaseed #575). A health-ri-core dataset's DCAT export is now its catalogue graph (catalogue, datasets, distributions, services and agents), which conforms to the Health-RI core 2.0 shapes; before, it was one blank `dcat:Dataset` built from the root. The bound stays `>=0.88.0,<1`, as no hub code needs 0.89.
 - **The FAQ says how to restrict a field's values.** The Spec Builder's Constraints, the MCP tools' parameters, and metaseed's `spec add-field --set 'constraints={...}'`, which reads the object as JSON and was shown nowhere; `update-field` replaces all of a field's constraints.
