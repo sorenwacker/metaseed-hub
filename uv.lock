@@ -1260,7 +1260,7 @@ wheels = [
 
 [[package]]
 name = "metaseed"
-version = "0.89.0"
+version = "0.90.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anyio", version = "4.14.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.15'" },
@@ -1275,9 +1275,9 @@ dependencies = [
     { name = "typer" },
     { name = "uvicorn" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/ea/0c/0502f179971809cf5d5462a10d1105ed94a11012b9697f62098a4536b187/metaseed-0.89.0.tar.gz", hash = "sha256:e3ba8ad38bf8c8604f6afad0e7e0f2dc2ecadd5e5061724dcc395a728abf15b4", size = 1031928, upload-time = "2026-12-23T14:35:32.527Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/bf/c5/ed14c4e2813f409e2a92432bd16020cf6b25315628ca289352b6cb850c56/metaseed-0.90.0.tar.gz", hash = "sha256:e46d9457faeb978d289359f3fb4468fbb63e28e60cedce31ad2146d0df6eddd6", size = 1034410, upload-time = "2026-12-23T18:01:44.997Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/fe/24/5b59a45affdab47fb0db9afee5b625bdfd471455df50dcff60d1c0320c27/metaseed-0.89.0-py3-none-any.whl", hash = "sha256:06664da1772f2f00e3a08a3a4ab4d6d55af9d99ddc6fbdf6b9d0d6df08f3dac9", size = 1200785, upload-time = "2026-12-23T14:35:29.887Z" },
+    { url = "https://files.pythonhosted.org/packages/be/ad/8affba61e8d6df708e07fbc0a2389cd156c983c45f28094d8ec44b0963a9/metaseed-0.90.0-py3-none-any.whl", hash = "sha256:92f05b69f2757ac6e095f7925e6979dae161a9d4216e5ca9904dd27bf8a868f7", size = 1203860, upload-time = "2026-12-23T18:01:41.849Z" },
 ]
 
 [package.optional-dependencies]
@@ -1298,29 +1298,29 @@ all = [
 
 [[package]]
 name = "metaseed-brapi"
-version = "0.89.0"
+version = "0.90.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "metaseed" },
     { name = "metaseed-profiles" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/bd/b4/ad005adb01876c86ca58e181d7ac78531f1689f33ef6485cf8f94719d26f/metaseed_brapi-0.89.0.tar.gz", hash = "sha256:676897e95656b734386234f911e5020e4ade968a7f2d8b95dacbed4bf435666f", size = 14369, upload-time = "2026-12-23T14:35:54.91Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3c/19/b157c807dec5d9a0180b48164ca0d312cefa1f2ef843423461398bfd40cd/metaseed_brapi-0.90.0.tar.gz", hash = "sha256:005b8b1de9c2fa1560d5c250dfaf84a3354650be4aba98b291410ef7c0bf3fc9", size = 14371, upload-time = "2026-12-23T18:01:48.004Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/9c/d5/24324e824b02ec5edb1060449fbd2261d9cb77a2d8147d3c64410750b303/metaseed_brapi-0.89.0-py3-none-any.whl", hash = "sha256:0bc19690b9bbabbf6c8f42aaa7efd9e5563321bc77adc9cabbf4b9a689808b03", size = 15980, upload-time = "2026-12-23T14:35:53.904Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/34/151c268da2cfdd04b749faa3381031ce2a6c5a6e4af46685b203993a7072/metaseed_brapi-0.90.0-py3-none-any.whl", hash = "sha256:a74766db5e92d25ceda6ad1c5ea5f3a427997f99cbbd50cba7f72e74df7e8e42", size = 15978, upload-time = "2026-12-23T18:01:47.074Z" },
 ]
 
 [[package]]
 name = "metaseed-ena"
-version = "0.89.0"
+version = "0.90.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "metaseed" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/40/af/986d0eb9384ed1f571ef9ab147ba237db3adeb0306f8bed3a3e9ae071fd3/metaseed_ena-0.89.0.tar.gz", hash = "sha256:54a99beeafb0eefe8c067d7a054f536866d256d1a60ca05d74688638cbe3da82", size = 28815, upload-time = "2026-12-23T14:35:52.434Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/50/09/5dcad48f479ae3d484f152cbaf40ada5f2f615b12f4fcace1ea2012f8d3c/metaseed_ena-0.90.0.tar.gz", hash = "sha256:61d8d6ec16c5e58bb7f6014f29d3cb32cb8598082bc9da80bceafac2b8b33658", size = 28813, upload-time = "2026-12-23T18:01:48.492Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/0d/68532f3662c2c5c5ce4346c4419395f7789f9ca5efa094d673e8c0411d8e/metaseed_ena-0.89.0-py3-none-any.whl", hash = "sha256:343805f0ed7605b061cb83eaded5f1b6abbeb4357a16c79357c4fbfa005ea2b5", size = 32085, upload-time = "2026-12-23T14:35:51.297Z" },
+    { url = "https://files.pythonhosted.org/packages/13/e8/da33c571315e9f81adc563020cecfecf5e967bc940ff5e2be6f2c1f8d0b1/metaseed_ena-0.90.0-py3-none-any.whl", hash = "sha256:4f433985cb788e7c99ce3bf6e6f671997990de5f6c9430b17f65eee6d341dd71", size = 32086, upload-time = "2026-12-23T18:01:47.293Z" },
 ]
 
 [[package]]
@@ -1416,45 +1416,45 @@ dev = [
 
 [[package]]
 name = "metaseed-metabolights"
-version = "0.89.0"
+version = "0.90.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "metaseed" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/65/71/923c8935609b559a66db46398ce5c7b19b68eb9e40aebd8245ba09a31584/metaseed_metabolights-0.89.0.tar.gz", hash = "sha256:82a02d432baaaed1915276b7078f32bb31a6f27ae512d0b772369bc76d44570c", size = 19884, upload-time = "2026-12-23T14:46:13.019Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/39/16/a4a8ca78b1a386a16716f991e6f4937079bf427e89aa528728c478ae774a/metaseed_metabolights-0.90.0.tar.gz", hash = "sha256:08157a25335275c550b0bf013a177f440c6a6824116e2ed12a8612a3db2ff854", size = 19883, upload-time = "2026-12-23T18:12:12.087Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1a/64/d4d4f4dc6027c3e1f67dcac441776461004cd02b2e97b62374d4609894d6/metaseed_metabolights-0.89.0-py3-none-any.whl", hash = "sha256:5788bd92b5db5306894400f77965fb3b6ca78799a9f6734fea1b93e79b02d1b5", size = 29852, upload-time = "2026-12-23T14:46:11.866Z" },
+    { url = "https://files.pythonhosted.org/packages/b3/9c/04f0db81ffb3e46957cf9f062b465023bc727bcf49ac35b1afa9b7780ef1/metaseed_metabolights-0.90.0-py3-none-any.whl", hash = "sha256:38a9967b35476f94c4c564b59c60e995d6c5ba4c05f9cefda10c507b7e924c95", size = 29852, upload-time = "2026-12-23T18:12:10.918Z" },
 ]
 
 [[package]]
 name = "metaseed-pride"
-version = "0.89.0"
+version = "0.90.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
     { name = "metaseed" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a9/22/025b04c05acb8a39290a40191af931517835cb66429dbfddb632664ac03f/metaseed_pride-0.89.0.tar.gz", hash = "sha256:3bf80a7bd86ad824ed86294e3bd583273e3ee7df4834c08458448eba31edadca", size = 19446, upload-time = "2026-12-23T14:36:05.638Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b3/b8/e889df0782b602429f5316f78ad954bc301b88b7f2b7933c1eab8149f667/metaseed_pride-0.90.0.tar.gz", hash = "sha256:f6c2e74c0499e578428fb9c866876a8990099a9212470b1f5ddcced76b48672d", size = 19442, upload-time = "2026-12-23T18:02:03.018Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7a/1b/6236509e460b18600cd4e195aa2572464f1a06016277e879ee03049b0c9d/metaseed_pride-0.89.0-py3-none-any.whl", hash = "sha256:19687a9d30a8d6f5fb6219e463b61297b02c606e05411440af2a96a2e80c305e", size = 28353, upload-time = "2026-12-23T14:36:04.711Z" },
+    { url = "https://files.pythonhosted.org/packages/df/03/719c5482324338e958d84be9bb39247d87725b8e6e9db08eb0bfc33f58c0/metaseed_pride-0.90.0-py3-none-any.whl", hash = "sha256:0979ee7b56929d895d4c246c4f7ac9e45e3566b9d652685df89cc11e37be51e6", size = 28350, upload-time = "2026-12-23T18:02:02.091Z" },
 ]
 
 [[package]]
 name = "metaseed-profiles"
-version = "0.89.0"
+version = "0.90.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "metaseed" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/d9/6c/dfafa352e5cddf1819a864d6cf228f5362736f33101a530b98e04d43634a/metaseed_profiles-0.89.0.tar.gz", hash = "sha256:b68830f193233b5a97ba833579e4c821d04d4228daac6f51043938dbd8c56217", size = 78402, upload-time = "2026-12-23T14:35:33.781Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a3/13/16f00f5239a9e321089c1e3e05f3cc5bf9ac17a5cb6f8fb47f5651832af1/metaseed_profiles-0.90.0.tar.gz", hash = "sha256:24303a80da68b96f3d5abcb5468ddbcde94af82c4fb866842ba43fa71692646a", size = 78392, upload-time = "2026-12-23T18:01:46.608Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6b/f8/d5b8c6e1c2afcc2e7705c9debee4198393dc074a5a7939d76300ed851295/metaseed_profiles-0.89.0-py3-none-any.whl", hash = "sha256:93c8cfd4b5d775161777e2f838a9174f56ccf7700d873ab2bf2206c847ee6f3d", size = 87827, upload-time = "2026-12-23T14:35:31.538Z" },
+    { url = "https://files.pythonhosted.org/packages/54/8f/ee32f4c4fbc5d61d3b77b053ffaa8c305983bf5607801c499bc813a8a40a/metaseed_profiles-0.90.0-py3-none-any.whl", hash = "sha256:2a8361771ecaf077d295304bee94c8f7d0c283443fa7329275d178a75a76639b", size = 87826, upload-time = "2026-12-23T18:01:43.564Z" },
 ]
 
 [[package]]
 name = "metaseed-seek"
-version = "0.89.0"
+version = "0.90.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx" },
@@ -1463,9 +1463,9 @@ dependencies = [
     { name = "rdflib" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/f9/77/715dc6ad7ffcc7842780e4395ac6131be18e584ca3020863163299de5981/metaseed_seek-0.89.0.tar.gz", hash = "sha256:4cf1d5447584a801e847e325a41ec8a0f50575c7f44ea6cf8a3e20ed1125165f", size = 126977, upload-time = "2026-12-23T14:40:16.825Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a4/63/8bc261f22766df946ed551877a84b2d44d3336e8eb88293748075bf9a766/metaseed_seek-0.90.0.tar.gz", hash = "sha256:7b9372489af19700ec26d7f72bd5dd9c054bb8dd29b3768688d12fa3e589b1f8", size = 126980, upload-time = "2026-12-23T18:06:16.576Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/72/61/84ce009aecc4a211593f67ec80a4a74e411a7b6d4cbabbda11edd10f6ccf/metaseed_seek-0.89.0-py3-none-any.whl", hash = "sha256:7802dd4782c4bef7e29862402e630cf60ee5b85d860c83fdd12a08727675f98f", size = 162241, upload-time = "2026-12-23T14:40:15.709Z" },
+    { url = "https://files.pythonhosted.org/packages/4d/15/c68aedcbd38fe0e04b13fc5620a58a31de5ca2bad3afb317d792426a24bb/metaseed_seek-0.90.0-py3-none-any.whl", hash = "sha256:d22eff4fed8842e1cf22a7d6bb1603d7bca573187aecdb264ec7200114e2ebe2", size = 162240, upload-time = "2026-12-23T18:06:15.47Z" },
 ]
 
 [[package]]
