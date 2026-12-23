@@ -20,6 +20,7 @@ from metaseed_hub.main import create_app
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from tests.conftest import _test_database_url
 from tests.factories import make_tenant, make_user
+from tests.stylesheets import hub_css
 
 
 @pytest.fixture
@@ -75,8 +76,7 @@ def test_a_template_offers_its_newest_version_first_and_selected(page: str) -> N
 def test_the_entity_overview_cells_have_padding() -> None:
     """The table shares ``.data-table`` with the inline-editing grid, whose
     cells are padding-free because an input fills them. These hold text."""
-    from pathlib import Path
 
-    css = Path("src/metaseed_hub/ui/static/css/hub.css").read_text()
+    css = hub_css()
     rule = css.split(".entity-overview-table td {")[1].split("}")[0]
     assert "padding" in rule

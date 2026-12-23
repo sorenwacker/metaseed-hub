@@ -10,8 +10,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.stylesheets import hub_css
+
 TEMPLATES_DIR = Path("src/metaseed_hub/ui/templates")
-CSS = Path("src/metaseed_hub/ui/static/css/hub.css")
 
 
 def test_the_header_has_a_menu_toggle() -> None:
@@ -24,13 +25,13 @@ def test_the_header_has_a_menu_toggle() -> None:
 
 def test_the_toggle_reveals_the_nav_without_javascript() -> None:
     """A checkbox hack, so the menu works even if scripts do not load."""
-    css = CSS.read_text()
+    css = hub_css()
 
     assert ".nav-toggle-checkbox:checked ~ .hub-nav-global" in css
 
 
 def test_the_menu_toggle_is_hidden_on_desktop() -> None:
-    css = CSS.read_text()
+    css = hub_css()
 
     # Default (desktop) state is display:none, revealed inside the media query.
     toggle_rule = css[css.index(".nav-toggle {") : css.index(".nav-toggle {") + 120]
@@ -38,7 +39,7 @@ def test_the_menu_toggle_is_hidden_on_desktop() -> None:
 
 
 def test_there_is_a_mobile_breakpoint_for_the_header() -> None:
-    css = CSS.read_text()
+    css = hub_css()
 
     assert "@media (max-width: 768px)" in css
     # The nav becomes a dropdown only inside a breakpoint.
@@ -48,7 +49,7 @@ def test_there_is_a_mobile_breakpoint_for_the_header() -> None:
 
 def test_the_overview_icons_cannot_stretch() -> None:
     """They span a multi-row grid cell; without this they grow to its height."""
-    css = CSS.read_text()
+    css = hub_css()
 
     block = css[css.index(".overview-card-icon,") :]
     block = block[: block.index("}")]
@@ -82,7 +83,7 @@ def test_the_icon_svgs_have_explicit_dimensions() -> None:
 def test_the_page_does_not_scroll_sideways() -> None:
     """A single element wider than the viewport shifts everything and makes
     centred content — like the sign-in button — look off-centre."""
-    css = CSS.read_text()
+    css = hub_css()
 
     assert "overflow-x: hidden" in css
 
@@ -101,7 +102,7 @@ def test_static_assets_are_cache_busted() -> None:
 def test_the_card_buttons_do_not_lower_their_text() -> None:
     """padding-top on the CTA pushed the label to the bottom of the button;
     spacing from the card must come from margin, not internal padding."""
-    css = CSS.read_text()
+    css = hub_css()
 
     rule = css[css.index(".overview-card-cta {") :]
     rule = rule[: rule.index("}")]

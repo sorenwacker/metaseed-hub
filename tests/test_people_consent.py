@@ -30,6 +30,7 @@ from metaseed_hub.sharing import record_creator, resource_for
 from metaseed_hub.ui.dependencies import get_current_user_from_cookie
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE
 from tests.factories import make_dataset
+from tests.stylesheets import hub_css
 from tests.test_collaboration_pages import _TOKEN, _signed_in_people
 from tests.test_collaborations import (
     CROPXR,
@@ -244,9 +245,8 @@ class TestThePage:
 def test_the_not_shared_note_is_a_sentence_not_a_title() -> None:
     """The note reuses the role badge, which capitalises every word, so it
     read *Not Shared With The Others*."""
-    from pathlib import Path
 
-    css = Path("src/metaseed_hub/ui/static/css/hub.css").read_text()
+    css = hub_css()
     rule = css[css.index(".member-hidden {") :]
     rule = rule[: rule.index("}")]
     assert "text-transform: none" in rule

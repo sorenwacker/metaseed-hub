@@ -13,13 +13,14 @@ from pathlib import Path
 
 from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC_DIR
 
-HUB_CSS = Path("src/metaseed_hub/ui/static/css/hub.css")
+from tests.stylesheets import HUB_CSS
 
 
 def _stylesheets() -> list[Path]:
-    sheets = [HUB_CSS]
+    """Every file of both stylesheets, each part on its own: a part holds whole rules."""
+    sheets = sorted(HUB_CSS.parent.glob("*.css"))
     sheets += sorted(Path(METASEED_STATIC_DIR, "css").glob("*.css"))
-    return [s for s in sheets if s.exists()]
+    return sheets
 
 
 def test_every_block_closes() -> None:

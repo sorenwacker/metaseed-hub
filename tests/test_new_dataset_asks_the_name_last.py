@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.stylesheets import hub_css
+
 TEMPLATE = Path("src/metaseed_hub/ui/templates/dataset_new.html")
 
 
@@ -22,9 +24,7 @@ def test_the_name_is_asked_in_a_dialog_after_the_choices() -> None:
     assert page.index('id="name-dialog"') > page.index('id="panel-standards"'), (
         "nothing asks for a name before the ways to start"
     )
-    assert (
-        "standard-card.disabled" not in Path("src/metaseed_hub/ui/static/css/hub.css").read_text()
-    )
+    assert "standard-card.disabled" not in hub_css()
 
 
 def test_every_way_to_start_asks_for_the_name() -> None:

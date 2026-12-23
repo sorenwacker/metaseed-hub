@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any
 
 from metaseed_hub.ui.helpers.tables import _build_entity_list_table
+from tests.stylesheets import hub_css
 
 
 class _Node:
@@ -57,7 +58,7 @@ def test_the_template_truncates_visually_not_the_value() -> None:
     from pathlib import Path
 
     template = Path("src/metaseed_hub/ui/templates/partials/inline_table.html").read_text()
-    css = Path("src/metaseed_hub/ui/static/css/hub.css").read_text()
+    css = hub_css()
 
     assert 'class="cell-display cell-clip' in template
     clip = css[css.index(".cell-clip {") :]

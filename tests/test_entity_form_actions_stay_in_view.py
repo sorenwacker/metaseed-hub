@@ -12,8 +12,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tests.stylesheets import hub_css
+
 FORM = Path("src/metaseed_hub/ui/templates/partials/entity_form.html")
-CSS = Path("src/metaseed_hub/ui/static/css/hub.css")
 
 
 def _nav_row(markup: str) -> str:
@@ -42,7 +43,7 @@ def test_the_buttons_outside_the_form_still_reach_it() -> None:
 
 
 def test_the_row_stays_at_the_top_of_the_editor() -> None:
-    css = CSS.read_text(encoding="utf-8")
+    css = hub_css()
     rule = re.search(r"\n\.entity-form-nav \{(.*?)\}", css, re.DOTALL)
     assert rule
 
