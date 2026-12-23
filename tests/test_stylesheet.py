@@ -109,7 +109,10 @@ def test_the_checks_success_card_overrides_every_library_success_property() -> N
     spilling past the card in the narrow sidebar. The hub's rule must set every
     property the library's does, so a property the library adds later cannot
     leak in the same way."""
-    library = _properties((LIBRARY_STATIC / "css/style.css").read_text(), ".validation-success")
+    # Every stylesheet the library ships: from metaseed 0.88 ``style.css`` only
+    # imports its parts (metaseed #632), which hold the rules.
+    library_css = "\n".join(p.read_text() for p in sorted(LIBRARY_STATIC.glob("css/*.css")))
+    library = _properties(library_css, ".validation-success")
     hub = _properties(HUB_CSS.read_text(), ".validation-summary.validation-success")
     assert library, "the library no longer styles .validation-success; drop this test"
     assert sorted(set(library) - set(hub)) == []
