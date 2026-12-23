@@ -1,17 +1,17 @@
-"""Tests for the hub-local graph and Excel export services.
+"""The graph and workbook the hub serves are metaseed's, over a facade.
 
-These replaced ``metaseed.ui.services.graph``/``metaseed.ui.services.export``
-(#53 step 4); they are built on the public ``MetaseedClient``/``ProfileFacade``
-API and must produce the same shapes the templates and download route consume.
+The hub kept its own ``build_graph``, ``export_to_bytes`` and
+``generate_filename`` until #397; it now calls ``ProfileFacade.to_graph`` and
+``metaseed.workbook.export.workbook_bytes``. These tests pin what the hub's
+templates and download routes rely on from them. The download's name is
+checked at the routes, in ``tests/test_yaml_export.py``.
 """
 
-from datetime import UTC, datetime
+from io import BytesIO
 
 from metaseed import MetaseedClient
+from metaseed.workbook.export import build_workbook_from_facade, workbook_bytes
 from openpyxl import load_workbook
-
-from metaseed_hub.ui.services.export import export_to_bytes, generate_filename
-from metaseed_hub.ui.services.graph import build_graph
 
 
 def _facade_with_tree():
@@ -29,10 +29,10 @@ def _facade_with_tree():
     return client.facade
 
 
-def test_build_graph_has_nodes_edges_and_full_entity_type_legend() -> None:
+def test_the_graph_has_nodes_edges_and_full_entity_type_legend() -> None:
     facade = _facade_with_tree()
 
-    graph = build_graph(facade)
+    graph = facade.to_graph()
 
     assert len(graph["nodes"]) == 2
     assert len(graph["edges"]) == 1
@@ -44,7 +44,7 @@ def test_build_graph_has_nodes_edges_and_full_entity_type_legend() -> None:
 def test_export_creates_sheet_per_entity_type_with_rows() -> None:
     facade = _facade_with_tree()
 
-    workbook = load_workbook(export_to_bytes(facade))
+    workbook = load_workbook(BytesIO(workbook_bytes(facade)))
 
     assert set(facade.entities) <= set(workbook.sheetnames)
     inv_sheet = workbook["Investigation"]
@@ -69,7 +69,7 @@ def test_a_heading_note_says_what_a_valid_value_is() -> None:
     # The note is metaseed's (0.53.0); the hub's part is to run a version that
     # writes it, so a person filling in a downloaded sheet sees the pattern and
     # the rules before import rather than in the validation report after it.
-    workbook = load_workbook(export_to_bytes(_facade_with_tree()))
+    workbook = load_workbook(BytesIO(workbook_bytes(_facade_with_tree())))
 
     headings = {cell.value: cell for cell in workbook["Study"][1]}
     note = headings["start_date"].comment.text.splitlines()
@@ -93,7 +93,7 @@ def test_export_includes_entities_embedded_in_nested_list_fields() -> None:
         skip_validation=True,
     )
 
-    workbook = load_workbook(export_to_bytes(client.facade))
+    workbook = load_workbook(BytesIO(workbook_bytes(client.facade)))
 
     person_sheet = workbook["Person"]
     header = [cell.value for cell in person_sheet[1]]
@@ -109,31 +109,12 @@ def test_export_neutralizes_formula_injection() -> None:
         skip_validation=True,
     )
 
-    workbook = load_workbook(export_to_bytes(client.facade))
+    workbook = load_workbook(BytesIO(workbook_bytes(client.facade)))
 
     sheet = workbook["Investigation"]
     header = [cell.value for cell in sheet[1]]
     row = dict(zip(header, [cell.value for cell in sheet[2]], strict=True))
     assert row["title"] == '\'=HYPERLINK("http://evil")'
-
-
-def test_generate_filename_uses_date_profile_version_and_root_id() -> None:
-    facade = _facade_with_tree()
-
-    filename = generate_filename(facade)
-
-    # UTC, as the implementation stamps it: local "today" is a different date
-    # for a few hours around midnight, which is exactly when this flaked.
-    date_str = datetime.now(UTC).strftime("%y%m%d")
-    assert filename == f"{date_str}-miappe-1-1-inv-1.xlsx"
-
-
-def test_generate_filename_without_entities_falls_back_to_export() -> None:
-    facade = MetaseedClient("miappe", "1.1").facade
-
-    filename = generate_filename(facade)
-
-    assert filename.endswith("-export.xlsx")
 
 
 class TestEveryCellIsText:
@@ -142,10 +123,8 @@ class TestEveryCellIsText:
     trip byte for byte, so every data cell is text."""
 
     def test_data_cells_are_text_formatted_strings(self) -> None:
-        from metaseed_hub.ui.services.export import build_workbook
-
         facade = _facade_with_tree()
-        wb = build_workbook(facade)
+        wb = build_workbook_from_facade(facade)
         ws = wb["Investigation"]
         cells = [c for row in ws.iter_rows(min_row=2) for c in row]
         assert cells, "no data rows were written"
