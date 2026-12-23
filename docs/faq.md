@@ -22,6 +22,16 @@ Answers to questions users have asked about working with the hub. For connecting
 
 **How can I add entities or fields from another specification to my draft?** The Spec Builder cannot do this yet ([#355](https://github.com/sorenwacker/metaseed-hub/issues/355)). What exists: start a new draft from a template, fork a whole published specification ([Viewing and forking published specifications](spec-builder/publishing.md)), or export both specifications as YAML, copy the entities or fields in a text editor, and import the result as a new draft ([Importing and exporting YAML](spec-builder/publishing.md)).
 
+**How do I restrict the values a field accepts, such as a range, a fixed list or a pattern?** In the Spec Builder, open the field and fill in its **Constraints**: *Pattern* (a regular expression the value must match), *Min Length* and *Max Length* for text, *Minimum* and *Maximum* for numbers, *Min Items* and *Max Items* for lists, and *Allowed Values* for a fixed list. Over MCP, `spec_add_field` and `spec_update_field` take the same constraints as parameters. With the [metaseed command line](https://sorenwacker.github.io/metaseed/api/cli/), pass them as one JSON object in `--set constraints=...`, since `--set` reads a value as JSON where it can:
+
+```
+metaseed spec add-field draft.yaml Plot ph --type float --set 'constraints={"minimum":0,"maximum":14}'
+metaseed spec add-field draft.yaml Plot setting --set 'constraints={"enum":["field","greenhouse"]}'
+metaseed spec add-field draft.yaml Plot plot_id --set 'constraints={"pattern":"^P[0-9]{3}$"}'
+```
+
+`metaseed spec update-field` with `--set constraints=...` replaces all of a field's constraints with the object given, so name every constraint the field keeps. Run `metaseed spec validate` on the draft afterwards. A dataset on the specification is checked against the constraints when it is validated. Adding or tightening a constraint on a published specification is a breaking change and needs a MAJOR version ([Publishing was refused because my change is breaking](mcp-faq.md#building-specifications)).
+
 ## Datasets
 
 **Why do I get a text box where I expect a list of allowed values?** Only a field with *Allowed Values* (under *Constraints* in the Spec Builder) is restricted to a list, and only such a field is a dropdown in the entity form and in the dataset table. *Suggested Values* are offered as you type in a text box, and any other value is accepted, since validation does not check them. A field with neither setting is a free-text field by design.
