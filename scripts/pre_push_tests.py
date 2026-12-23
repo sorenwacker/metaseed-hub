@@ -48,6 +48,7 @@ GATES = (
     "tests/test_nav_labels.py",
     "tests/test_no_forked_code.py",
     "tests/test_no_forked_templates.py",
+    "tests/test_no_private_engine_reads.py",
     "tests/test_one_clock.py",
     "tests/test_one_draft_state_loader.py",
     "tests/test_one_oidc_discovery.py",
