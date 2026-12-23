@@ -8,6 +8,8 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import escape
 from metaseed.services.term_check import check_entity_terms
 from metaseed.services.terms import get_term_source
+from metaseed.validators.base import Kind
+from metaseed.validators.term_finding import term_finding
 from starlette.concurrency import run_in_threadpool
 
 from metaseed_hub.ui.dependencies import (
@@ -222,16 +224,16 @@ async def dataset_entity_validate(
     verdicts = await run_in_threadpool(
         check_entity_terms, helper.spec.fields, asked, get_term_source()
     )
+    # metaseed's rule from a verdict to a finding, the one its validators use:
+    # a label where an identifier belongs, or a lookup service that did not
+    # answer, is not checked, which is neither valid nor an error.
     not_checked: list[str] = []
     for field_name, verdict in verdicts.items():
-        if not verdict.message:
+        finding = term_finding(field_name, asked.get(field_name), verdict, rule="ontology_term")
+        if finding is None:
             continue
-        if verdict.is_problem:
-            errors.append(f"{field_name}: {verdict.message}")
-        else:
-            # A label where an identifier belongs, or a lookup service that did
-            # not answer: nothing is known, which is neither valid nor an error.
-            not_checked.append(f"{field_name}: {verdict.message}")
+        line = f"{field_name}: {finding.message}"
+        (not_checked if finding.kind is Kind.NOT_CHECKED else errors).append(line)
 
     if not errors and not not_checked:
         return HTMLResponse(
