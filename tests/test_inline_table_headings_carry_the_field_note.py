@@ -16,10 +16,10 @@ from metaseed.specs.heading_note import heading_note
 from metaseed.specs.loader import SpecLoader
 from metaseed.specs.schema import applies_to_entity
 
-from metaseed_hub.ui.helpers.tables import build_inline_tables
+from metaseed_hub.ui.helpers.tables import record_tables
 
 TEMPLATE = (
-    Path(__file__).resolve().parents[1] / "src/metaseed_hub/ui/templates/partials/inline_table.html"
+    Path(__file__).resolve().parents[1] / "src/metaseed_hub/ui/templates/partials/record_table.html"
 )
 
 
@@ -41,9 +41,7 @@ def _state() -> tuple[AppState, str]:
 def test_each_column_carries_the_note_the_exported_heading_carries() -> None:
     state, inv_id = _state()
 
-    notes = build_inline_tables(state, inv_id, [{"name": "studies", "item_type": "Study"}])[
-        "studies"
-    ]["column_notes"]
+    notes = record_tables(state, inv_id, ["studies"])["studies"]["column_notes"]
 
     spec = SpecLoader().load_profile("1.2", "miappe")
     field = next(f for f in spec.entities["Study"].fields if f.name == "unique_id")
@@ -66,10 +64,10 @@ def test_the_rendered_heading_shows_the_note_on_hover() -> None:
     from metaseed_hub.ui.helpers.text import humanize_field_name
 
     state, inv_id = _state()
-    tables = build_inline_tables(state, inv_id, [{"name": "studies", "item_type": "Study"}])
+    tables = record_tables(state, inv_id, ["studies"])
     env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
     env.filters["humanize"] = humanize_field_name
-    html = env.get_template("partials/inline_table.html").render(
+    html = env.get_template("partials/record_table.html").render(
         field={"name": "studies", "item_type": "Study"},
         inline_tables=tables,
         dataset_id="d",

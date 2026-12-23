@@ -1,66 +1,108 @@
 """What an editable cell holds is what gets saved, so it must be the real value.
 
-`_build_entity_list_table` truncated long strings for display — `val[:47] +
+The hub's table builder truncated long strings for display — `val[:47] +
 "..."` — and the inline-table template rendered that same row value into an
 editable `<input hx-trigger="change, blur">`. Focusing a long cell and tabbing
 away persisted the truncated `…`-suffixed string over the stored one: reading
 a dataset corrupted it.
 
 Truncation is now the template's problem (CSS `text-overflow` on the cell),
-never the value's: the row carries the full string.
+never the value's: the row carries the full string. The rows are metaseed's
+(``metaseed.web.tables.stored_rows``), which keeps every value whole.
 """
 
 from __future__ import annotations
 
 from typing import Any
 
-from metaseed_hub.ui.helpers.tables import _build_entity_list_table
+import pytest
+from jinja2 import Environment, FileSystemLoader
+from metaseed import MetaseedClient
+from metaseed.session.state import AppState
+from starlette.requests import Request
+
+from metaseed_hub.ui.app import TEMPLATES_DIR
+from metaseed_hub.ui.helpers.tables import record_tables
+from metaseed_hub.ui.helpers.text import humanize_field_name
+from metaseed_hub.ui.render import init_templates
+from metaseed_hub.ui.routes import table as table_routes
+from tests.conftest import app_templates
 from tests.stylesheets import hub_css
 
-
-class _Node:
-    def __init__(self, node_id: str, entity_type: str, instance: Any, children=()):
-        self.id = node_id
-        self.entity_type = entity_type
-        self.instance = instance
-        self.children = list(children)
+ROW_TEMPLATE = TEMPLATES_DIR / "partials" / "record_table_row.html"
 
 
-class _Instance:
-    def __init__(self, data: dict[str, Any]):
-        self._data = data
+def _study(**values: Any) -> tuple[AppState, str]:
+    """A MIAPPE 1.2 Investigation with one Study, which holds one ObservedVariable."""
+    client = MetaseedClient("miappe", "1.2")
+    inv = client.create_entity(
+        "Investigation",
+        {"unique_id": "INV-1", "title": "T", "associated_publications": ["doi:first"]},
+    )
+    study = client.create_entity(
+        "Study",
+        {"unique_id": "STU-1", "investigation_id": "INV-1", "title": "S", **values},
+        parent_id=inv.id,
+        skip_validation=True,
+    )
+    client.create_entity(
+        "ObservedVariable",
+        {"unique_id": "VAR-1", "name": "height", "trait_accession_number": "TO:0000207"},
+        parent_id=study.id,
+        skip_validation=True,
+    )
+    state = AppState()
+    state.profile, state.version, state.facade = "miappe", "1.2", client.facade
+    state.invalidate_cache()
+    return state, inv.id
 
-    def model_dump(self, exclude_none: bool = False) -> dict[str, Any]:
-        return dict(self._data)
+
+def _rendered(state: AppState, node_id: str, field_name: str) -> str:
+    env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
+    env.filters["humanize"] = humanize_field_name
+    return env.get_template("partials/record_table.html").render(
+        field={"name": field_name},
+        inline_tables=record_tables(state, node_id, [field_name]),
+        dataset_id="d",
+        node_id=node_id,
+    )
 
 
-class _Helper:
-    def __init__(self, names: list[str]):
-        self.all_fields = list(names)
+async def _saves(*args: Any, **kwargs: Any) -> None:
+    """Stand-in for the database save; the tests read the in-memory state."""
 
-    def field_info(self, name: str) -> dict[str, Any]:
-        return {"type": "string", "required": False}
+
+async def _added_row(
+    state: AppState, node_id: str, field_name: str, monkeypatch: pytest.MonkeyPatch
+) -> str:
+    init_templates(app_templates())
+    monkeypatch.setattr(table_routes, "save_dataset_state", _saves)
+    response = await table_routes.add_table_row(
+        request=Request({"type": "http", "method": "POST", "path": "/", "headers": []}),
+        dataset_id="d-1",
+        parent_node_id=node_id,
+        field_name=field_name,
+        dataset_state=(object(), state),
+        user=None,
+        session=None,
+    )
+    return response.body.decode()
 
 
 def test_a_long_value_reaches_the_row_uncut() -> None:
     long_value = "x" * 80
-    child = _Node("n-1", "Comment", _Instance({"text": long_value}))
-    parent = _Node("p-1", "Study", _Instance({}), children=[child])
+    state, inv_id = _study(title=long_value)
 
-    table = _build_entity_list_table(parent, "comments", "Comment", _Helper(["text"]))
+    row = record_tables(state, inv_id, ["studies"])["studies"]["rows"][0]
 
-    assert table["rows"][0]["text"] == long_value
-    assert "..." not in table["rows"][0]["text"]
+    assert row["title"] == long_value
 
 
 def test_the_template_truncates_visually_not_the_value() -> None:
     """The stylesheet owns the ellipsis; the input owns the truth."""
-    from pathlib import Path
-
-    template = Path("src/metaseed_hub/ui/templates/partials/inline_table.html").read_text()
     css = hub_css()
 
-    assert 'class="cell-display cell-clip' in template
+    assert 'class="cell-display cell-clip' in ROW_TEMPLATE.read_text()
     clip = css[css.index(".cell-clip {") :]
     assert "text-overflow: ellipsis" in clip[: clip.index("}")]
 
@@ -74,80 +116,60 @@ class TestPrimitiveDeleteRerenders:
     def test_the_route_returns_the_table_not_a_bare_200(self) -> None:
         import inspect
 
-        from metaseed_hub.ui.routes import table as table_module
-
-        source = inspect.getsource(table_module.delete_primitive_list_item)
+        source = inspect.getsource(table_routes.delete_primitive_list_item)
 
         assert "_inline_table_fragment(" in source
 
     def test_the_button_swaps_the_whole_table(self) -> None:
-        from pathlib import Path
-
-        template = Path("src/metaseed_hub/ui/templates/partials/inline_table.html").read_text()
         marker = 'hx-delete="/hub/datasets/{{ dataset_id }}/table/{{ node_id }}/primitive/'
-        primitive_delete = template.split(marker)[1]
-        button = primitive_delete.split("</button>")[0]
+        button = ROW_TEMPLATE.read_text().split(marker)[1].split("</button>")[0]
 
         assert 'hx-target="#inline-table-' in button
         assert 'hx-swap="outerHTML"' in button
         assert 'hx-swap="delete"' not in button
 
-    def test_a_freshly_added_row_swaps_the_whole_table_too(self) -> None:
-        """The row ``add_table_row`` returns is built by ``_build_primitive_row_html``,
-        a second copy of the button the template gate could not see. It kept
+    @pytest.mark.asyncio
+    async def test_a_freshly_added_row_swaps_the_whole_table_too(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The row ``add_table_row`` returned was written in Python, a second copy
+        of the button the template gate could not see. It kept
         ``hx-swap="delete"``, so deleting a row added in the current page
         session removed only that row and left every later row's index stale."""
-        from metaseed_hub.ui.routes.table_rows import _build_primitive_row_html
+        state, inv_id = _study()
 
-        html = _build_primitive_row_html("ds", "node", "tags", 3, "string")
+        html = await _added_row(state, inv_id, "associated_publications", monkeypatch)
+
         button = html.split("hx-delete=")[1].split("</button>")[0]
-
-        assert 'hx-target="#inline-table-tags"' in button
+        assert 'hx-target="#inline-table-associated_publications"' in button
         assert 'hx-swap="outerHTML"' in button
-        assert 'hx-swap="delete"' not in button
-
-
-class _OntologyHelper:
-    """A helper whose one field is an ontology_term with declared ontologies."""
-
-    all_fields = ["trait_term"]
-
-    def field_info(self, name: str) -> dict[str, Any]:
-        return {"type": "ontology_term", "ontologies": ["to", "co_321"], "required": False}
 
 
 def test_an_ontology_column_carries_its_lookup_in_the_table() -> None:
-    """An ontology field in a table cell must get the form's ontology lookup, not
-    a plain text box; the table exposes the ontology columns so the template can
-    wire lookup.js to them."""
-    child = _Node("n-1", "ObservedVariable", _Instance({"trait_term": "TO:0001"}))
-    parent = _Node("p-1", "Study", _Instance({}), children=[child])
-    table = _build_entity_list_table(parent, "variables", "ObservedVariable", _OntologyHelper())
-    assert table["ontology_fields"] == {"trait_term": "to,co_321"}
+    """An ontology field in a table cell gets the form's ontology lookup, not a
+    plain text box."""
+    state, inv_id = _study()
+    study_id = next(n.id for n in state.nodes_by_id.values() if n.entity_type == "Study")
+
+    html = _rendered(state, study_id, "observed_variables")
+
+    cell = html.split('data-col="trait_accession_number">')[1].split("</td>")[0]
+    assert 'data-lookup-type="ontology"' in cell
+    assert 'data-ontologies="to,co_321"' in cell
 
 
-def test_a_new_row_ontology_cell_is_wired_for_lookup() -> None:
+@pytest.mark.asyncio
+async def test_a_new_row_ontology_cell_is_wired_for_lookup(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """The "+ Add Row" builder produced plain inputs; an ontology cell in a new
-    row now carries the ontology lookup attributes too."""
-    from metaseed.session.state import TreeNode
+    row carries the ontology lookup attributes too."""
+    state, _ = _study()
+    study_id = next(n.id for n in state.nodes_by_id.values() if n.entity_type == "Study")
 
-    from metaseed_hub.ui.routes.table_rows import _build_entity_row_html
+    html = await _added_row(state, study_id, "observed_variables", monkeypatch)
 
-    node = TreeNode(
-        id="n-1", entity_type="ObservedVariable", instance=None, label="v", parent_id="p-1"
-    )
-    html = _build_entity_row_html(
-        dataset_id="ds-1",
-        field_name="variables",
-        row_idx=0,
-        child_node=node,
-        nested_type="ObservedVariable",
-        columns=["trait_term"],
-        column_types={"trait_term": "ontology_term"},
-        inherited_cols=set(),
-        instance_data={},
-        column_ontologies={"trait_term": "to,co_321"},
-    )
-    assert 'data-lookup-type="ontology"' in html
-    assert "lookup-input" in html
-    assert 'data-ontologies="to,co_321"' in html
+    cell = html.split('data-col="trait_accession_number">')[1].split("</td>")[0]
+    assert 'data-lookup-type="ontology"' in cell
+    assert "lookup-input" in cell
+    assert 'data-ontologies="to,co_321"' in cell

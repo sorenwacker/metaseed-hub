@@ -18,7 +18,7 @@ from metaseed.facade.core import ProfileFacade
 from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader
 
-from metaseed_hub.ui.helpers.tables import build_entity_form_context, build_inline_tables
+from metaseed_hub.ui.helpers.tables import build_entity_form_context, record_tables
 from tests.conftest import app_templates
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "metaseed_hub"
@@ -57,10 +57,10 @@ def _table_cells() -> dict[str, str]:
     field = {"name": "experiments", "item_type": "Experiment"}
     html = (
         app_templates()
-        .get_template("partials/inline_table.html")
+        .get_template("partials/record_table.html")
         .render(
             field=field,
-            inline_tables=build_inline_tables(state, study_id, [field]),
+            inline_tables=record_tables(state, study_id, [field["name"]]),
             dataset_id="d",
             node_id=study_id,
         )

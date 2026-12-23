@@ -219,32 +219,34 @@ class TestXSSPrevention:
         assert "&lt;script&gt;" in result
         assert "<script>" not in result
 
-    def test_entity_row_html_escapes_cell_values(self) -> None:
-        """User-controlled cell values are escaped when building table-row HTML."""
-        from metaseed.session.state import TreeNode
+    def test_a_table_row_escapes_cell_values(self) -> None:
+        """User-controlled cell values are escaped in a table row, editable or not.
 
-        from metaseed_hub.ui.routes.table import _build_entity_row_html
+        Every row is rendered from ``partials/record_table_row.html``; the row
+        + Add Row returned was built in Python and escaped by hand (#397).
+        """
+        from jinja2 import Environment, FileSystemLoader
+
+        from metaseed_hub.ui.app import TEMPLATES_DIR
 
         payload = "<script>alert(1)</script>"
         breakout = '"><img src=x onerror=alert(1)>'
-        node = TreeNode(
-            id="node-1",
-            entity_type="Sample",
-            instance=None,
-            label="Sample 1",
-            parent_id="parent-1",
-        )
-
-        html = _build_entity_row_html(
-            dataset_id="ds-1",
+        env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
+        html = env.get_template("partials/record_table_row.html").render(
+            row={"_idx": 0, "_node_id": "node-1", "editable_col": payload, "parent_col": breakout},
+            columns=["editable_col", "parent_col"],
+            column_types={},
+            kind="entities",
+            single=False,
+            parent_id_fields={"parent_col": "parent_col"},
+            column_allowed={},
+            column_suggestions={},
+            column_ontologies={},
+            reference_fields={},
+            nested_entity_type="Sample",
             field_name="samples",
-            row_idx=0,
-            child_node=node,
-            nested_type="Sample",
-            columns=["editable_col", "inherited_col"],
-            column_types={"editable_col": "string", "inherited_col": "string"},
-            inherited_cols={"inherited_col"},
-            instance_data={"editable_col": payload, "inherited_col": breakout},
+            dataset_id="ds-1",
+            node_id="parent-1",
         )
 
         # No raw tag from the payloads may survive into the markup, and the
@@ -252,7 +254,6 @@ class TestXSSPrevention:
         assert "<script>" not in html
         assert "<img" not in html
         assert '"><img' not in html
-        # Their escaped forms should be present instead.
         assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
         assert "&lt;img src=x onerror=alert(1)&gt;" in html
 

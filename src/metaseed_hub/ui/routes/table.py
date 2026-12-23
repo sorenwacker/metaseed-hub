@@ -4,26 +4,29 @@ Handles CRUD operations for inline entity tables and primitive lists.
 """
 
 import logging
-from html import escape
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
 from metaseed.session.state import AppState
+from metaseed.web.tables import (
+    inline_table,
+    parent_reference_values,
+    stored_rows,
+    table_rows,
+    values_table,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.database import get_session
 from metaseed_hub.models import Dataset
 from metaseed_hub.ui.dependencies import OptionalUser, get_dataset_state_for_mutation
 from metaseed_hub.ui.forms import parse_form_field
-from metaseed_hub.ui.helpers import build_inline_tables, save_dataset_state
+from metaseed_hub.ui.helpers import record_tables, save_dataset_state
 from metaseed_hub.ui.helpers.tree import add_entity_node, update_entity_node
 from metaseed_hub.ui.render import render_template
 from metaseed_hub.ui.routes.table_rows import (
-    PRIMITIVE_TYPES,
     _addresses_an_item,
-    _build_entity_row_html,
-    _build_primitive_row_html,
     _get_default_values,
     _handle_primitive_list_row,
 )
@@ -45,7 +48,7 @@ async def add_table_row(
     dataset_state: Annotated[tuple[Dataset, AppState], Depends(get_dataset_state_for_mutation)],
     user: OptionalUser,
     session: Annotated[AsyncSession, Depends(get_session)],
-) -> HTMLResponse:
+) -> Response:
     """Add a new row to an inline table.
 
     Handles both primitive lists (strings, integers, etc.) and entity lists.
@@ -67,42 +70,42 @@ async def add_table_row(
         logger.error("add_table_row: facade is None")
         return HTMLResponse("<tr><td>Error: Could not load profile</td></tr>")
 
-    # Get the nested entity type from the parent's field info
     try:
         parent_helper = facade.require_helper(parent_node.entity_type)
-        if field_name not in set(parent_helper.all_fields):
-            # field_info raises KeyError, which this try does not catch.
-            return HTMLResponse("<tr><td>Invalid field</td></tr>")
-        field_info = parent_helper.field_info(field_name)
-        nested_type = field_info.get("items")
-        if not nested_type:
-            return HTMLResponse("<tr><td>Invalid field</td></tr>")
-
-        # Handle primitive list types (list of strings, integers, etc.)
-        if nested_type.lower() in PRIMITIVE_TYPES:
-            row_idx, current_list = _handle_primitive_list_row(parent_node, field_name)
-
-            update_data = parent_node.instance.model_dump(exclude_none=True)
-            update_data[field_name] = current_list
-            update_entity_node(state, parent_node_id, update_data, parent_helper)
-
-            # Save to database
-            await save_dataset_state(session, dataset, state, user)
-
-            # Return row HTML for primitive value
-            html = _build_primitive_row_html(
-                dataset_id, parent_node_id, field_name, row_idx, nested_type
-            )
-
-            response = HTMLResponse(html)
-            response.headers["HX-Trigger"] = "entityChanged"
-            return response
-
-        nested_helper = facade.require_helper(nested_type)
     except ValueError:
         return HTMLResponse("<tr><td>Unknown entity type</td></tr>")
+    if field_name not in set(parent_helper.all_fields):
+        # field_info raises KeyError for a name the entity does not have.
+        return HTMLResponse("<tr><td>Invalid field</td></tr>")
+    # What the field holds is metaseed's answer, the one its table is built by.
+    shape = inline_table(facade, parent_node.entity_type, field_name, [])
+    nested_type = shape["nested_entity_type"]
+    if not nested_type:
+        return HTMLResponse("<tr><td>Invalid field</td></tr>")
+    if shape["error"]:
+        return HTMLResponse("<tr><td>Unknown entity type</td></tr>")
+
+    if shape["kind"] == "values":
+        row_idx, current_list = _handle_primitive_list_row(parent_node, field_name)
+
+        update_data = parent_node.instance.model_dump(exclude_none=True)
+        update_data[field_name] = current_list
+        update_entity_node(state, parent_node_id, update_data, parent_helper)
+
+        await save_dataset_state(session, dataset, state, user)
+
+        row = table_rows(current_list)[row_idx]
+        return _new_row(
+            request,
+            values_table(field_name, nested_type, [row]),
+            dataset_id,
+            parent_node_id,
+        )
+
+    nested_helper = facade.require_helper(nested_type)
 
     return await _add_entity_list_row(
+        request,
         session,
         dataset,
         state,
@@ -115,7 +118,30 @@ async def add_table_row(
     )
 
 
+def _new_row(
+    request: Request, table: dict[str, Any], dataset_id: str, parent_node_id: str
+) -> Response:
+    """The row + Add Row returns, rendered from the template every row is.
+
+    The row was written in Python, a second copy of the template's cells
+    without its dropdowns of allowed values and its suggestions (#397).
+    """
+    response = render_template(
+        request=request,
+        name="partials/record_table_row.html",
+        context={
+            **table,
+            "row": table["rows"][0],
+            "dataset_id": dataset_id,
+            "node_id": parent_node_id,
+        },
+    )
+    response.headers["HX-Trigger"] = "entityChanged"
+    return response
+
+
 async def _add_entity_list_row(
+    request: Request,
     session: AsyncSession,
     dataset: Dataset,
     state: AppState,
@@ -125,7 +151,7 @@ async def _add_entity_list_row(
     nested_type: str,
     nested_helper: Any,
     user: OptionalUser,
-) -> HTMLResponse:
+) -> Response:
     """Append a default child entity to an entity-list field and return its row HTML.
 
     The entity-list counterpart to ``_handle_primitive_list_row``: it creates the
@@ -134,69 +160,29 @@ async def _add_entity_list_row(
     """
     parent_node = state.nodes_by_id[parent_node_id]
 
-    # Get parent's identifier for reference fields
-    parent_identifier = None
-    if hasattr(parent_node.instance, "model_dump"):
-        parent_data = parent_node.instance.model_dump(exclude_none=True)
-        # Try common identifier field names
-        for id_field in ("unique_id", "id", "identifier", "name"):
-            if id_field in parent_data:
-                parent_identifier = parent_data[id_field]
-                break
-
-    # Generate default values for required fields
-    default_values = _get_default_values(nested_helper, parent_node, parent_identifier)
-
+    facade = state.get_or_create_facade()
+    parent_data = parent_node.instance.model_dump(exclude_none=True) if parent_node.instance else {}
     child_node = add_entity_node(
-        state, nested_type, default_values, parent_id=parent_node_id, helper=nested_helper
+        state,
+        nested_type,
+        {
+            **_get_default_values(nested_helper),
+            # The columns naming the parent, by what they reference (metaseed).
+            **parent_reference_values(facade, parent_node.entity_type, parent_data, nested_type),
+        },
+        parent_id=parent_node_id,
+        helper=nested_helper,
     )
-
-    # Save to database
     await save_dataset_state(session, dataset, state, user)
 
-    # Get columns for display
-    columns = []
-    column_types = {}
-    for fname in nested_helper.all_fields:
-        info = nested_helper.field_info(fname)
-        is_nested = info.get("type") in ("list", "entity") and info.get("items")
-        if not is_nested:
-            columns.append(fname)
-            column_types[fname] = info.get("type", "string")
-
-    # Build row HTML with actual values
-    children_of_type = [c for c in parent_node.children if c.entity_type == nested_type]
-    row_idx = len(children_of_type) - 1
-
-    # Get instance data for cell values
-    instance_data = {}
-    if hasattr(child_node.instance, "model_dump"):
-        instance_data = child_node.instance.model_dump(exclude_none=True)
-
-    # The column that references the parent, named by the one rule the table
-    # renderer greys it out by; this route used to rebuild the name by hand.
-    from metaseed_hub.ui.helpers.tables import _ontology_fields, parent_reference_field
-
-    inherited_cols = {
-        col for col in columns if col == parent_reference_field(parent_node.entity_type)
-    }
-
-    html = _build_entity_row_html(
+    rows = stored_rows(parent_node, field_name, nested_type)
+    row = next(row for row in rows if row["_node_id"] == child_node.id)
+    return _new_row(
+        request,
+        inline_table(facade, parent_node.entity_type, field_name, [row]),
         dataset_id,
-        field_name,
-        row_idx,
-        child_node,
-        nested_type,
-        columns,
-        column_types,
-        inherited_cols,
-        instance_data,
-        column_ontologies=_ontology_fields(nested_helper),
+        parent_node_id,
     )
-
-    response = HTMLResponse(html)
-    response.headers["HX-Trigger"] = "entityChanged"
-    return response
 
 
 @router.post("/datasets/{dataset_id}/table/{node_id}/cell")
@@ -347,10 +333,10 @@ def _inline_table_fragment(
         "item_type": info.get("items"),
         "is_nested": True,
     }
-    inline_tables = build_inline_tables(state, node_id, [field])
+    inline_tables = record_tables(state, node_id, [field_name])
     response = render_template(
         request=request,
-        name="partials/inline_table.html",
+        name="partials/record_table.html",
         context={
             "field": field,
             "inline_tables": inline_tables,
@@ -515,7 +501,7 @@ async def delete_single_entity_field(
     dataset_state: Annotated[tuple[Dataset, AppState], Depends(get_dataset_state_for_mutation)],
     user: OptionalUser,
     session: Annotated[AsyncSession, Depends(get_session)],
-) -> HTMLResponse:
+) -> Response:
     """Clear/delete a single entity field.
 
     Sets the field to None/empty, removing the nested entity data.
@@ -552,29 +538,10 @@ async def delete_single_entity_field(
     # Save to database
     await save_dataset_state(session, dataset, state, user)
 
-    # Return empty inline table HTML for the cleared field. field_name is a
-    # caller-controlled path parameter, so escape the interpolations.
-    field_info = helper.field_info(field_name)
-    nested_type = escape(field_info.get("items", "Entity"))
-    safe_field_name = escape(field_name)
-
-    html = f"""<div class="inline-table-section" id="inline-table-{safe_field_name}">
-    <div class="inline-table-header">
-        <div class="inline-table-title">
-            <span class="inline-table-icon">&#9660;</span>
-            <h4>{escape(field_name.replace("_", " ").title())}</h4>
-        </div>
-    </div>
-    <div class="inline-table-content">
-        <p class="text-muted text-center" style="padding: 1rem;">
-            No {nested_type} set. This field is optional.
-        </p>
-    </div>
-</div>"""
-
-    response = HTMLResponse(html)
-    response.headers["HX-Trigger"] = "entityChanged"
-    return response
+    # The table as a reload shows it: its one row, empty and editable. A
+    # hand-written block in its place said nothing was set and offered no row
+    # to fill in until the page was reloaded.
+    return _inline_table_fragment(request, state, dataset_id, node_id, field_name)
 
 
 @router.get("/datasets/{dataset_id}/lookup/{entity_type}")

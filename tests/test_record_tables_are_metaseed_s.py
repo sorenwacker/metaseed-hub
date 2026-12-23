@@ -3,10 +3,9 @@
 The hub built those tables with builders of its own, which had drifted from
 metaseed's (metaseed ADR 013): the column naming the parent was taken by the
 name ``<parent type>_id`` instead of by what it references, a new row's
-reference to its parent was guessed from the names of the parent's fields,
-where metaseed's engine fills it when the row is created under its parent, and
-a new row's HTML was written in Python, without the dropdown of allowed values
-every other row's cell had.
+reference to its parent was guessed from the parent's ``unique_id``, ``id``,
+``identifier`` or ``name``, and a new row's HTML was written in Python,
+without the dropdown of allowed values every other row's cell had.
 """
 
 from __future__ import annotations
@@ -83,7 +82,7 @@ def _projects() -> tuple[AppState, str]:
 def _table_html(state: AppState, node_id: str, field_name: str) -> str:
     env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
     env.filters["humanize"] = humanize_field_name
-    return env.get_template("partials/inline_table.html").render(
+    return env.get_template("partials/record_table.html").render(
         field={"name": field_name},
         inline_tables=record_tables(state, node_id, [field_name]),
         dataset_id="d",
@@ -141,6 +140,18 @@ async def test_a_new_row_offers_the_allowed_values_as_every_row_does(
     assert re.search(r'<select[^>]*name="kind"', html), "the new row's kind cell is a text box"
 
 
+@pytest.mark.asyncio
+async def test_a_new_row_names_its_parent_by_what_the_column_references(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state, project_id = _projects()
+
+    await _add_sample(state, project_id, monkeypatch)
+
+    new = state.nodes_by_id[project_id].children[-1]
+    assert new.instance.model_dump(exclude_none=True).get("project_ref") == "P1"
+
+
 def _hub_sources() -> list[Path]:
     return sorted(SRC.rglob("*.py"))
 
@@ -174,7 +185,7 @@ def test_no_hub_module_names_the_parent_column_itself() -> None:
 
 def test_the_table_template_reads_metaseed_s_context() -> None:
     """The keys of the hub's builders are gone with them."""
-    template = (TEMPLATES_DIR / "partials" / "inline_table.html").read_text()
+    template = (TEMPLATES_DIR / "partials" / "record_table.html").read_text()
     stale = [
         key
         for key in ("is_primitive_list", "inherited_columns", "ontology_fields", "is_single_entity")

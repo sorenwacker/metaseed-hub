@@ -24,8 +24,8 @@ def _between_form_tags(markup: str) -> str:
 
 def test_the_inline_tables_are_outside_the_form() -> None:
     markup = FORM.read_text()
-    assert "inline_table.html" in markup, "the tables moved; update this test"
-    assert "inline_table.html" not in _between_form_tags(markup), (
+    assert "record_table.html" in markup, "the tables moved; update this test"
+    assert "record_table.html" not in _between_form_tags(markup), (
         "child rows inside the parent's form are submitted with it, and an "
         "empty child cell overwrites the parent's field of the same name"
     )
