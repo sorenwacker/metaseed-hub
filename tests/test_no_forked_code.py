@@ -45,7 +45,6 @@ LIBRARY_FUNCTIONS = frozenset(
 #: Hub functions with the name of a public metaseed function that do another
 #: job, each with what it does instead.
 NOT_A_COPY: dict[str, str] = {
-    "build_workbook": "delegates to the library's build_workbook_from_facade",
     "canonical_json": "a dataset release's bytes; the library's are a profile's",
     "check": "the container drift command; the library's validates files",
     "compare": "compares container digests; the library's compares profiles",
@@ -71,7 +70,6 @@ NOT_A_COPY: dict[str, str] = {
 #: library's versions take the standalone application's state, not a facade.
 KNOWN_COPIES: dict[str, str] = {
     "build_inline_tables": "#397",
-    "export_to_bytes": "#397",
 }
 
 

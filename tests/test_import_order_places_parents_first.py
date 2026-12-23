@@ -98,10 +98,9 @@ def test_an_excel_round_trip_keeps_every_file_under_its_run() -> None:
 def test_the_round_trip_keeps_the_containment_edges() -> None:
     """A re-rooted File still drew a reference edge, so the loss was invisible
     in the picture. Count the containment edges, which is what actually broke."""
-    from metaseed_hub.ui.services.graph import build_graph
 
     facade = _ena_facade()
-    before = build_graph(facade)
+    before = facade.to_graph()
     buffer = BytesIO()
     build_workbook_from_facade(facade).save(buffer)
 
@@ -113,7 +112,7 @@ def test_the_round_trip_keeps_the_containment_edges() -> None:
         parse_workbook_sheets(buffer.getvalue(), profile="ena", version="1.0", facade=reloaded),
         "Study",
     )
-    after = build_graph(reloaded)
+    after = reloaded.to_graph()
 
     def containment(graph: dict[str, Any]) -> int:
         return len([e for e in graph["edges"] if not e.get("dashes")])

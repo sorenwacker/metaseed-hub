@@ -537,11 +537,10 @@ async def release_export_workbook(
     from io import BytesIO
 
     from fastapi.responses import StreamingResponse
-
-    from metaseed_hub.ui.services.export import build_workbook
+    from metaseed.workbook.export import build_workbook_from_facade
 
     release = await _readable_release(session, release_id, user)
-    workbook = build_workbook(release_client(release).facade)
+    workbook = build_workbook_from_facade(release_client(release).facade)
     sheet = workbook.create_sheet("Release", 0)
     for row in _stamp(request, release):
         sheet.append(list(row))
@@ -609,10 +608,8 @@ async def release_graph_data(release_id: str, session: DbSession, user: CurrentU
     """The graph data of a release (JSON)."""
     from fastapi.responses import JSONResponse
 
-    from metaseed_hub.ui.services.graph import build_graph
-
     release = await _readable_release(session, release_id, user)
-    return JSONResponse(content=build_graph(release_client(release).facade))
+    return JSONResponse(content=release_client(release).facade.to_graph())
 
 
 async def _release_thread(session: DbSession, release_id: str, user: Any) -> tuple[Thread, str]:

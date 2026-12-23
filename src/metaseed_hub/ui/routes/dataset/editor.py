@@ -560,7 +560,7 @@ def _filter_graph_to_subtree(graph_data: dict[str, Any], node_id: str) -> dict[s
     the whole graph rather than an empty canvas.
 
     Args:
-        graph_data: ``build_graph`` output with ``nodes`` and ``edges`` lists.
+        graph_data: ``ProfileFacade.to_graph`` output with ``nodes`` and ``edges`` lists.
         node_id: The entity to focus.
 
     Returns:
@@ -608,21 +608,20 @@ async def dataset_graph_api(
 ) -> Response:
     """Return graph data for visualization (JSON API).
 
-    Builds nodes and edges from the facade via the hub's graph service.
+    Nodes, edges and the legend's entity types are metaseed's
+    ``ProfileFacade.to_graph``.
 
     Args:
         node_id: Optional. If provided, only include this node and its descendants.
     """
     from fastapi.responses import JSONResponse
 
-    from metaseed_hub.ui.services.graph import build_graph
-
     # Verify user has access to this dataset
     dataset = await get_dataset_for_user(dataset_id, session, user)
 
     state = await ensure_dataset_facade(dataset, session)
 
-    graph_data = build_graph(state.get_or_create_facade())
+    graph_data = state.get_or_create_facade().to_graph()
     if node_id:
         graph_data = _filter_graph_to_subtree(graph_data, node_id)
 
@@ -637,26 +636,19 @@ async def dataset_export(
 ) -> Response:
     """Export dataset data to Excel file.
 
-    Uses the hub's export service to generate an Excel workbook containing all
-    entities in the dataset.
+    The workbook and its name are metaseed's: ``workbook_bytes`` and
+    ``MetaseedClient.export_filename``.
     """
-    from fastapi.responses import StreamingResponse
-
-    from metaseed_hub.ui.services.export import export_to_bytes, generate_filename
+    from metaseed import MetaseedClient
+    from metaseed.workbook.export import workbook_bytes
 
     dataset = await get_dataset_for_user(dataset_id, session, user)
     state = await ensure_dataset_facade(dataset, session)
     facade = state.get_or_create_facade()
 
-    excel_bytes = export_to_bytes(facade)
-    filename = generate_filename(facade)
-
-    # If no data, use dataset name for filename
-    if not filename or filename == "export.xlsx":
-        filename = f"{dataset.name or 'dataset'}.xlsx"
-
-    return StreamingResponse(
-        excel_bytes,
+    filename = MetaseedClient.from_facade(facade).export_filename("xlsx")
+    return Response(
+        workbook_bytes(facade),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers=attachment_headers(filename),
     )
@@ -669,13 +661,15 @@ async def dataset_export_yaml(
     user: CurrentUser,
 ) -> Response:
     """Download the dataset as a YAML file the New Dataset import reads back."""
-    from metaseed_hub.ui.services.export import export_to_yaml, generate_filename
+    from metaseed import MetaseedClient
+
+    from metaseed_hub.ui.services.export import export_to_yaml
 
     dataset = await get_dataset_for_user(dataset_id, session, user)
     state = await ensure_dataset_facade(dataset, session)
     facade = state.get_or_create_facade()
 
-    filename = generate_filename(facade, "yaml")
+    filename = MetaseedClient.from_facade(facade).export_filename("yaml")
     return Response(
         export_to_yaml(facade),
         media_type="application/yaml",

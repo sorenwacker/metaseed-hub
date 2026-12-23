@@ -18,7 +18,7 @@ from metaseed_hub.auth import TokenUser
 from metaseed_hub.main import create_app
 from metaseed_hub.ui.helpers import add_entities_in_order, group_entities_by_type
 from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade, save_dataset_state
-from metaseed_hub.ui.services.export import export_to_yaml, generate_filename
+from metaseed_hub.ui.services.export import export_to_yaml
 
 _TOKEN = TokenUser(sub="kc-1", email="u@example.org", name="U", roles=[])
 TEMPLATES = Path(__file__).resolve().parents[1] / "src" / "metaseed_hub" / "ui" / "templates"
@@ -72,13 +72,6 @@ def test_the_file_import_rebuilds_the_same_entities_and_tree() -> None:
     assert not errors
     rebuilt = MetaseedClient.from_facade(facade).serialize()["entities"]
     assert _without_node_ids(rebuilt) == _without_node_ids(exported["entities"])
-
-
-def test_the_file_name_takes_the_extension_asked_for() -> None:
-    client = MetaseedClient("miappe", "1.2")
-
-    assert generate_filename(client.facade, "yaml").endswith("-miappe-1-2-export.yaml")
-    assert generate_filename(client.facade).endswith(".xlsx")
 
 
 async def test_the_route_downloads_the_dataset_as_yaml(ena_dataset, app_db, session) -> None:
