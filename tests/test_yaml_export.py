@@ -94,10 +94,29 @@ async def test_the_route_downloads_the_dataset_as_yaml(ena_dataset, app_db, sess
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("application/yaml")
-    assert response.headers["content-disposition"].endswith('.yaml"')
+    # Named by the root's identifier field, alias in ENA: the hub's own copy
+    # of the rule read unique_id and named every ENA download export (#397).
+    assert response.headers["content-disposition"].endswith('-study-1.yaml"')
     document = yaml.safe_load(response.text)
     assert document["profile"] == "ena"
     assert [entity["alias"] for entity in document["entities"]] == ["study-1"]
+
+
+async def test_the_workbook_download_is_named_by_the_root_identifier(
+    ena_dataset, app_db, session
+) -> None:
+    state = await ensure_dataset_facade(ena_dataset, session)
+    state.add_node("Study", {"alias": "study-1", "title": "Soil cores"}, skip_validation=True)
+    await save_dataset_state(session, ena_dataset, state, _TOKEN)
+
+    with patch(
+        "metaseed_hub.ui.dependencies.get_current_user_from_cookie",
+        AsyncMock(return_value=_TOKEN),
+    ):
+        response = TestClient(create_app()).get(f"/hub/datasets/{ena_dataset.id}/export")
+
+    assert response.status_code == 200
+    assert response.headers["content-disposition"].endswith('-ena-1-0-study-1.xlsx"')
 
 
 def test_the_dataset_page_offers_the_download() -> None:
