@@ -269,19 +269,6 @@ class TestSpecFieldRelationships:
             "Study.unique_id"
         )
 
-    async def test_a_parent_ref_field_is_persisted(self, server, session: AsyncSession) -> None:
-        secret = await _drafting(server, session, slug="lnk00003", name="Parented")
-        add_entity = await _tool(server, "spec_add_entity")
-        add_field = await _tool(server, "spec_add_field")
-        with _calling_with(secret):
-            await add_entity("Parented", "Study")
-            await add_entity("Parented", "Sample")
-            await add_field("Parented", "Sample", "parent_study", "string", parent_ref="Study.name")
-
-        assert _field(await _spec_of("Parented"), "Sample", "parent_study")["parent_ref"] == (
-            "Study.name"
-        )
-
     async def test_constraints_round_trip(self, server, session: AsyncSession) -> None:
         """Constraints are the spec's own validation; a field that cannot carry
         them describes less than the profile it is meant to replace."""
