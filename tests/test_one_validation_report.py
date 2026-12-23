@@ -41,7 +41,7 @@ SPEC_AUTHORING = (
 
 # The three planted errors, one per layer the panel used to miss or catch.
 MALFORMED_DATE = "15.03.2024"
-MISSING_STUDY = "STU-9"
+MISSING_MATERIAL = "BM-9"
 
 
 def _planted_tree() -> dict:
@@ -60,7 +60,8 @@ def _planted_tree() -> dict:
     )
     client.create_entity(
         "ObservationUnit",
-        {"unique_id": "OU-1", "study_id": MISSING_STUDY},
+        # Not its study_id: under STU-1 metaseed sets that from the parent (#879).
+        {"unique_id": "OU-1", "study_id": "STU-1", "biological_material_id": MISSING_MATERIAL},
         parent_id=study.id,
         skip_validation=True,
     )
@@ -100,7 +101,7 @@ async def test_the_panel_reports_all_three_planted_errors(session: AsyncSession)
 
     assert "submission_date" in html and "valid date" in html
     assert "name" in html and "required" in html
-    assert MISSING_STUDY in html and "study_id" in html
+    assert MISSING_MATERIAL in html and "biological_material_id" in html
     assert "3 of 4 entities have issues" in html
 
 

@@ -82,8 +82,8 @@ These are metaseed's Spec Builder tools, the ones its own MCP server offers, reg
 | `spec_update_entity` | Change an entity's description or ontology term; unset arguments keep their values |
 | `spec_rename_entity` | Rename an entity, cascading the root and every reference to it |
 | `spec_delete_entity` | Remove an entity type |
-| `spec_add_field` | Add a field to an entity. `items` links a `list` or `entity` field to the child entity it nests; `reference` and `parent_ref` name cross-references; `pattern`, `min_length`, `max_length`, `minimum`, `maximum`, `min_items`, `max_items`, and `enum` constrain its values; the eighteen field markers declare what the field means |
-| `spec_update_field` | Change a field's attributes in place, `items`, `reference`, and `parent_ref` among them, plus the eight constraints, `clear`, and the eighteen field markers; unset arguments keep their values |
+| `spec_add_field` | Add a field to an entity. `items` links a `list` or `entity` field to the child entity it nests; `reference` names a cross-reference; `pattern`, `min_length`, `max_length`, `minimum`, `maximum`, `min_items`, `max_items`, and `enum` constrain its values; the eighteen field markers declare what the field means |
+| `spec_update_field` | Change a field's attributes in place, `items` and `reference` among them, plus the eight constraints, `clear`, and the eighteen field markers; unset arguments keep their values |
 | `spec_delete_field` | Remove a field |
 | `spec_move_field` | Move a field one position up or down |
 | `spec_add_rule` | Add a validation rule |

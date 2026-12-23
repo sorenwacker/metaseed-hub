@@ -41,7 +41,6 @@ def _cross_referencing_spec() -> ProfileSpec:
                 fields=[
                     FieldSpec(name="samples", type=FieldType.LIST, items="Sample"),
                     FieldSpec(name="sample_ref", type=FieldType.STRING, reference="Sample.id"),
-                    FieldSpec(name="parent", type=FieldType.STRING, parent_ref="Sample.id"),
                 ],
             ),
             "Sample": EntityDefSpec(description="sample", fields=[]),
@@ -130,7 +129,6 @@ class TestEntityDeleteCleanup:
         fields = _named(stored["entities"]["Study"]["fields"])
         assert "samples" not in fields, "a field nesting the entity can hold nothing now"
         assert fields["sample_ref"].get("reference") is None
-        assert fields["parent"].get("parent_ref") is None
         rules = _named(stored["validation_rules"])
         assert "sample_only" not in rules, "a rule applying only to the entity is dropped"
         assert rules["both"]["applies_to"] == ["Study"]
