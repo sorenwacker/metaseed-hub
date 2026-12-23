@@ -66,9 +66,8 @@ def extract_entity_values(
         raw_str = str(raw_value)
 
         if raw_str == "":
-            # Empty string clears the field (but keep inherited fields)
-            if field_name in values and field_name.endswith("_id"):
-                continue
+            # An empty value clears the field. The fields naming the parent are
+            # not in the form, so they are kept from the existing values.
             values[field_name] = None
             continue
 

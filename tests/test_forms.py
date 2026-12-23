@@ -164,16 +164,22 @@ class TestExtractEntityValues:
 
         assert "description" not in result  # None values are removed
 
-    def test_empty_string_does_not_clear_id_field(self) -> None:
-        """Empty string does not clear inherited _id fields."""
-        helper = self._create_helper([{"name": "investigation_id", "type": "string"}])
-        form_data = FormData([("investigation_id", "")])
-        existing = {"investigation_id": "INV-001"}
+    def test_empty_string_clears_a_field_ending_in_id(self) -> None:
+        """A field is cleared whatever its name ends in (#397).
+
+        The form kept any field ending in ``_id`` when it was submitted empty,
+        to keep the reference to the parent. That column is not in the form
+        (the fields that reference the parent are left out, by what they
+        reference), so the rule only stopped a person clearing a field such as
+        ``sample_id``.
+        """
+        helper = self._create_helper([{"name": "sample_id", "type": "string"}])
+        form_data = FormData([("sample_id", "")])
+        existing = {"sample_id": "S-001"}
 
         result = extract_entity_values(form_data, helper, existing)
 
-        # _id fields should be preserved even with empty string
-        assert result["investigation_id"] == "INV-001"
+        assert "sample_id" not in result
 
     def test_invalid_integer_keeps_string(self) -> None:
         """Invalid integer input keeps the original string."""

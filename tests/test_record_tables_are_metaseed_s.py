@@ -170,6 +170,7 @@ def test_no_hub_module_names_the_parent_column_itself() -> None:
         SRC / "ui" / "helpers" / "tables.py",
         SRC / "ui" / "routes" / "table.py",
         SRC / "ui" / "routes" / "table_rows.py",
+        SRC / "ui" / "forms.py",
     ]
     markers = ('.lower()}_id"', 'endswith("_id")', "def parent_reference_field")
     offenders = [
