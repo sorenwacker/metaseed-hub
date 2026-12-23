@@ -14,7 +14,7 @@ from metaseed import MetaseedClient
 from metaseed.session.state import AppState
 
 from metaseed_hub.ui.app import TEMPLATES_DIR
-from metaseed_hub.ui.helpers.tables import build_inline_tables
+from metaseed_hub.ui.helpers.tables import record_tables
 from metaseed_hub.ui.helpers.text import humanize_field_name
 
 
@@ -33,9 +33,9 @@ def _headings() -> dict[str, str]:
     field = {"name": "observed_variables", "item_type": "ObservedVariable"}
     env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
     env.filters["humanize"] = humanize_field_name
-    html = env.get_template("partials/inline_table.html").render(
+    html = env.get_template("partials/record_table.html").render(
         field=field,
-        inline_tables=build_inline_tables(state, study.id, [field]),
+        inline_tables=record_tables(state, study.id, [field["name"]]),
         dataset_id="d",
         node_id=study.id,
     )

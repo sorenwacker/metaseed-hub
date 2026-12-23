@@ -11,9 +11,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from metaseed_hub.ui.helpers.tables import _reference_fields
+from metaseed.web.tables import table_columns
 
-TABLE = Path("src/metaseed_hub/ui/templates/partials/inline_table.html")
+TABLE = Path("src/metaseed_hub/ui/templates/partials/record_table_row.html")
 
 
 class TestTheBuilderKnowsWhatNamesWhat:
@@ -21,7 +21,7 @@ class TestTheBuilderKnowsWhatNamesWhat:
         from metaseed import ProfileFacade
 
         facade = ProfileFacade("ena", "1.0")
-        refs = _reference_fields(facade.Sample)
+        refs = table_columns(facade, "Sample")["reference_fields"]
 
         assert refs["study_ref"] == {
             "target_entity": "Study",
@@ -32,7 +32,7 @@ class TestTheBuilderKnowsWhatNamesWhat:
         from metaseed import ProfileFacade
 
         facade = ProfileFacade("ena", "1.0")
-        assert _reference_fields(facade.Study) == {}
+        assert table_columns(facade, "Study")["reference_fields"] == {}
 
 
 class TestTheTableOffersTheLookup:
@@ -53,10 +53,7 @@ class TestTheTableOffersTheLookup:
         column names another entity (a reference) or is an ontology term."""
         markup = TABLE.read_text()
 
-        assert (
-            "{% if reference_fields.get(col) or col in ontology_fields %} lookup-input{% endif %}"
-            in markup
-        )
+        assert "{% if reference_fields.get(col) or is_ontology %} lookup-input{% endif %}" in markup
 
 
 class TestTheEndpointIsScoped:

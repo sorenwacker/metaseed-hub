@@ -26,8 +26,11 @@ import pytest
 from fastapi.responses import HTMLResponse
 from metaseed import MetaseedClient
 from metaseed.session.state import AppState
+from starlette.requests import Request
 
+from metaseed_hub.ui.render import init_templates
 from metaseed_hub.ui.routes import table as table_routes
+from tests.conftest import app_templates
 
 ORCID_URL = "https://orcid.org/0009-0001-6343-6990"
 SRC = Path(__file__).resolve().parents[1] / "src" / "metaseed_hub"
@@ -41,6 +44,12 @@ class _Request:
 
     async def form(self) -> dict[str, str]:
         return self._form
+
+
+def _page_request() -> Request:
+    """A request a route renders a template for; the templates the app renders with."""
+    init_templates(app_templates())
+    return Request({"type": "http", "method": "POST", "path": "/", "headers": []})
 
 
 async def _saves(*args: Any, **kwargs: Any) -> None:
@@ -149,7 +158,7 @@ async def test_adding_a_list_row_on_an_entity_holding_a_bad_value_is_saved(
     monkeypatch.setattr(table_routes, "save_dataset_state", _saves)
 
     await table_routes.add_table_row(
-        request=_Request(),
+        request=_page_request(),
         **_route_kwargs(state, parent_node_id=node_id, field_name="associated_publications"),
     )
 
@@ -168,7 +177,8 @@ async def test_adding_an_entity_row_stores_the_child_and_returns_its_row(
     monkeypatch.setattr(table_routes, "save_dataset_state", _saves)
 
     response = await table_routes.add_table_row(
-        request=_Request(), **_route_kwargs(state, parent_node_id=project_id, field_name="members")
+        request=_page_request(),
+        **_route_kwargs(state, parent_node_id=project_id, field_name="members"),
     )
 
     assert response.status_code == 200
@@ -239,7 +249,8 @@ async def test_clearing_a_single_entity_field_holding_a_bad_value_is_saved(
     )
 
     response = await table_routes.delete_single_entity_field(
-        request=_Request(), **_route_kwargs(state, node_id=node_id, field_name="person_responsible")
+        request=_page_request(),
+        **_route_kwargs(state, node_id=node_id, field_name="person_responsible"),
     )
 
     assert response.status_code == 200

@@ -8,13 +8,13 @@ from metaseed.session.state import AppState, TreeNode
 
 from metaseed_hub.ui.helpers import (
     build_entity_form_context,
-    build_inline_tables,
     ensure_dataset_facade,
     escape_pattern_hyphen,
     get_or_create_csrf_token,
     get_tree_data_from_nodes,
     humanize_field_name,
     make_json_serializable,
+    record_tables,
     validate_csrf_token,
 )
 
@@ -259,11 +259,10 @@ class TestEnsureDatasetFacade:
         assert [r.entity_type for r in state.facade.get_roots()] == ["Investigation"]
 
 
-class TestBuildInlineTables:
-    """Tests for build_inline_tables function."""
+class TestRecordTables:
+    """Tests for record_tables function."""
 
-    def test_empty_nested_fields(self) -> None:
-        """Returns empty dict for no nested fields."""
+    def test_no_fields_give_no_tables(self) -> None:
         state = AppState()
         node = TreeNode(
             id="node-1",
@@ -275,32 +274,10 @@ class TestBuildInlineTables:
         state.entity_tree = [node]
         state.nodes_by_id = {"node-1": node}
 
-        result = build_inline_tables(state, "node-1", [])
+        assert record_tables(state, "node-1", []) == {}
 
-        assert result == {}
-
-    def test_unknown_item_type(self) -> None:
-        """Returns table with error for unknown item type."""
-        state = AppState()
-        state.profile = "miappe"
-        state.version = "1.1"
-        node = TreeNode(
-            id="node-1",
-            entity_type="Investigation",
-            instance=None,
-            label="Test",
-            parent_id=None,
-        )
-        state.entity_tree = [node]
-        state.nodes_by_id = {"node-1": node}
-        state.facade = None  # Will fail to get facade
-
-        nested_fields = [{"name": "studies", "item_type": None}]
-        result = build_inline_tables(state, "node-1", nested_fields)
-
-        # Should return entry with empty columns
-        assert "studies" in result
-        assert result["studies"]["columns"] == []
+    def test_a_record_not_in_the_dataset_has_no_tables(self) -> None:
+        assert record_tables(AppState(), "missing", ["studies"]) == {}
 
 
 class TestBuildEntityFormContext:

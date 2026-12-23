@@ -68,9 +68,7 @@ NOT_A_COPY: dict[str, str] = {
 
 #: Copies of library functions not yet removed, each with its issue. The
 #: library's versions take the standalone application's state, not a facade.
-KNOWN_COPIES: dict[str, str] = {
-    "build_inline_tables": "#397",
-}
+KNOWN_COPIES: dict[str, str] = {}
 
 
 def _library_functions() -> set[str]:

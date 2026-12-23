@@ -33,7 +33,7 @@ from metaseed_hub.ui.helpers.load_report import (
 )
 from metaseed_hub.ui.helpers.tables import (
     build_entity_form_context,
-    build_inline_tables,
+    record_tables,
 )
 from metaseed_hub.ui.helpers.text import (
     escape_pattern_hyphen,
@@ -61,7 +61,7 @@ __all__ = [
     "add_entities_in_order",
     "add_entity_node",
     "build_entity_form_context",
-    "build_inline_tables",
+    "record_tables",
     "create_nested_nodes",
     "ensure_dataset_facade",
     "ensure_dataset_facade_for_write",

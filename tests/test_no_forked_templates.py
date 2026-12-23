@@ -29,7 +29,6 @@ NOT_YET_UNFORKED: frozenset[str] = frozenset(
     {
         "base.html",
         "explore/index.html",
-        "partials/inline_table.html",
     }
 )
 

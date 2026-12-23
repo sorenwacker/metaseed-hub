@@ -1,0 +1,126 @@
+{# One row of a record's table under Related Entities, from metaseed's table
+   context (metaseed.web.tables): rendered for every row of
+   partials/record_table.html and for the row + Add Row returns, so a new row
+   has the controls every other row has (#397).
+
+   Reads: row, columns, column_types, kind, single, parent_id_fields,
+   column_allowed, column_suggestions, column_ontologies, reference_fields,
+   nested_entity_type, field_name, dataset_id, node_id. #}
+{% import "partials/value_choices.html" as choices %}
+{% set is_values = kind == 'values' %}
+<tr id="row-{{ field_name }}-{{ row._idx }}" data-idx="{{ row._idx }}" {% if row._node_id %}data-node-id="{{ row._node_id }}"{% endif %}>
+    {% for col in columns %}
+    {% set col_type = column_types.get(col, 'string') %}
+    {% set cell_value = row.get(col, '') %}
+    {% if col in parent_id_fields %}
+    {# The column naming the parent: filled from it, never edited. #}
+    <td class="readonly-cell" data-col="{{ col }}">
+        <span class="cell-display cell-clip inherited">{{ cell_value }}</span>
+    </td>
+    {% else %}
+    <td class="editable-cell" data-col="{{ col }}">
+        <span class="cell-display cell-clip{% if not cell_value %} placeholder{% endif %}">{{ cell_value or 'Click to edit' }}</span>
+        {% if is_values %}
+        <input type="{% if col_type == 'integer' or col_type == 'float' %}number{% elif col_type == 'date' %}date{% elif col_type == 'datetime' %}datetime-local{% else %}text{% endif %}"
+               class="cell-input"
+               name="value"
+               value="{{ row.get(col, '') }}"
+               {% if col_type == 'float' %}step="any"{% endif %}
+               hx-post="/hub/datasets/{{ dataset_id }}/table/{{ node_id }}/primitive/{{ field_name }}/{{ row._idx }}"
+               hx-trigger="change, blur"
+               hx-swap="none">
+        {% else %}
+        {# A single entity's cell writes through its parent; a row's cell through its own node. #}
+        {% if single %}
+        {% set cell_url = "/hub/datasets/" ~ dataset_id ~ "/table/" ~ node_id ~ "/single/" ~ field_name %}
+        {% else %}
+        {% set cell_url = "/hub/datasets/" ~ dataset_id ~ "/table/" ~ row._node_id ~ "/cell" %}
+        {% endif %}
+        {% set suggest_id = "suggest-" ~ field_name ~ "-" ~ row._idx ~ "-" ~ col %}
+        {% set is_ontology = col_type == 'ontology_term' %}
+        {% set ontologies = column_ontologies.get(col, [])|join(',') %}
+        {% if column_allowed.get(col) %}
+        <select class="cell-input" name="{{ col }}"
+                hx-post="{{ cell_url }}"
+                hx-trigger="change"
+                hx-swap="none">
+            {{ choices.allowed_options(column_allowed[col], row.get(col, '') | string) }}
+        </select>
+        {% else %}
+        <input type="{% if col_type == 'integer' or col_type == 'float' %}number{% elif col_type == 'date' %}date{% elif col_type == 'datetime' %}datetime-local{% else %}text{% endif %}"
+               class="cell-input{% if reference_fields.get(col) or is_ontology %} lookup-input{% endif %}"
+               name="{{ col }}"
+               value="{{ row.get(col, '') }}"
+               {% if col_type == 'float' %}step="any"{% endif %}
+               {% set ref = reference_fields.get(col) %}
+               {% if ref %}
+               data-lookup="{{ ref.target_entity }}"
+               data-lookup-field="{{ ref.target_field }}"
+               data-lookup-url="/hub/datasets/{{ dataset_id }}/lookup/"
+               autocomplete="off"
+               placeholder="Tab for options"
+               title="Names a {{ ref.target_entity }} by its {{ ref.target_field }}"
+               {% endif %}
+               {% if is_ontology %}
+               data-lookup-type="ontology"
+               {% if ontologies %}data-ontologies="{{ ontologies }}"{% endif %}
+               autocomplete="off"
+               placeholder="Search ontologies..."
+               {% endif %}
+               {# Suggestions only where no lookup offers values of its own. #}
+               {% set suggestions = column_suggestions.get(col) if not ref and not is_ontology else none %}
+               {% if suggestions %}
+               list="{{ suggest_id }}"
+               autocomplete="off"
+               {% endif %}
+               hx-post="{{ cell_url }}"
+               hx-trigger="change, blur"
+               hx-swap="none">
+        {% if suggestions %}{{ choices.suggestion_list(suggest_id, suggestions) }}{% endif %}
+        {% endif %}
+        {% endif %}
+    </td>
+    {% endif %}
+    {% endfor %}
+    <td class="row-actions">
+        {% if is_values %}
+        <button type="button" class="btn-icon danger"
+                hx-delete="/hub/datasets/{{ dataset_id }}/table/{{ node_id }}/primitive/{{ field_name }}/{{ row._idx }}"
+                {# The route returns the whole re-rendered table:
+                   surviving rows are positional, and removing one
+                   row leaves every later row's _idx pointing at
+                   the wrong item. #}
+                hx-target="#inline-table-{{ field_name }}"
+                hx-swap="outerHTML"
+                hx-confirm="Delete this item?"
+                title="Delete">
+            &#128465;
+        </button>
+        {% elif single %}
+        <button type="button" class="btn-icon danger"
+                hx-delete="/hub/datasets/{{ dataset_id }}/table/{{ node_id }}/single/{{ field_name }}"
+                hx-target="#inline-table-{{ field_name }}"
+                hx-swap="outerHTML"
+                hx-confirm="Clear this {{ nested_entity_type }}?"
+                title="Clear">
+            &#128465;
+        </button>
+        {% else %}
+        <button type="button" class="btn-icon"
+                hx-get="/hub/datasets/{{ dataset_id }}/entity/{{ row._node_id }}"
+                hx-target="#editor"
+                hx-swap="innerHTML"
+                title="Edit">
+            &#9998;
+        </button>
+        <button type="button" class="btn-icon danger"
+                hx-delete="/hub/datasets/{{ dataset_id }}/entity/{{ row._node_id }}"
+                hx-target="#row-{{ field_name }}-{{ row._idx }}"
+                hx-swap="delete"
+                hx-confirm="Delete this {{ nested_entity_type }}?"
+                title="Delete">
+            &#128465;
+        </button>
+        {% endif %}
+    </td>
+</tr>
