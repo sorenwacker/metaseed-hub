@@ -37,6 +37,7 @@ Some fields are constrained to ontology terms. These provide a search box; see [
 When an entity contains a collection of nested entities, the form shows a **Related Entities** section with an inline table per relationship, labeled with the field name and item count.
 
 - Click **+ Add Row** to add a nested entity.
+- The column naming the parent, such as `investigation_id` on a Study table, is greyed out and filled from the parent; a new row gets it from the parent. It is the column whose reference names the parent's type, whatever its name.
 - Edit cells inline, or open a row for the full form.
 - A field with allowed values is a dropdown of them, in a cell as in the form. A stored value outside the list is kept, shown as *(not allowed)*, so editing the row does not drop it. A field's suggested values are offered as you type, and any other value is accepted.
 - Hover a column heading for the field's description and what a valid value is: required or optional, the type, pattern, range, allowed values, what it must refer to, and the rules that name it. It is the note the exported Excel heading carries, built the same way.
