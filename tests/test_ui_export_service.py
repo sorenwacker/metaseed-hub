@@ -35,7 +35,8 @@ def test_the_graph_has_nodes_edges_and_full_entity_type_legend() -> None:
     graph = facade.to_graph()
 
     assert len(graph["nodes"]) == 2
-    assert len(graph["edges"]) == 1
+    # One containment edge; a dashed reference edge may draw the parent link too.
+    assert len([e for e in graph["edges"] if not e.get("dashes")]) == 1
     # The legend lists every type the profile defines, not only instantiated ones.
     assert graph["entity_types"] == facade.entities
     assert "Person" in graph["entity_types"]
