@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from metaseed import MetaseedClient
 from metaseed.session.state import AppState
 
 from metaseed_hub.ui.helpers import add_entities_in_order
@@ -19,7 +18,7 @@ from metaseed_hub.ui.helpers import add_entities_in_order
 
 def _placed(person_field: str) -> dict[str, Any]:
     state = AppState(profile="miappe", version="1.2")
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
     rows = {
         "Investigation": [{"_type": "Investigation", "unique_id": "X-1", "title": "Trial"}],
         "Study": [
@@ -41,9 +40,9 @@ def _placed(person_field: str) -> dict[str, Any]:
             }
         ],
     }
-    imported, errors = add_entities_in_order(state, facade, rows, "Investigation")
+    imported, errors = add_entities_in_order(state, client, rows, "Investigation")
     assert imported == 3 and not errors, errors
-    client = MetaseedClient.from_facade(facade)
+    client = client
     person = next(e for e in client.serialize()["entities"] if e["_type"] == "Person")
     parent = client.get_entity(client.get_entity(person["_node_id"]).parent_id)
     return {"parent": parent.entity_type, "field": person.get("_parent_field")}

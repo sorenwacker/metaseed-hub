@@ -34,7 +34,7 @@ from metaseed_hub.models import ImportJob
 from metaseed_hub.outbound import AddressRefusedError, refuse_unless_public
 from metaseed_hub.repositories.datasets import DuplicateDatasetNameError, create_dataset
 from metaseed_hub.ui.helpers.dataset_state import (
-    ensure_dataset_facade_for_write,
+    load_dataset_state_for_write,
     save_dataset_state,
 )
 
@@ -159,10 +159,10 @@ async def _create(
         creator_id=creator.id if creator else None,
         origin=origin,
     )
-    state = await ensure_dataset_facade_for_write(dataset, session)
+    state = await load_dataset_state_for_write(dataset, session)
     state.profile = client.profile
     state.version = client.version
-    state.facade = client.facade
+    state.client = client
     state.invalidate_cache()
     await save_dataset_state(session, dataset, state, user)
     return dataset

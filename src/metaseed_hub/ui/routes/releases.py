@@ -521,7 +521,7 @@ async def release_export_yaml(
 
     release = await _readable_release(session, release_id, user)
     header = "".join(f"# {label}: {value}\n" for label, value in _stamp(request, release))
-    body = export_to_yaml(release_client(release).facade)
+    body = export_to_yaml(release_client(release))
     return Response(
         header + "\n" + body,
         media_type="application/yaml",
@@ -537,10 +537,10 @@ async def release_export_workbook(
     from io import BytesIO
 
     from fastapi.responses import StreamingResponse
-    from metaseed.workbook.export import build_workbook_from_facade
+    from metaseed.workbook.export import build_workbook_from_client
 
     release = await _readable_release(session, release_id, user)
-    workbook = build_workbook_from_facade(release_client(release).facade)
+    workbook = build_workbook_from_client(release_client(release))
     sheet = workbook.create_sheet("Release", 0)
     for row in _stamp(request, release):
         sheet.append(list(row))
@@ -609,7 +609,7 @@ async def release_graph_data(release_id: str, session: DbSession, user: CurrentU
     from fastapi.responses import JSONResponse
 
     release = await _readable_release(session, release_id, user)
-    return JSONResponse(content=release_client(release).facade.to_graph())
+    return JSONResponse(content=release_client(release).to_graph())
 
 
 async def _release_thread(session: DbSession, release_id: str, user: Any) -> tuple[Thread, str]:

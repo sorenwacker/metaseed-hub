@@ -1,10 +1,10 @@
 """A browser mutation refuses a dataset it has no client for.
 
-`ensure_dataset_facade_for_write` states the writer invariant: a route that
-saves what it loaded cannot operate facade-less, and that demand extends to
+`load_dataset_state_for_write` states the writer invariant: a route that
+saves what it loaded cannot operate client-less, and that demand extends to
 writers of *empty* datasets — an empty dataset whose specification is missing
 or broken will happily accept a first edit and then save it against whatever
-facade `get_or_create_facade` improvises, which is not the specification the
+client `get_or_create_client` improvises, which is not the specification the
 dataset is bound to.
 
 `get_dataset_state_for_mutation` had reimplemented the surrounding

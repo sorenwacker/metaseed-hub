@@ -33,8 +33,8 @@ def _identifier_info(entity_def: Any) -> tuple[str | None, str | None]:
     """An entity's identifier field, and a note where it breaks convention.
 
     The identifier is the field marked ``is_identifier``, or failing that the
-    first non-reference field — the same convention metaseed's EntityHelper
-    applies at runtime. The note flags entities without a ``unique_id`` field,
+    first non-reference field — the convention metaseed applies at runtime
+    (``EntitySchema.identifier_field``). The note flags entities without a ``unique_id`` field,
     so an agent stops assuming ``unique_id`` everywhere.
 
     Args:
@@ -86,24 +86,24 @@ def register_profile_tools(
             profile: The profile name.
             version: The profile version.
         """
-        from metaseed.facade import ProfileFacade
+        from metaseed import MetaseedClient
 
         async with caller() as (session, _user):
             spec = await profile_spec(
                 session, profile, version, prefer_tenant=_user.tenant_id, for_user_id=_user.id
             )
 
-        facade = ProfileFacade(spec.name, spec=spec)
+        client = MetaseedClient.from_spec(spec)
         hierarchy: dict[str, Any] = {}
         for entity_name, entity_def in spec.entities.items():
-            helper = facade.get_helper(entity_name)
-            children = sorted(set(helper.nested_fields.values())) if helper else []
+            schema = client.find_entity_schema(entity_name)
+            children = sorted(set(schema.nested_fields.values())) if schema else []
             cross_references = (
                 {
                     field: f"{target_type}.{target_field}"
-                    for field, (target_type, target_field) in helper.reference_fields.items()
+                    for field, (target_type, target_field) in schema.reference_fields.items()
                 }
-                if helper
+                if schema
                 else {}
             )
             identifier, note = _identifier_info(entity_def)

@@ -17,7 +17,7 @@ from metaseed.session.state import AppState
 from metaseed_hub.auth import TokenUser
 from metaseed_hub.main import create_app
 from metaseed_hub.ui.helpers import add_entities_in_order, group_entities_by_type
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade, save_dataset_state
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state, save_dataset_state
 from metaseed_hub.ui.services.export import export_to_yaml
 
 _TOKEN = TokenUser(sub="kc-1", email="u@example.org", name="U", roles=[])
@@ -53,7 +53,7 @@ def _without_node_ids(entities: list[dict]) -> list[dict]:
 def test_the_document_is_the_dataset_as_the_hub_holds_it() -> None:
     client = _trial()
 
-    document = yaml.safe_load(export_to_yaml(client.facade))
+    document = yaml.safe_load(export_to_yaml(client))
 
     assert document == client.serialize()
     assert (document["profile"], document["version"]) == ("miappe", "1.2")
@@ -62,20 +62,20 @@ def test_the_document_is_the_dataset_as_the_hub_holds_it() -> None:
 
 def test_the_file_import_rebuilds_the_same_entities_and_tree() -> None:
     """Through the two steps the New Dataset import takes with such a file."""
-    exported = yaml.safe_load(export_to_yaml(_trial().facade))
+    exported = yaml.safe_load(export_to_yaml(_trial()))
 
     state = AppState(profile=exported["profile"], version=exported["version"])
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
     grouped = group_entities_by_type(exported["entities"], "Investigation")
-    _, errors = add_entities_in_order(state, facade, grouped, "Investigation")
+    _, errors = add_entities_in_order(state, client, grouped, "Investigation")
 
     assert not errors
-    rebuilt = MetaseedClient.from_facade(facade).serialize()["entities"]
+    rebuilt = client.serialize()["entities"]
     assert _without_node_ids(rebuilt) == _without_node_ids(exported["entities"])
 
 
 async def test_the_route_downloads_the_dataset_as_yaml(ena_dataset, app_db, session) -> None:
-    state = await ensure_dataset_facade(ena_dataset, session)
+    state = await load_dataset_state(ena_dataset, session)
     state.add_node("Study", {"alias": "study-1", "title": "Soil cores"}, skip_validation=True)
     await save_dataset_state(session, ena_dataset, state, _TOKEN)
 
@@ -98,7 +98,7 @@ async def test_the_route_downloads_the_dataset_as_yaml(ena_dataset, app_db, sess
 async def test_the_workbook_download_is_named_by_the_root_identifier(
     ena_dataset, app_db, session
 ) -> None:
-    state = await ensure_dataset_facade(ena_dataset, session)
+    state = await load_dataset_state(ena_dataset, session)
     state.add_node("Study", {"alias": "study-1", "title": "Soil cores"}, skip_validation=True)
     await save_dataset_state(session, ena_dataset, state, _TOKEN)
 

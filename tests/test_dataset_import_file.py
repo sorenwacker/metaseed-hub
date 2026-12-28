@@ -24,7 +24,7 @@ from metaseed_hub.auth import TokenUser
 from metaseed_hub.models import Dataset
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state
 from metaseed_hub.ui.routes.dataset.crud import dataset_import, dataset_load_example
 from metaseed_hub.ui.routes.dataset.editor import dataset_import_into_existing
 from tests.factories import make_dataset, make_tenant, make_user
@@ -87,7 +87,7 @@ async def test_import_of_export_format_round_trips(session: AsyncSession) -> Non
 
     assert response.status_code == 303
     dataset = (await session.execute(select(Dataset).where(Dataset.name == name))).scalar_one()
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     types = sorted(n.entity_type for n in state.nodes_by_id.values())
     assert types == ["Investigation", "Study"]
 
@@ -107,7 +107,7 @@ async def test_import_into_existing_defaults_untyped_to_root_entity(
     assert response.status_code == 200
     assert "imported 1" in response.body.decode().lower()
     await session.refresh(dataset)
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     assert [n.entity_type for n in state.nodes_by_id.values()] == ["Investigation"]
 
 
@@ -130,7 +130,7 @@ async def test_import_of_a_top_level_list_is_not_silently_dropped(
     assert response.status_code == 200
     assert "imported 2" in response.body.decode().lower()
     await session.refresh(dataset)
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     assert len(state.nodes_by_id) == 2
 
 
@@ -285,7 +285,7 @@ async def test_a_file_imported_against_a_draft_binds_the_dataset_to_it(
     dataset = (await session.execute(select(Dataset).where(Dataset.name == name))).scalar_one()
     assert dataset.spec_draft_id == draft.id
     assert dataset.profile == "mydraft"
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     assert [n.entity_type for n in state.nodes_by_id.values()] == ["Investigation"]
 
 
@@ -297,7 +297,7 @@ async def test_a_workbook_imported_against_a_draft_reads_its_sheets(
     unknown and the import said the workbook came from another profile."""
     from metaseed.session.spec_builder import SpecBuilderState
     from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
-    from metaseed.workbook.export import build_workbook_from_facade
+    from metaseed.workbook.export import build_workbook_from_client
 
     from metaseed_hub.ui.spec_builder.state import stored_state
     from tests.factories import make_spec_draft
@@ -336,7 +336,7 @@ async def test_a_workbook_imported_against_a_draft_reads_its_sheets(
     client = MetaseedClient.from_spec(spec)
     client.create_entity("Project", {"unique_id": "P-1", "title": "From Excel"})
     raw = BytesIO()
-    build_workbook_from_facade(client.facade).save(raw)
+    build_workbook_from_client(client).save(raw)
     name = f"wb-draft-{uuid4().hex[:6]}"
 
     response = await dataset_import(
@@ -352,7 +352,7 @@ async def test_a_workbook_imported_against_a_draft_reads_its_sheets(
 
     assert response.status_code == 303, response.headers.get("location")
     dataset = (await session.execute(select(Dataset).where(Dataset.name == name))).scalar_one()
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     assert [n.entity_type for n in state.nodes_by_id.values()] == ["Project"]
 
 
@@ -362,7 +362,7 @@ async def test_a_workbook_imports_into_a_dataset_of_a_published_spec(
     """A dataset of a published spec, exported to Excel and imported back."""
     from metaseed.session.spec_builder import SpecBuilderState
     from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
-    from metaseed.workbook.export import build_workbook_from_facade
+    from metaseed.workbook.export import build_workbook_from_client
 
     from metaseed_hub.ui.spec_builder.state import stored_state
     from tests.factories import make_spec
@@ -404,7 +404,7 @@ async def test_a_workbook_imports_into_a_dataset_of_a_published_spec(
     client = MetaseedClient.from_spec(spec)
     client.create_entity("Project", {"unique_id": "P-1", "title": "From Excel"})
     raw = BytesIO()
-    build_workbook_from_facade(client.facade).save(raw)
+    build_workbook_from_client(client).save(raw)
 
     response = await dataset_import_into_existing(
         _csrf_request(),

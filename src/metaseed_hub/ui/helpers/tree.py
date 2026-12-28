@@ -1,10 +1,14 @@
 """Entity-tree construction and JSON (de)serialization for AppState."""
 
+import copy
 import logging
 from datetime import date, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from metaseed.session.state import AppState, TreeNode
+
+if TYPE_CHECKING:
+    from metaseed import MetaseedClient
 
 logger = logging.getLogger("metaseed_hub")
 
@@ -41,42 +45,49 @@ def make_json_serializable(obj: Any) -> Any:
     return str(obj)
 
 
+def record_values(node: TreeNode) -> dict[str, Any]:
+    """A node's stored values, as a copy the caller may change.
+
+    ``TreeNode.data`` is read-only and its lists belong to the snapshot, so a
+    route that edits values in place before writing them back starts here.
+
+    Args:
+        node: The record.
+
+    Returns:
+        Its values, without the fields left unset.
+    """
+    return copy.deepcopy(dict(node.data))
+
+
 def add_entity_node(
     state: AppState,
     entity_type: str,
     data: dict[str, Any],
     parent_id: str | None = None,
-    helper: Any = None,
     parent_field: str | None = None,
 ) -> TreeNode:
-    """Add an entity node through the facade without validation.
+    """Add an entity node through the client without validation.
 
-    Writes the (possibly incomplete) draft to the facade via ``state.add_node``
+    Writes the (possibly incomplete) draft to the client via ``state.add_node``
     with ``skip_validation`` -- so the entity lands in the source of truth rather
-    than only the TreeNode cache -- and ``add_node`` keeps the cache consistent.
-    ``skip_validation`` allows saving entities with missing required fields.
+    than only the TreeNode snapshot -- and ``add_node`` rebuilds the snapshot.
+    ``skip_validation`` allows saving entities with missing required fields; a
+    value its field accepts is still stored as its type (metaseed #851).
 
     Args:
         state: AppState to add the node to.
         entity_type: Type of entity (e.g., "Investigation", "Study").
         data: Field values for the entity.
         parent_id: Optional parent node ID for hierarchy.
-        helper: Optional entity helper. If not provided, will be fetched from facade.
         parent_field: The field of the parent that holds the entity, when known.
 
     Returns:
         Created TreeNode.
     """
-    facade = state.get_or_create_facade()
-    if helper is None:
-        helper = facade.require_helper(entity_type)
-
-    # Create instance using model_construct (skips validation)
-    instance = helper.model.model_construct(**data)
-
     return state.add_node(
         entity_type,
-        instance,
+        data,
         parent_id=parent_id,
         skip_validation=True,
         parent_field=parent_field,
@@ -87,9 +98,8 @@ def update_entity_node(
     state: AppState,
     node_id: str,
     data: dict[str, Any],
-    helper: Any,
 ) -> TreeNode | None:
-    """Replace an entity node's values through the facade without validation.
+    """Replace an entity node's values through the client without validation.
 
     The counterpart of :func:`add_entity_node`: the values are stored as given,
     even where the profile would reject them, and validation reports them later.
@@ -100,19 +110,17 @@ def update_entity_node(
         state: AppState holding the node.
         node_id: ID of the node to update.
         data: The entity's complete field values after the edit.
-        helper: Entity helper for the node's entity type.
 
     Returns:
         The updated TreeNode, or None if the node does not exist.
     """
-    instance = helper.model.model_construct(**data)
-    return state.update_node(node_id, instance, skip_validation=True)
+    return state.update_node(node_id, data, skip_validation=True)
 
 
 class CacheDesyncError(RuntimeError):
-    """The TreeNode cache holds nodes that are missing from the facade.
+    """The TreeNode cache holds nodes that are missing from the client.
 
-    A facade-based save would silently drop such nodes (the #54 data-loss
+    A client-based save would silently drop such nodes (the #54 data-loss
     incident). No production flow creates cache-only nodes anymore; if one
     reappears, serialization must fail loudly instead of losing the data.
     """
@@ -121,27 +129,24 @@ class CacheDesyncError(RuntimeError):
 def serialize_tree(state: AppState) -> dict[str, Any]:
     """Serialize the dataset to a JSON-compatible ``{profile, version, tree}`` dict.
 
-    Delegates to metaseed's ``MetaseedClient.serialize(format="tree")`` via the
-    state's facade — the source of truth for entities — so the hub writes one
+    Delegates to metaseed's ``MetaseedClient.serialize(format="tree")`` on the
+    state's client — the source of truth for entities — so the hub writes one
     format through one serializer (the same one EntityService uses). Every
-    mutation flow writes through the facade, which is what makes this safe;
+    mutation flow writes through the client, which is what makes this safe;
     the cache-consistency check below guards that invariant.
 
     Args:
-        state: AppState whose facade holds the entities to serialize.
+        state: AppState whose client holds the entities to serialize.
 
     Returns:
         Dictionary that can be stored as JSONB in the database.
 
     Raises:
-        CacheDesyncError: If the TreeNode cache holds nodes the facade does
-            not, meaning a facade-based save would silently drop them.
+        CacheDesyncError: If the TreeNode cache holds nodes the client does
+            not, meaning a client-based save would silently drop them.
     """
-    from metaseed import MetaseedClient
-
-    facade = state.get_or_create_facade()
     serialized: dict[str, Any] = make_json_serializable(
-        MetaseedClient.from_facade(facade).serialize(format="tree")
+        state.get_or_create_client().serialize(format="tree")
     )
 
     serialized_ids: set[str] = set()
@@ -156,14 +161,14 @@ def serialize_tree(state: AppState) -> dict[str, Any]:
     if stray_ids:
         raise CacheDesyncError(
             f"Refusing to save: {len(stray_ids)} cached node(s) are not in the "
-            f"facade and would be lost: {sorted(stray_ids)[:5]}"
+            f"client and would be lost: {sorted(stray_ids)[:5]}"
         )
     return serialized
 
 
 def create_nested_nodes(
     state: AppState,
-    facade: Any,
+    client: "MetaseedClient",
     parent_node: TreeNode,
     entity_type: str,
     data: dict[str, Any],
@@ -180,7 +185,7 @@ def create_nested_nodes(
 
     Args:
         state: AppState to add nodes to.
-        facade: ProfileFacade for creating entity instances.
+        client: The client holding the dataset, for the entity schemas.
         parent_node: Parent TreeNode to attach children to.
         entity_type: Type name of the parent entity.
         data: Raw dict data containing nested entity fields.
@@ -189,20 +194,19 @@ def create_nested_nodes(
         Per-child error messages; empty when every nested node was created.
     """
     errors: list[str] = []
-    try:
-        helper = facade.require_helper(entity_type)
-    except ValueError:
-        logger.warning(f"No helper for {entity_type}")
+    schema = client.find_entity_schema(entity_type)
+    if schema is None:
+        logger.warning(f"No entity type {entity_type}")
         return errors
 
-    for field_name in helper.nested_fields:
+    for field_name in schema.nested_fields:
         field_data = data.get(field_name)
         if not field_data:
             continue
 
-        field_info = helper.field_info(field_name)
-        field_type = field_info.get("type")
-        nested_type = field_info.get("items")
+        field_info = schema.field(field_name)
+        field_type = field_info.type
+        nested_type = field_info.items
 
         # Only process entity types (uppercase names), skip primitives
         if not nested_type or not nested_type[0].isupper():
@@ -215,9 +219,8 @@ def create_nested_nodes(
 
         items = field_data if isinstance(field_data, list) else [field_data]
 
-        nested_helper = facade.get_helper(nested_type)
-        if not nested_helper:
-            logger.warning(f"No helper for nested type {nested_type}")
+        if client.find_entity_schema(nested_type) is None:
+            logger.warning(f"No entity type {nested_type} for {entity_type}.{field_name}")
             continue
 
         for item_data in items:
@@ -230,12 +233,12 @@ def create_nested_nodes(
 
             try:
                 child_node = add_entity_node(
-                    state, nested_type, item_data, parent_id=parent_node.id, helper=nested_helper
+                    state, nested_type, item_data, parent_id=parent_node.id
                 )
 
                 # Recursively process this child's nested fields
                 errors.extend(
-                    create_nested_nodes(state, facade, child_node, nested_type, item_data)
+                    create_nested_nodes(state, client, child_node, nested_type, item_data)
                 )
 
             except Exception as e:

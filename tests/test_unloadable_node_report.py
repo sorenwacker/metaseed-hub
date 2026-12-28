@@ -1,9 +1,9 @@
 """A stored entity that does not load must be reported, never silently dropped.
 
-``ensure_dataset_facade`` loads permissively so that one bad node cannot make a
+``load_dataset_state`` loads permissively so that one bad node cannot make a
 whole dataset unreadable. The cost of that tolerance is that the loaded dataset
 is quietly smaller than the stored one -- and since every save serializes the
-loaded facade, the next save deletes what did not load. So the tolerance is only
+loaded client, the next save deletes what did not load. So the tolerance is only
 safe if the drops are visible.
 
 They reach people through the two paths that already report dataset problems:
@@ -66,7 +66,7 @@ class TestTheIssueRecords:
     """One skipped node becomes one issue an agent or user can act on."""
 
     async def test_the_issue_names_the_type_the_reason_and_the_loss(self) -> None:
-        from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade
+        from metaseed_hub.ui.helpers.dataset_state import load_dataset_state
 
         dataset = Mock(
             id="ds-report",
@@ -86,7 +86,7 @@ class TestTheIssueRecords:
             spec_id=None,
         )
         skipped: list[Any] = []
-        await ensure_dataset_facade(dataset, Mock(), on_skip=skipped.append)
+        await load_dataset_state(dataset, Mock(), on_skip=skipped.append)
 
         issues = skipped_node_issues(skipped)
 
@@ -178,7 +178,7 @@ async def _mutation(server, name: str):
 class TestTheMcpRefusal:
     """No mutating tool may be the one that deletes what did not load.
 
-    Every edit rewrites the whole stored payload from the loaded facade, so an
+    Every edit rewrites the whole stored payload from the loaded client, so an
     edit to an unrelated entity is what destroys the unloadable one. Reporting
     it afterwards is too late, and reporting it beforehand does not help an
     agent that never asked. So the edit is refused while the dataset is in that
@@ -330,7 +330,7 @@ class TestTheBrowserRefusal:
     """The browser mutation path refuses for the same reason the MCP one does.
 
     Every web edit goes through ``get_dataset_state_for_mutation`` and is saved
-    by rewriting the dataset from the loaded facade, so editing one cell of a
+    by rewriting the dataset from the loaded client, so editing one cell of a
     damaged dataset deletes the nodes that did not load -- exactly the MCP
     defect, on the surface a person uses.
     """
@@ -372,7 +372,7 @@ class TestTheBrowserRefusal:
         """A browser edit against a damaged dataset is refused, not silently lossy.
 
         Asserted through the dependency's behaviour rather than its source: the
-        collector moved into ``ensure_dataset_facade_for_write`` and a test that
+        collector moved into ``load_dataset_state_for_write`` and a test that
         grepped for ``on_skip=`` failed on a refactor that changed nothing a
         caller can observe.
         """
@@ -441,19 +441,19 @@ class TestImportRoutesRefuseToo:
     ) -> None:
         from fastapi import HTTPException
 
-        from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade_for_write
+        from metaseed_hub.ui.helpers.dataset_state import load_dataset_state_for_write
 
         dataset, _token = await self._damaged_dataset(session)
 
         with pytest.raises(HTTPException) as caught:
-            await ensure_dataset_facade_for_write(dataset, session)
+            await load_dataset_state_for_write(dataset, session)
 
         assert caught.value.status_code == 409
         assert "Bogus" in str(caught.value.detail)
 
     @pytest.mark.asyncio
     async def test_a_clean_dataset_passes_the_write_load_path(self, session: AsyncSession) -> None:
-        from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade_for_write
+        from metaseed_hub.ui.helpers.dataset_state import load_dataset_state_for_write
 
         tenant = make_tenant(slug="importok")
         session.add(tenant)
@@ -462,9 +462,9 @@ class TestImportRoutesRefuseToo:
         session.add(dataset)
         await session.commit()
 
-        state = await ensure_dataset_facade_for_write(dataset, session)
+        state = await load_dataset_state_for_write(dataset, session)
 
-        assert (state.profile, state.facade is not None) == ("miappe", True)
+        assert (state.profile, state.client is not None) == ("miappe", True)
 
     def test_every_import_route_loads_through_the_refusing_path(self) -> None:
         """The three routes the review caught, held to it structurally: a
@@ -479,5 +479,5 @@ class TestImportRoutesRefuseToo:
             crud.dataset_load_example,
         ):
             source = inspect.getsource(fn)
-            assert "ensure_dataset_facade_for_write(" in source, fn.__name__
-            assert "ensure_dataset_facade(dataset, session)" not in source, fn.__name__
+            assert "load_dataset_state_for_write(" in source, fn.__name__
+            assert "load_dataset_state(dataset, session)" not in source, fn.__name__

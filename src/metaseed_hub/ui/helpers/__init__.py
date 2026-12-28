@@ -18,8 +18,8 @@ from metaseed_hub.ui.helpers.csrf import (
     validate_csrf_token,
 )
 from metaseed_hub.ui.helpers.dataset_state import (
-    ensure_dataset_facade,
-    ensure_dataset_facade_for_write,
+    load_dataset_state,
+    load_dataset_state_for_write,
     save_dataset_state,
 )
 from metaseed_hub.ui.helpers.entity_import import (
@@ -63,8 +63,8 @@ __all__ = [
     "build_entity_form_context",
     "record_tables",
     "create_nested_nodes",
-    "ensure_dataset_facade",
-    "ensure_dataset_facade_for_write",
+    "load_dataset_state",
+    "load_dataset_state_for_write",
     "escape_pattern_hyphen",
     "get_or_create_csrf_token",
     "group_entities_by_type",

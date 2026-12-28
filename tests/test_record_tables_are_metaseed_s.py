@@ -33,7 +33,7 @@ SRC = Path(__file__).resolve().parents[1] / "src" / "metaseed_hub"
 
 def _state(client: MetaseedClient, profile: str, version: str) -> AppState:
     state = AppState()
-    state.profile, state.version, state.facade = profile, version, client.facade
+    state.profile, state.version, state.client = profile, version, client
     state.invalidate_cache()
     return state
 
@@ -93,10 +93,10 @@ def _table_html(state: AppState, node_id: str, field_name: str) -> str:
 def test_the_tables_are_metaseed_s_with_the_stored_rows() -> None:
     state, project_id = _projects()
     node = state.nodes_by_id[project_id]
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
 
     assert record_tables(state, project_id, ["samples"])["samples"] == inline_table(
-        facade, "Project", "samples", stored_rows(node, "samples", "Sample")
+        client, "Project", "samples", stored_rows(node, "samples", "Sample")
     )
 
 
@@ -149,7 +149,7 @@ async def test_a_new_row_names_its_parent_by_what_the_column_references(
     await _add_sample(state, project_id, monkeypatch)
 
     new = state.nodes_by_id[project_id].children[-1]
-    assert new.instance.model_dump(exclude_none=True).get("project_ref") == "P1"
+    assert dict(new.data).get("project_ref") == "P1"
 
 
 def _hub_sources() -> list[Path]:

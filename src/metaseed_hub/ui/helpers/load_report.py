@@ -7,7 +7,7 @@ its subtree instead of failing the whole load. Without that tolerance one bad
 node makes a whole dataset unreadable.
 
 The tolerance has a cost that must not stay hidden. A dropped node is absent
-from the loaded facade, every save serializes that facade, so the next save
+from the loaded client, every save serializes that client, so the next save
 deletes from storage what did not load. A dataset that quietly shrinks is worse
 than one that refuses to open, so each drop is turned into a validation issue
 and reported through the paths that already report dataset problems: the MCP
@@ -61,7 +61,7 @@ def unloadable_node_refusal(
 ) -> str:
     """Explain why an edit is refused, and what the caller can do instead.
 
-    Every edit rewrites the whole stored payload from the loaded facade, so an
+    Every edit rewrites the whole stored payload from the loaded client, so an
     edit to an unrelated entity is what deletes the nodes that did not load.
     The refusal has to carry enough for a caller to decide: how much is at
     stake, where it still exists, and which call does the drop deliberately if

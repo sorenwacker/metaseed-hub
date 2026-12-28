@@ -5,7 +5,7 @@ The hub's write paths are permissive by design (docs/developer/architecture.md,
 ``skip_validation=True``, so an incomplete or wrong value is kept and shown by
 validation instead of being thrown away. The six inline-table routes built
 their instance with ``model_construct`` and then called ``state.update_node``
-without it, which revalidates the whole entity through the facade. Production
+without it, which revalidates the whole entity through the client. Production
 logged the result: an ORCID entered as ``https://orcid.org/...`` where the
 profile expects the bare identifier ended the request with a 500, and nothing
 was saved. The same happened to any later table edit on an entity that already
@@ -60,13 +60,13 @@ def _state_for(client: MetaseedClient, profile: str, version: str) -> AppState:
     state = AppState()
     state.profile = profile
     state.version = version
-    state.facade = client.facade
+    state.client = client
     state.invalidate_cache()
     return state
 
 
 def _values(state: AppState, node_id: str) -> dict[str, Any]:
-    return state.nodes_by_id[node_id].instance.model_dump(exclude_none=True)
+    return dict(state.nodes_by_id[node_id].data)
 
 
 @pytest.fixture

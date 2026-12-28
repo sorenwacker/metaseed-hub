@@ -4,15 +4,16 @@ from datetime import date, datetime
 from unittest.mock import Mock
 
 from fastapi import Request
-from metaseed.session.state import AppState, TreeNode
+from metaseed import EntitySchema, FieldInfo
+from metaseed.session.state import AppState
 
 from metaseed_hub.ui.helpers import (
     build_entity_form_context,
-    ensure_dataset_facade,
     escape_pattern_hyphen,
     get_or_create_csrf_token,
     get_tree_data_from_nodes,
     humanize_field_name,
+    load_dataset_state,
     make_json_serializable,
     record_tables,
     validate_csrf_token,
@@ -156,9 +157,7 @@ class TestGetTreeDataFromNodes:
 
     def test_empty_tree(self) -> None:
         """Returns empty list for empty tree."""
-        state = AppState()
-        state.entity_tree = []
-        state.nodes_by_id = {}
+        state = AppState(profile="miappe", version="1.2")
 
         result = get_tree_data_from_nodes(state)
 
@@ -166,56 +165,44 @@ class TestGetTreeDataFromNodes:
 
     def test_single_node(self) -> None:
         """Returns single node data."""
-        state = AppState()
-        node = TreeNode(
-            id="node-1",
-            entity_type="Investigation",
-            instance=None,
-            label="Test Investigation",
-            parent_id=None,
+        state = AppState(profile="miappe", version="1.2")
+        node = state.add_node(
+            "Investigation",
+            {"unique_id": "INV-1", "title": "Test Investigation"},
+            skip_validation=True,
         )
-        state.entity_tree = [node]
-        state.nodes_by_id = {"node-1": node}
 
         result = get_tree_data_from_nodes(state)
 
         assert len(result) == 1
-        assert result[0]["id"] == "node-1"
+        assert result[0]["id"] == node.id
         assert result[0]["entity_type"] == "Investigation"
-        assert result[0]["label"] == "Test Investigation"
+        assert result[0]["label"] == node.label
         assert result[0]["children"] == []
 
     def test_nested_nodes(self) -> None:
         """Returns nested structure for parent-child nodes."""
-        state = AppState()
-        parent = TreeNode(
-            id="parent-1",
-            entity_type="Investigation",
-            instance=None,
-            label="Parent",
-            parent_id=None,
+        state = AppState(profile="miappe", version="1.2")
+        parent = state.add_node(
+            "Investigation", {"unique_id": "INV-1", "title": "Parent"}, skip_validation=True
         )
-        child = TreeNode(
-            id="child-1",
-            entity_type="Study",
-            instance=None,
-            label="Child",
-            parent_id="parent-1",
+        child = state.add_node(
+            "Study",
+            {"unique_id": "STU-1", "title": "Child"},
+            parent_id=parent.id,
+            skip_validation=True,
         )
-        parent.children = [child]
-        state.entity_tree = [parent]
-        state.nodes_by_id = {"parent-1": parent, "child-1": child}
 
         result = get_tree_data_from_nodes(state)
 
         assert len(result) == 1
-        assert result[0]["id"] == "parent-1"
+        assert result[0]["id"] == parent.id
         assert len(result[0]["children"]) == 1
-        assert result[0]["children"][0]["id"] == "child-1"
+        assert result[0]["children"][0]["id"] == child.id
 
 
-class TestEnsureDatasetFacade:
-    """Tests for ensure_dataset_facade, the single dataset load path."""
+class TestLoadDatasetState:
+    """Tests for load_dataset_state, the single dataset load path."""
 
     @staticmethod
     def _dataset(data: dict | None) -> Mock:
@@ -229,16 +216,16 @@ class TestEnsureDatasetFacade:
         return dataset
 
     async def test_creates_new_state(self) -> None:
-        """Creates a state with a facade for an empty dataset."""
-        state = await ensure_dataset_facade(self._dataset(None), Mock())
+        """Creates a state with a client for an empty dataset."""
+        state = await load_dataset_state(self._dataset(None), Mock())
 
         assert state is not None
         assert state.profile == "miappe"
         assert state.version == "1.1"
-        assert state.facade is not None
+        assert state.client is not None
 
     async def test_loads_from_data(self) -> None:
-        """Loads the stored entity tree into the facade."""
+        """Loads the stored entity tree into the client."""
         data = {
             "profile": "miappe",
             "version": "1.1",
@@ -253,28 +240,22 @@ class TestEnsureDatasetFacade:
             ],
         }
 
-        state = await ensure_dataset_facade(self._dataset(data), Mock())
+        state = await load_dataset_state(self._dataset(data), Mock())
 
         assert state.profile == "miappe"
-        assert [r.entity_type for r in state.facade.get_roots()] == ["Investigation"]
+        assert [r.entity_type for r in state.client.get_roots()] == ["Investigation"]
 
 
 class TestRecordTables:
     """Tests for record_tables function."""
 
     def test_no_fields_give_no_tables(self) -> None:
-        state = AppState()
-        node = TreeNode(
-            id="node-1",
-            entity_type="Investigation",
-            instance=None,
-            label="Test",
-            parent_id=None,
+        state = AppState(profile="miappe", version="1.2")
+        node = state.add_node(
+            "Investigation", {"unique_id": "INV-1", "title": "Test"}, skip_validation=True
         )
-        state.entity_tree = [node]
-        state.nodes_by_id = {"node-1": node}
 
-        assert record_tables(state, "node-1", []) == {}
+        assert record_tables(state, node.id, []) == {}
 
     def test_a_record_not_in_the_dataset_has_no_tables(self) -> None:
         assert record_tables(AppState(), "missing", ["studies"]) == {}
@@ -285,24 +266,19 @@ class TestBuildEntityFormContext:
 
     def test_basic_context(self) -> None:
         """Returns basic context with empty values."""
-        state = AppState()
-        state.entity_tree = []
-        state.nodes_by_id = {}
-
-        # Create mock helper
-        helper = Mock()
-        helper.all_fields = ["title", "description"]
-        helper.nested_fields = []
-        helper.description = "Test entity"
-        helper.spec = None
-        helper.field_info = Mock(
-            side_effect=lambda name: {
-                "title": {"type": "string", "required": True},
-                "description": {"type": "string", "required": False},
-            }[name]
+        schema = EntitySchema(
+            name="Investigation",
+            description="Test entity",
+            ontology_term=None,
+            fields=(
+                FieldInfo(name="title", type="string", required=True),
+                FieldInfo(name="description", type="string", required=False),
+            ),
+            required_fields=("title",),
+            optional_fields=("description",),
         )
 
-        result = build_entity_form_context(state, helper)
+        result = build_entity_form_context(AppState(profile="miappe", version="1.2"), schema)
 
         assert result["description"] == "Test entity"
         assert len(result["required_fields"]) == 1
@@ -523,7 +499,7 @@ class TestParseWorkbookSheets:
             buffer.getvalue(),
             profile="miappe",
             version="1.1",
-            facade=state.get_or_create_facade(),
+            client=state.get_or_create_client(),
         )
 
         assert [e["title"] for e in result["Investigation"]] == ["A", "B"]
@@ -555,13 +531,13 @@ class TestEntityImportHelpers:
         from metaseed_hub.ui.helpers import add_entities_in_order
 
         state = self._state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
         entities_by_type = {
             "Study": [{"title": "S", "_type": "Study", "_node_id": "old"}],
             "Investigation": [{"title": "I"}],
         }
 
-        imported, errors = add_entities_in_order(state, facade, entities_by_type, "Investigation")
+        imported, errors = add_entities_in_order(state, client, entities_by_type, "Investigation")
 
         assert imported == 2
         assert errors == []
@@ -573,10 +549,10 @@ class TestEntityImportHelpers:
         from metaseed_hub.ui.helpers import add_entities_in_order
 
         state = self._state()
-        facade = state.get_or_create_facade()
+        client = state.get_or_create_client()
         entities_by_type = {"miappe": [{"title": "wrongly typed"}]}
 
-        imported, errors = add_entities_in_order(state, facade, entities_by_type, "Investigation")
+        imported, errors = add_entities_in_order(state, client, entities_by_type, "Investigation")
 
         assert imported == 0
         assert len(errors) == 1
@@ -589,12 +565,12 @@ def test_form_fields_carry_the_note_their_label_shows() -> None:
 
     client = MetaseedClient("miappe", "1.2")
     state = AppState(profile="miappe", version="1.2")
-    helper = client.facade.require_helper("Investigation")
+    schema = client.get_entity_schema("Investigation")
 
-    result = build_entity_form_context(state, helper)
+    result = build_entity_form_context(state, schema)
 
     for field in result["required_fields"] + result["optional_fields"]:
         assert field["note"], f"no note for {field['name']}"
     title = next(f for f in result["required_fields"] if f["name"] == "title")
-    assert (helper.field_info("title").get("description") or "")[:20] in title["note"]
+    assert schema.field("title").description[:20] in title["note"]
     assert "Required" in title["note"]

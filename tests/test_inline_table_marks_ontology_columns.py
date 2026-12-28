@@ -28,7 +28,7 @@ def _headings() -> dict[str, str]:
         skip_validation=True,
     )
     state = AppState()
-    state.profile, state.version, state.facade = "miappe", "1.2", client.facade
+    state.profile, state.version, state.client = "miappe", "1.2", client
     state.invalidate_cache()
     field = {"name": "observed_variables", "item_type": "ObservedVariable"}
     env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)

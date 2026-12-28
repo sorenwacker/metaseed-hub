@@ -2,10 +2,10 @@
 
 from .entity_service import EntitySaveResult, EntityService
 from .exceptions import (
+    ClientLoadError,
     DatasetDataLoadError,
     EntityServiceError,
     EntityTypeNotFoundError,
-    FacadeLoadError,
 )
 
 __all__ = [
@@ -14,5 +14,5 @@ __all__ = [
     "EntityService",
     "EntityServiceError",
     "EntityTypeNotFoundError",
-    "FacadeLoadError",
+    "ClientLoadError",
 ]

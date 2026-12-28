@@ -12,7 +12,7 @@ from io import BytesIO
 
 from metaseed import MetaseedClient
 from metaseed.session.state import AppState
-from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_client
 
 from metaseed_hub.ui.helpers.entity_import import add_entities_in_order
 from metaseed_hub.ui.helpers.uploads import parse_workbook_sheets
@@ -31,7 +31,7 @@ def _workbook_bytes() -> bytes:
         parent_id=inv.id,
         skip_validation=True,
     )
-    workbook = build_workbook_from_facade(client.facade)
+    workbook = build_workbook_from_client(client)
     buffer = BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()
@@ -39,15 +39,15 @@ def _workbook_bytes() -> bytes:
 
 def _reimport(raw: bytes) -> list[dict]:
     state = AppState(profile="miappe", version="1.1")
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
     imported, errors = add_entities_in_order(
         state,
-        facade,
-        parse_workbook_sheets(raw, profile="miappe", version="1.1", facade=facade),
+        client,
+        parse_workbook_sheets(raw, profile="miappe", version="1.1", client=client),
         "Investigation",
     )
     assert imported == 2 and not errors, (imported, errors[:3])
-    return MetaseedClient.from_facade(facade).serialize()["entities"]
+    return client.serialize()["entities"]
 
 
 def test_the_tree_survives_the_round_trip() -> None:
@@ -73,11 +73,11 @@ def test_an_unmatched_parent_is_reported_not_flattened() -> None:
     reported success.
     """
     state = AppState(profile="miappe", version="1.1")
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
 
     imported, errors = add_entities_in_order(
         state,
-        facade,
+        client,
         {
             "Investigation": [{"unique_id": "0001", "title": "T"}],
             "Study": [

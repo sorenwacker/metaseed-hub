@@ -6,7 +6,9 @@ itself for a list of plain values and for a single entity, whose cells save
 through the record.
 """
 
-from typing import Any
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
 
 from metaseed.session.state import AppState, TreeNode
 from metaseed.web.tables import (
@@ -18,12 +20,15 @@ from metaseed.web.tables import (
     values_table,
 )
 
+if TYPE_CHECKING:
+    from metaseed import EntitySchema, FieldInfo, MetaseedClient
+
 __all__ = ["build_entity_form_context", "record_tables"]
 
 
 def build_entity_form_context(
     state: AppState,
-    helper: Any,
+    schema: EntitySchema,
     node_id: str | None = None,
     parent_id: str | None = None,
 ) -> dict[str, Any]:
@@ -31,35 +36,34 @@ def build_entity_form_context(
 
     Args:
         state: Application state containing nodes.
-        helper: Entity helper from facade.
+        schema: The entity type's schema, from the client.
         node_id: ID of the entity being edited (None for new entities).
         parent_id: ID of the parent entity (for nested entities).
 
     Returns:
         Dictionary with form context including fields and values.
     """
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
     # The note a label shows on hover: the one a table heading shows.
-    notes = field_notes(facade, helper.name)
+    notes = field_notes(client, schema.name)
 
     fields = []
-    for field_name in helper.all_fields:
-        info = helper.field_info(field_name)
-        field_type = info.get("type", "string")
-        is_nested = field_type in ("list", "entity") and info.get("items") is not None
+    for info in schema.fields:
+        field_type = info.type
+        is_nested = field_type in ("list", "entity") and info.items is not None
         fields.append(
             {
-                "name": field_name,
+                "name": info.name,
                 "type": field_type,
-                "required": info.get("required", False),
-                "description": info.get("description", ""),
-                "constraints": info.get("constraints"),
-                "item_type": info.get("items"),
+                "required": info.required,
+                "description": info.description,
+                "constraints": info.constraints,
+                "item_type": info.items,
                 "is_nested": is_nested,
-                "is_single_entity": field_type == "entity" and info.get("items") is not None,
+                "is_single_entity": field_type == "entity" and info.items is not None,
                 # The ontologies an OLS lookup searches.
-                "ontologies": info.get("ontologies"),
-                "note": notes.get(field_name, ""),
+                "ontologies": info.ontologies,
+                "note": notes.get(info.name, ""),
                 **_choices(info),
             }
         )
@@ -69,23 +73,21 @@ def build_entity_form_context(
     inherited: set[str] = set()
     if parent_id and parent_id in state.nodes_by_id:
         parent_type = state.nodes_by_id[parent_id].entity_type
-        inherited = set(table_columns(facade, helper.name, parent_type)["parent_id_fields"])
+        inherited = set(table_columns(client, schema.name, parent_type)["parent_id_fields"])
 
     simple = [f for f in fields if not f["is_nested"] and f["name"] not in inherited]
     nested_fields = [f for f in fields if f["is_nested"]]
 
     values: dict[str, object] = {}
     if node_id and node_id in state.nodes_by_id:
-        node = state.nodes_by_id[node_id]
-        if hasattr(node.instance, "model_dump"):
-            values = node.instance.model_dump(exclude_none=True)
+        values = dict(state.nodes_by_id[node_id].data)
 
     inline_tables = (
         record_tables(state, node_id, [f["name"] for f in nested_fields]) if node_id else {}
     )
 
     return {
-        "description": helper.description,
+        "description": schema.description,
         "required_fields": [f for f in simple if f["required"]],
         "optional_fields": [f for f in simple if not f["required"]],
         "nested_fields": nested_fields,
@@ -94,16 +96,16 @@ def build_entity_form_context(
     }
 
 
-def _choices(info: dict[str, Any]) -> dict[str, list[str]]:
-    """A field's allowed values and suggested values, from its ``field_info``.
+def _choices(info: FieldInfo) -> dict[str, list[str]]:
+    """A field's allowed values and suggested values, from its ``FieldInfo``.
 
     ``allowed_values`` is ``FieldSpec.allowed_values()``, the one list validation
     enforces, offered as a dropdown. ``suggestions`` are the field's ``options``,
     offered beside a text box that accepts any value (metaseed #776); a field
     with allowed values has no suggestions, since only those values are valid.
     """
-    allowed = [str(value) for value in info.get("allowed_values") or []]
-    suggestions = [] if allowed else [str(value) for value in info.get("options") or []]
+    allowed = [str(value) for value in info.allowed_values or []]
+    suggestions = [] if allowed else [str(value) for value in info.options or []]
     return {"allowed_values": allowed, "suggestions": suggestions}
 
 
@@ -124,14 +126,17 @@ def record_tables(
     node = state.nodes_by_id.get(node_id)
     if node is None:
         return {}
-    facade = state.get_or_create_facade()
-    held = (
-        node.instance.model_dump(exclude_none=True) if hasattr(node.instance, "model_dump") else {}
-    )
-    return {name: _record_table(facade, node, held.get(name), name) for name in field_names}
+    client = state.get_or_create_client()
+    # The profile once for all of them: each read of it is a copy (metaseed).
+    spec = client.profile_spec
+    return {
+        name: _record_table(client, spec, node, node.data.get(name), name) for name in field_names
+    }
 
 
-def _record_table(facade: Any, node: TreeNode, held: Any, field_name: str) -> dict[str, Any]:
+def _record_table(
+    client: MetaseedClient, spec: Any, node: TreeNode, held: Any, field_name: str
+) -> dict[str, Any]:
     """One field's table with the rows the hub stores for it.
 
     A list of plain values and a single entity are held on the record itself,
@@ -141,7 +146,7 @@ def _record_table(facade: Any, node: TreeNode, held: Any, field_name: str) -> di
     kept with values validation refuses can have them, are shown as values, so
     they can be read and corrected.
     """
-    table: dict[str, Any] = inline_table(facade, node.entity_type, field_name, [])
+    table: dict[str, Any] = inline_table(client, node.entity_type, field_name, [], spec=spec)
     if table["error"]:
         return table
     if table["kind"] == "values":

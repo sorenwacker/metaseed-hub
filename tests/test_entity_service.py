@@ -206,7 +206,7 @@ class TestEntityServiceWithDraftSpec:
         await session.refresh(dataset)
 
         # With SET NULL, the dataset now has spec_draft_id=None but profile="temp"
-        # Since it's a non-builtin profile with no spec_draft_id, facade creation fails
+        # Since it's a non-builtin profile with no spec_draft_id, client creation fails
         service = EntityService(session, dataset)
 
         # This should fail since profile "temp" doesn't exist as built-in
@@ -409,11 +409,10 @@ class TestEntityServiceWithBuiltinProfile:
 
         assert state is not None
         assert state.profile == "miappe"
-        assert service.facade is not None
+        assert service.client is not None
 
         # Verify we can access built-in entity types
-        helper = service.get_helper("Investigation")
-        assert helper is not None
+        assert service.get_schema("Investigation").name == "Investigation"
 
 
 class TestEntityServiceDelete:
@@ -525,7 +524,7 @@ class TestEntityServiceUpdate:
         # Verify update
         state = service.state
         node = state.nodes_by_id[node_id]
-        assert node.instance.title == "Updated Title"
+        assert node.data["title"] == "Updated Title"
 
 
 class TestEntityServiceVersionHistory:
@@ -896,7 +895,7 @@ class TestEntityServiceSaveDelegation:
 class TestEntityServiceUsesTheSingleLoadPath:
     """ensure_state delegates to the canonical write-path load.
 
-    EntityService reimplemented ensure_dataset_facade — same spec resolution,
+    EntityService reimplemented load_dataset_state — same spec resolution,
     same envelope unwrapping, fixes landing twice — and loaded STRICTLY, so a
     dataset with one unplaceable stored node opened in the editor (permissive
     path) but failed every entity route with a different error. One load

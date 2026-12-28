@@ -1,9 +1,12 @@
 """Bounded reading and parsing of uploaded files."""
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from fastapi import HTTPException, UploadFile
 from metaseed.workbook.reader import workbook_to_payload
+
+if TYPE_CHECKING:
+    from metaseed import MetaseedClient
 
 # Upper bound on an uploaded import file, enforced in the app rather than relying
 # on the reverse proxy alone. A bare ``await file.read()`` loads the whole upload
@@ -36,7 +39,7 @@ async def read_upload_capped(file: UploadFile, max_bytes: int = MAX_UPLOAD_BYTES
 
 
 def parse_workbook_sheets(
-    content: bytes, *, profile: str, version: str, facade: Any
+    content: bytes, *, profile: str, version: str, client: "MetaseedClient"
 ) -> dict[str, list[dict[str, Any]]]:
     """Parse an exported ``.xlsx`` workbook into ``{entity_type: [row dicts]}``.
 
@@ -51,7 +54,7 @@ def parse_workbook_sheets(
         content: The raw workbook bytes.
         profile: Profile the dataset belongs to; the workbook does not carry it.
         version: Profile version, for the same reason.
-        facade: The profile facade, used to know each sheet's entity type.
+        client: A client of the profile, used to know each sheet's entity type.
 
     Returns:
         Mapping of entity type to its row payloads, in workbook order.
@@ -60,7 +63,7 @@ def parse_workbook_sheets(
         ValueError: If the file is not a readable workbook, or no sheet matches
             an entity type of the profile.
     """
-    payload = workbook_to_payload(content, profile=profile, version=version, facade=facade)
+    payload = workbook_to_payload(content, profile=profile, version=version, client=client)
     by_type: dict[str, list[dict[str, Any]]] = {}
     for entity in payload["entities"]:
         by_type.setdefault(str(entity["_type"]), []).append(entity)

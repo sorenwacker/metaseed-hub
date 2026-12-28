@@ -28,7 +28,7 @@ from typing import Any
 import yaml
 from metaseed.profiles import ProfileFactory
 from metaseed.session.state import AppState
-from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_client
 
 from metaseed_hub.ui.helpers import add_entities_in_order, parse_workbook_sheets
 from metaseed_hub.ui.helpers.entity_import import _child_types, _containment_order
@@ -39,21 +39,21 @@ from metaseed_hub.ui.routes.dataset.crud import find_example_dir
 EXAMPLE = find_example_dir("ena", "1.0") / "arabidopsis-drought-rnaseq.yaml"
 
 
-def _ena_facade() -> Any:
-    facade = ProfileFactory().create("ena", "1.0")
-    facade.load_nested(copy.deepcopy(yaml.safe_load(EXAMPLE.read_text())), "Study")
-    return facade
+def _ena_client() -> Any:
+    client = ProfileFactory().create("ena", "1.0")
+    client.load_nested(copy.deepcopy(yaml.safe_load(EXAMPLE.read_text())), "Study")
+    return client
 
 
 def test_every_type_is_ordered_after_the_types_that_contain_it() -> None:
-    facade = _ena_facade()
-    order = _containment_order(facade, "Study")
+    client = _ena_client()
+    order = _containment_order(client, "Study")
     position = {entity_type: index for index, entity_type in enumerate(order)}
 
     violations = [
         f"{child} ({position[child]}) before its parent {parent} ({position[parent]})"
         for parent in order
-        for child in sorted(_child_types(facade, parent))
+        for child in sorted(_child_types(client, parent))
         if child in position and position[child] < position[parent]
     ]
 
@@ -62,7 +62,7 @@ def test_every_type_is_ordered_after_the_types_that_contain_it() -> None:
 
 def test_a_type_reachable_through_two_parents_follows_the_later_one() -> None:
     """ENA's File is contained by Analysis and by Run; it must follow both."""
-    order = _containment_order(_ena_facade(), "Study")
+    order = _containment_order(_ena_client(), "Study")
 
     assert order.index("File") > order.index("Run")
     assert order.index("File") > order.index("Analysis")
@@ -70,25 +70,25 @@ def test_a_type_reachable_through_two_parents_follows_the_later_one() -> None:
 
 def test_every_declared_type_still_appears_exactly_once() -> None:
     """Reordering must not drop a type, or its rows import as unknown."""
-    facade = _ena_facade()
-    order = _containment_order(facade, "Study")
+    client = _ena_client()
+    order = _containment_order(client, "Study")
 
-    assert sorted(order) == sorted(facade.entities)
+    assert sorted(order) == sorted(client.list_entity_types())
     assert len(order) == len(set(order))
 
 
 def test_an_excel_round_trip_keeps_every_file_under_its_run() -> None:
     """The symptom: 12 File rows re-rooted, reported and then ignored."""
-    facade = _ena_facade()
+    client = _ena_client()
     buffer = BytesIO()
-    build_workbook_from_facade(facade).save(buffer)
+    build_workbook_from_client(client).save(buffer)
 
     state = AppState(profile="ena", version="1.0")
-    reloaded = state.get_or_create_facade()
+    reloaded = state.get_or_create_client()
     _imported, errors = add_entities_in_order(
         state,
         reloaded,
-        parse_workbook_sheets(buffer.getvalue(), profile="ena", version="1.0", facade=reloaded),
+        parse_workbook_sheets(buffer.getvalue(), profile="ena", version="1.0", client=reloaded),
         "Study",
     )
 
@@ -99,17 +99,17 @@ def test_the_round_trip_keeps_the_containment_edges() -> None:
     """A re-rooted File still drew a reference edge, so the loss was invisible
     in the picture. Count the containment edges, which is what actually broke."""
 
-    facade = _ena_facade()
-    before = facade.to_graph()
+    client = _ena_client()
+    before = client.to_graph()
     buffer = BytesIO()
-    build_workbook_from_facade(facade).save(buffer)
+    build_workbook_from_client(client).save(buffer)
 
     state = AppState(profile="ena", version="1.0")
-    reloaded = state.get_or_create_facade()
+    reloaded = state.get_or_create_client()
     add_entities_in_order(
         state,
         reloaded,
-        parse_workbook_sheets(buffer.getvalue(), profile="ena", version="1.0", facade=reloaded),
+        parse_workbook_sheets(buffer.getvalue(), profile="ena", version="1.0", client=reloaded),
         "Study",
     )
     after = reloaded.to_graph()

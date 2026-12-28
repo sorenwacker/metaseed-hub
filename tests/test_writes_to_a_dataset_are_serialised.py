@@ -28,8 +28,8 @@ from metaseed_hub.mcp import _editing
 from metaseed_hub.models import Dataset, DatasetVersion, User
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers.dataset_state import (
-    ensure_dataset_facade,
-    ensure_dataset_facade_for_write,
+    load_dataset_state,
+    load_dataset_state_for_write,
     save_dataset_state,
 )
 from metaseed_hub.ui.helpers.tree import add_entity_node, update_entity_node
@@ -65,7 +65,7 @@ async def investigation(session: AsyncSession) -> tuple[str, str, str]:
     session.add(dataset)
     await session.commit()
 
-    state = await ensure_dataset_facade_for_write(dataset, session)
+    state = await load_dataset_state_for_write(dataset, session)
     node = add_entity_node(state, "Investigation", {"unique_id": "INV-1", "title": "original"})
     await save_dataset_state(session, dataset, state, None)
     return dataset.id, node.id, user.id
@@ -99,12 +99,11 @@ async def _browser_edit(
     """What every table route does: load for writing, change one field, save."""
     async with maker() as s:
         dataset = (await s.execute(select(Dataset).where(Dataset.id == dataset_id))).scalar_one()
-        state = await ensure_dataset_facade_for_write(dataset, s)
+        state = await load_dataset_state_for_write(dataset, s)
         node = state.nodes_by_id[node_id]
-        helper = state.get_or_create_facade().require_helper(node.entity_type)
-        values = node.instance.model_dump(exclude_none=True)
+        values = dict(node.data)
         values[field] = value
-        update_entity_node(state, node_id, values, helper)
+        update_entity_node(state, node_id, values)
         await save_dataset_state(s, dataset, state, None)
 
 
@@ -186,12 +185,12 @@ async def test_the_unlocked_loader_is_still_what_reads_use(
     dataset = (await session.execute(select(Dataset).where(Dataset.id == dataset_id))).scalar_one()
     source = STATE_MODULE.read_text(encoding="utf-8")
     plain = source[
-        source.index("async def ensure_dataset_facade(") : source.index(
-            "async def ensure_dataset_facade_for_write("
+        source.index("async def load_dataset_state(") : source.index(
+            "async def load_dataset_state_for_write("
         )
     ]
 
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
 
     assert state.nodes_by_id
     assert "with_for_update" not in plain and "lock_dataset_for_write" not in plain
@@ -200,7 +199,7 @@ async def test_the_unlocked_loader_is_still_what_reads_use(
 # --- gate ---------------------------------------------------------------------
 
 SAVES = {"save_dataset_state", "record_version"}
-LOCKS = {"lock_dataset_for_write", "ensure_dataset_facade_for_write"}
+LOCKS = {"lock_dataset_for_write", "load_dataset_state_for_write"}
 STATE_PARAMS = {"state", "dataset_state"}
 
 
@@ -269,7 +268,7 @@ def test_every_saver_holds_the_dataset_lock() -> None:
         if calls & SAVES and not (calls & LOCKS) and not (params & STATE_PARAMS)
     ]
     assert not offenders, (
-        "saves without lock_dataset_for_write/ensure_dataset_facade_for_write:\n"
+        "saves without lock_dataset_for_write/load_dataset_state_for_write:\n"
         + "\n".join(offenders)
     )
 

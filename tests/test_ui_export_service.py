@@ -1,7 +1,7 @@
-"""The graph and workbook the hub serves are metaseed's, over a facade.
+"""The graph and workbook the hub serves are metaseed's, over a client.
 
 The hub kept its own ``build_graph``, ``export_to_bytes`` and
-``generate_filename`` until #397; it now calls ``ProfileFacade.to_graph`` and
+``generate_filename`` until #397; it now calls ``MetaseedClient.to_graph`` and
 ``metaseed.workbook.export.workbook_bytes``. These tests pin what the hub's
 templates and download routes rely on from them. The download's name is
 checked at the routes, in ``tests/test_yaml_export.py``.
@@ -10,12 +10,12 @@ checked at the routes, in ``tests/test_yaml_export.py``.
 from io import BytesIO
 
 from metaseed import MetaseedClient
-from metaseed.workbook.export import build_workbook_from_facade, workbook_bytes
+from metaseed.workbook.export import build_workbook_from_client, workbook_bytes
 from openpyxl import load_workbook
 
 
-def _facade_with_tree():
-    """A miappe facade holding Investigation -> Study."""
+def _client_with_tree():
+    """A miappe client holding Investigation -> Study."""
     client = MetaseedClient("miappe", "1.1")
     inv = client.create_entity(
         "Investigation", {"unique_id": "inv-1", "title": "Trial"}, skip_validation=True
@@ -26,32 +26,32 @@ def _facade_with_tree():
         parent_id=inv.id,
         skip_validation=True,
     )
-    return client.facade
+    return client
 
 
 def test_the_graph_has_nodes_edges_and_full_entity_type_legend() -> None:
-    facade = _facade_with_tree()
+    client = _client_with_tree()
 
-    graph = facade.to_graph()
+    graph = client.to_graph()
 
     assert len(graph["nodes"]) == 2
     # One containment edge; a dashed reference edge may draw the parent link too.
     assert len([e for e in graph["edges"] if not e.get("dashes")]) == 1
     # The legend lists every type the profile defines, not only instantiated ones.
-    assert graph["entity_types"] == facade.entities
+    assert graph["entity_types"] == client.list_entity_types()
     assert "Person" in graph["entity_types"]
 
 
 def test_export_creates_sheet_per_entity_type_with_rows() -> None:
-    facade = _facade_with_tree()
+    client = _client_with_tree()
 
-    workbook = load_workbook(BytesIO(workbook_bytes(facade)))
+    workbook = load_workbook(BytesIO(workbook_bytes(client)))
 
-    assert set(facade.entities) <= set(workbook.sheetnames)
+    assert set(client.list_entity_types()) <= set(workbook.sheetnames)
     inv_sheet = workbook["Investigation"]
     header = [cell.value for cell in inv_sheet[1]]
     # The root is held by nothing, so its sheet has no Belongs to column.
-    assert header == list(facade.require_helper("Investigation").all_fields)
+    assert header == list(client.get_entity_schema("Investigation").all_field_names)
     row = dict(zip(header, [cell.value for cell in inv_sheet[2]], strict=True))
     assert row["unique_id"] == "inv-1"
     assert row["title"] == "Trial"
@@ -70,7 +70,7 @@ def test_a_heading_note_says_what_a_valid_value_is() -> None:
     # The note is metaseed's (0.53.0); the hub's part is to run a version that
     # writes it, so a person filling in a downloaded sheet sees the pattern and
     # the rules before import rather than in the validation report after it.
-    workbook = load_workbook(BytesIO(workbook_bytes(_facade_with_tree())))
+    workbook = load_workbook(BytesIO(workbook_bytes(_client_with_tree())))
 
     headings = {cell.value: cell for cell in workbook["Study"][1]}
     note = headings["start_date"].comment.text.splitlines()
@@ -94,7 +94,7 @@ def test_export_includes_entities_embedded_in_nested_list_fields() -> None:
         skip_validation=True,
     )
 
-    workbook = load_workbook(BytesIO(workbook_bytes(client.facade)))
+    workbook = load_workbook(BytesIO(workbook_bytes(client)))
 
     person_sheet = workbook["Person"]
     header = [cell.value for cell in person_sheet[1]]
@@ -110,7 +110,7 @@ def test_export_neutralizes_formula_injection() -> None:
         skip_validation=True,
     )
 
-    workbook = load_workbook(BytesIO(workbook_bytes(client.facade)))
+    workbook = load_workbook(BytesIO(workbook_bytes(client)))
 
     sheet = workbook["Investigation"]
     header = [cell.value for cell in sheet[1]]
@@ -124,8 +124,8 @@ class TestEveryCellIsText:
     trip byte for byte, so every data cell is text."""
 
     def test_data_cells_are_text_formatted_strings(self) -> None:
-        facade = _facade_with_tree()
-        wb = build_workbook_from_facade(facade)
+        client = _client_with_tree()
+        wb = build_workbook_from_client(client)
         ws = wb["Investigation"]
         cells = [c for row in ws.iter_rows(min_row=2) for c in row]
         assert cells, "no data rows were written"

@@ -433,7 +433,7 @@ class TestSpecFieldMarkers:
     ) -> None:
         """The point of the marker: it must beat the positional convention that
         would otherwise pick the first field."""
-        from metaseed.facade.core import ProfileFacade
+        from metaseed import MetaseedClient
 
         from metaseed_hub.ui.spec_builder.state import state_from_stored
 
@@ -448,8 +448,8 @@ class TestSpecFieldMarkers:
         stored = await _spec_of("Identified")
         spec = state_from_stored({"spec": stored}).spec
         assert spec is not None
-        facade = ProfileFacade(spec.name, spec.version, spec=spec)
-        assert facade.require_helper("Sample").identifier_field == "accession"
+        client = MetaseedClient.from_spec(spec)
+        assert client.get_entity_schema("Sample").identifier_field == "accession"
 
     async def test_an_invalid_marker_value_is_refused_and_changes_nothing(
         self, server, session: AsyncSession

@@ -14,7 +14,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state
 from metaseed_hub.ui.services.exceptions import DatasetDataLoadError
 from tests.factories import make_dataset, make_tenant
 
@@ -35,7 +35,7 @@ async def test_a_missing_profile_version_is_named_in_the_refusal(
     await session.commit()
 
     with pytest.raises(DatasetDataLoadError) as exc_info:
-        await ensure_dataset_facade(dataset, session)
+        await load_dataset_state(dataset, session)
 
     message = str(exc_info.value)
     assert "miappe" in message and "99.0" in message, message

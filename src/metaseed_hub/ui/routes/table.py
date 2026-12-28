@@ -4,7 +4,7 @@ Handles CRUD operations for inline entity tables and primitive lists.
 """
 
 import logging
-from typing import Annotated, Any
+from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
@@ -23,13 +23,16 @@ from metaseed_hub.models import Dataset
 from metaseed_hub.ui.dependencies import OptionalUser, get_dataset_state_for_mutation
 from metaseed_hub.ui.forms import parse_form_field
 from metaseed_hub.ui.helpers import record_tables, save_dataset_state
-from metaseed_hub.ui.helpers.tree import add_entity_node, update_entity_node
+from metaseed_hub.ui.helpers.tree import add_entity_node, record_values, update_entity_node
 from metaseed_hub.ui.render import render_template
 from metaseed_hub.ui.routes.table_rows import (
     _addresses_an_item,
     _get_default_values,
     _handle_primitive_list_row,
 )
+
+if TYPE_CHECKING:
+    from metaseed import EntitySchema
 
 router = APIRouter(tags=["table"])
 
@@ -64,21 +67,16 @@ async def add_table_row(
         return HTMLResponse("<tr><td>Parent entity not found</td></tr>")
 
     parent_node = state.nodes_by_id[parent_node_id]
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
 
-    if facade is None:
-        logger.error("add_table_row: facade is None")
-        return HTMLResponse("<tr><td>Error: Could not load profile</td></tr>")
-
-    try:
-        parent_helper = facade.require_helper(parent_node.entity_type)
-    except ValueError:
+    parent_schema = client.find_entity_schema(parent_node.entity_type)
+    if parent_schema is None:
         return HTMLResponse("<tr><td>Unknown entity type</td></tr>")
-    if field_name not in set(parent_helper.all_fields):
-        # field_info raises KeyError for a name the entity does not have.
+    if field_name not in set(parent_schema.all_field_names):
+        # inline_table raises KeyError for a name the entity does not have.
         return HTMLResponse("<tr><td>Invalid field</td></tr>")
     # What the field holds is metaseed's answer, the one its table is built by.
-    shape = inline_table(facade, parent_node.entity_type, field_name, [])
+    shape = inline_table(client, parent_node.entity_type, field_name, [])
     nested_type = shape["nested_entity_type"]
     if not nested_type:
         return HTMLResponse("<tr><td>Invalid field</td></tr>")
@@ -88,9 +86,9 @@ async def add_table_row(
     if shape["kind"] == "values":
         row_idx, current_list = _handle_primitive_list_row(parent_node, field_name)
 
-        update_data = parent_node.instance.model_dump(exclude_none=True)
+        update_data = record_values(parent_node)
         update_data[field_name] = current_list
-        update_entity_node(state, parent_node_id, update_data, parent_helper)
+        update_entity_node(state, parent_node_id, update_data)
 
         await save_dataset_state(session, dataset, state, user)
 
@@ -102,7 +100,7 @@ async def add_table_row(
             parent_node_id,
         )
 
-    nested_helper = facade.require_helper(nested_type)
+    nested_schema = client.get_entity_schema(nested_type)
 
     return await _add_entity_list_row(
         request,
@@ -113,7 +111,7 @@ async def add_table_row(
         parent_node_id,
         field_name,
         nested_type,
-        nested_helper,
+        nested_schema,
         user,
     )
 
@@ -149,7 +147,7 @@ async def _add_entity_list_row(
     parent_node_id: str,
     field_name: str,
     nested_type: str,
-    nested_helper: Any,
+    nested_schema: "EntitySchema",
     user: OptionalUser,
 ) -> Response:
     """Append a default child entity to an entity-list field and return its row HTML.
@@ -160,26 +158,27 @@ async def _add_entity_list_row(
     """
     parent_node = state.nodes_by_id[parent_node_id]
 
-    facade = state.get_or_create_facade()
-    parent_data = parent_node.instance.model_dump(exclude_none=True) if parent_node.instance else {}
+    client = state.get_or_create_client()
+    parent_data = dict(parent_node.data)
     child_node = add_entity_node(
         state,
         nested_type,
         {
-            **_get_default_values(nested_helper),
+            **_get_default_values(nested_schema),
             # The columns naming the parent, by what they reference (metaseed).
-            **parent_reference_values(facade, parent_node.entity_type, parent_data, nested_type),
+            **parent_reference_values(client, parent_node.entity_type, parent_data, nested_type),
         },
         parent_id=parent_node_id,
-        helper=nested_helper,
     )
+    # The snapshot was rebuilt by the write: read the parent again.
+    parent_node = state.nodes_by_id[parent_node_id]
     await save_dataset_state(session, dataset, state, user)
 
     rows = stored_rows(parent_node, field_name, nested_type)
     row = next(row for row in rows if row["_node_id"] == child_node.id)
     return _new_row(
         request,
-        inline_table(facade, parent_node.entity_type, field_name, [row]),
+        inline_table(client, parent_node.entity_type, field_name, [row]),
         dataset_id,
         parent_node_id,
     )
@@ -201,22 +200,19 @@ async def update_table_cell(
         return HTMLResponse(status_code=404)
 
     node = state.nodes_by_id[node_id]
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
 
-    try:
-        helper = facade.require_helper(node.entity_type)
-    except ValueError:
+    schema = client.find_entity_schema(node.entity_type)
+    if schema is None:
         return HTMLResponse(status_code=400)
 
     form_data = await request.form()
 
     # Get current values
-    current_values = {}
-    if hasattr(node.instance, "model_dump"):
-        current_values = node.instance.model_dump(exclude_none=True)
+    current_values = record_values(node)
 
     # Update with new values from form
-    valid_fields = set(helper.all_fields)
+    valid_fields = set(schema.all_field_names)
     for field_name, raw_value in form_data.items():
         if field_name.startswith("_"):
             continue
@@ -235,8 +231,7 @@ async def update_table_cell(
             continue
 
         raw_str = str(raw_value)
-        info = helper.field_info(field_name)
-        field_type = info.get("type", "string")
+        field_type = schema.field(field_name).type
 
         # Reuse the shared coercion helper, which falls back to the raw string on
         # a bad numeric value instead of letting ValueError 500 the request.
@@ -245,7 +240,7 @@ async def update_table_cell(
         except ValueError:
             current_values[field_name] = raw_str
 
-    update_entity_node(state, node_id, current_values, helper)
+    update_entity_node(state, node_id, current_values)
     await save_dataset_state(session, dataset, state, user)
 
     return Response(
@@ -275,11 +270,10 @@ async def update_primitive_list_item(
         return HTMLResponse(status_code=404)
 
     node = state.nodes_by_id[node_id]
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
 
-    try:
-        helper = facade.require_helper(node.entity_type)
-    except ValueError:
+    schema = client.find_entity_schema(node.entity_type)
+    if schema is None:
         return HTMLResponse(status_code=400)
 
     # Get form data
@@ -287,11 +281,9 @@ async def update_primitive_list_item(
     new_value = str(form_data.get("value", ""))
 
     # Get current values and update the list
-    current_values = {}
-    if hasattr(node.instance, "model_dump"):
-        current_values = node.instance.model_dump(exclude_none=True)
+    current_values = record_values(node)
 
-    if field_name not in set(helper.all_fields):
+    if field_name not in set(schema.all_field_names):
         return HTMLResponse(status_code=400)
 
     current_list = current_values.get(field_name, []) or []
@@ -300,7 +292,7 @@ async def update_primitive_list_item(
     current_list[idx] = new_value
     current_values[field_name] = current_list
 
-    update_entity_node(state, node_id, current_values, helper)
+    update_entity_node(state, node_id, current_values)
 
     # Save to database
     await save_dataset_state(session, dataset, state, user)
@@ -324,13 +316,11 @@ def _inline_table_fragment(
     table is the smallest thing that is still correct.
     """
     node = state.nodes_by_id[node_id]
-    facade = state.get_or_create_facade()
-    helper = facade.require_helper(node.entity_type)
-    info = helper.field_info(field_name)
+    info = state.get_or_create_client().get_entity_schema(node.entity_type).field(field_name)
     field = {
         "name": field_name,
-        "type": info.get("type", "string"),
-        "item_type": info.get("items"),
+        "type": info.type,
+        "item_type": info.items,
         "is_nested": True,
     }
     inline_tables = record_tables(state, node_id, [field_name])
@@ -369,19 +359,16 @@ async def delete_primitive_list_item(
         return HTMLResponse(status_code=404)
 
     node = state.nodes_by_id[node_id]
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
 
-    try:
-        helper = facade.require_helper(node.entity_type)
-    except ValueError:
+    schema = client.find_entity_schema(node.entity_type)
+    if schema is None:
         return HTMLResponse(status_code=400)
 
     # Get current values and remove from list
-    current_values = {}
-    if hasattr(node.instance, "model_dump"):
-        current_values = node.instance.model_dump(exclude_none=True)
+    current_values = record_values(node)
 
-    if field_name not in set(helper.all_fields):
+    if field_name not in set(schema.all_field_names):
         return HTMLResponse(status_code=400)
 
     current_list = current_values.get(field_name, []) or []
@@ -390,7 +377,7 @@ async def delete_primitive_list_item(
     current_list.pop(idx)
     current_values[field_name] = current_list
 
-    update_entity_node(state, node_id, current_values, helper)
+    update_entity_node(state, node_id, current_values)
 
     # Save to database
     await save_dataset_state(session, dataset, state, user)
@@ -424,21 +411,19 @@ async def update_single_entity_field(
         return HTMLResponse(status_code=404)
 
     node = state.nodes_by_id[node_id]
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
 
-    try:
-        helper = facade.require_helper(node.entity_type)
-    except ValueError:
+    schema = client.find_entity_schema(node.entity_type)
+    if schema is None:
         return HTMLResponse(status_code=400)
 
-    # field_name is caller-controlled; field_info raises KeyError -> 500 for a
-    # name the entity does not have.
-    if field_name not in set(helper.all_fields):
+    # field_name is caller-controlled; schema.field raises KeyError -> 500 for
+    # a name the entity does not have.
+    if field_name not in set(schema.all_field_names):
         return HTMLResponse(status_code=400)
 
-    # Get field info to understand nested type
-    field_info = helper.field_info(field_name)
-    nested_type = field_info.get("items")
+    # The field's item type is the nested entity type
+    nested_type = schema.field(field_name).items
     if not nested_type:
         return HTMLResponse(status_code=400)
 
@@ -447,28 +432,25 @@ async def update_single_entity_field(
 
     # Build the nested entity data from form fields
     nested_data: dict[str, Any] = {}
-    try:
-        nested_helper = facade.require_helper(nested_type)
-        for fname in nested_helper.all_fields:
+    nested_schema = client.find_entity_schema(nested_type)
+    if nested_schema is not None:
+        for fname in nested_schema.all_field_names:
             if fname in form_data:
                 raw_value = str(form_data.get(fname, ""))
                 if raw_value:
-                    info = nested_helper.field_info(fname)
-                    ftype = info.get("type", "string")
+                    ftype = nested_schema.field(fname).type
                     try:
                         nested_data[fname] = parse_form_field(raw_value, ftype)
                     except ValueError:
                         nested_data[fname] = raw_value
-    except AttributeError:
+    else:
         # Nested type not found, just store raw form data
         for key, value in form_data.items():
             if not key.startswith("_") and value:
                 nested_data[key] = str(value)
 
     # Get current parent values and update the single entity field
-    current_values: dict[str, Any] = {}
-    if hasattr(node.instance, "model_dump"):
-        current_values = node.instance.model_dump(exclude_none=True)
+    current_values: dict[str, Any] = record_values(node)
 
     # Merge new values with existing nested field data (don't replace entirely)
     existing_nested = current_values.get(field_name, {}) or {}
@@ -478,7 +460,7 @@ async def update_single_entity_field(
     else:
         current_values[field_name] = nested_data
 
-    update_entity_node(state, node_id, current_values, helper)
+    update_entity_node(state, node_id, current_values)
 
     # Save to database
     await save_dataset_state(session, dataset, state, user)
@@ -512,28 +494,25 @@ async def delete_single_entity_field(
         return HTMLResponse(status_code=404)
 
     node = state.nodes_by_id[node_id]
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
 
-    try:
-        helper = facade.require_helper(node.entity_type)
-    except ValueError:
+    schema = client.find_entity_schema(node.entity_type)
+    if schema is None:
         return HTMLResponse(status_code=400)
 
-    # field_name reaches field_info when the cleared table is re-rendered
+    # field_name reaches schema.field when the cleared table is re-rendered
     # below, which raises KeyError -> 500 for a name the entity lacks.
-    if field_name not in set(helper.all_fields):
+    if field_name not in set(schema.all_field_names):
         return HTMLResponse(status_code=400)
 
     # Get current parent values and clear the single entity field
-    current_values: dict[str, Any] = {}
-    if hasattr(node.instance, "model_dump"):
-        current_values = node.instance.model_dump(exclude_none=True)
+    current_values: dict[str, Any] = record_values(node)
 
     # Remove the nested field
     if field_name in current_values:
         del current_values[field_name]
 
-    update_entity_node(state, node_id, current_values, helper)
+    update_entity_node(state, node_id, current_values)
 
     # Save to database
     await save_dataset_state(session, dataset, state, user)
@@ -567,7 +546,7 @@ async def lookup_entities(
     from fastapi.responses import JSONResponse
 
     from metaseed_hub.ui.dependencies import AuthRequiredError, get_dataset_for_user
-    from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade
+    from metaseed_hub.ui.helpers.dataset_state import load_dataset_state
 
     if user is None:
         # The dropdown is filled by fetch, so the refusal carries the sign-in
@@ -575,19 +554,18 @@ async def lookup_entities(
         raise AuthRequiredError(as_json=True)
 
     dataset = await get_dataset_for_user(dataset_id, session, user)
-    state = await ensure_dataset_facade(dataset, session)
-    facade = state.get_or_create_facade()
+    state = await load_dataset_state(dataset, session)
 
-    helper = facade.get_helper(entity_type)
-    if helper is None:
+    schema = state.get_or_create_client().find_entity_schema(entity_type)
+    if schema is None:
         return JSONResponse({"results": []})
 
-    identifier = getattr(helper, "identifier_field", None)
+    identifier = schema.identifier_field
     label_field = next(
         (
             candidate
             for candidate in ("title", "name", "description")
-            if candidate in getattr(helper, "all_fields", [])
+            if candidate in schema.all_field_names
         ),
         None,
     )
@@ -598,8 +576,8 @@ async def lookup_entities(
     for node in state.nodes_by_id.values():
         if node.entity_type != entity_type:
             continue
-        data = node.instance.model_dump() if hasattr(node.instance, "model_dump") else {}
-        value = str(data.get(identifier, "") or "")
+        data = node.data
+        value = str(data.get(identifier, "") or "") if identifier else ""
         if not value or value in seen:
             continue
         label = str(data.get(label_field, "") or "") if label_field else ""

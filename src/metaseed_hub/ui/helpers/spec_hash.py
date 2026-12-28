@@ -48,7 +48,7 @@ _SHORT_LENGTH = len(HASH_ALGORITHM) + 1 + SHORT_HASH_DIGITS
 async def dataset_profile_spec(session: AsyncSession, dataset: Dataset) -> ProfileSpec | None:
     """The specification the dataset's profile resolves to right now.
 
-    Resolves the same three ways ``ensure_dataset_facade`` does -- draft spec,
+    Resolves the same three ways ``load_dataset_state`` does -- draft spec,
     published spec, built-in profile -- so the hash compared on load is the hash
     of the specification actually used to load.
 

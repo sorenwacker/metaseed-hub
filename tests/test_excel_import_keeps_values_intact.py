@@ -23,7 +23,7 @@ from typing import Any
 
 from metaseed import MetaseedClient
 from metaseed.session.state import AppState
-from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_client
 
 from metaseed_hub.ui.helpers import add_entities_in_order, parse_workbook_sheets
 
@@ -53,20 +53,20 @@ def _workbook_bytes() -> bytes:
         skip_validation=True,
     )
     buffer = BytesIO()
-    build_workbook_from_facade(client.facade).save(buffer)
+    build_workbook_from_client(client).save(buffer)
     return buffer.getvalue()
 
 
-def _parsed(facade: Any) -> dict[str, list[dict[str, Any]]]:
-    return parse_workbook_sheets(_workbook_bytes(), profile="miappe", version="1.1", facade=facade)
+def _parsed(client: Any) -> dict[str, list[dict[str, Any]]]:
+    return parse_workbook_sheets(_workbook_bytes(), profile="miappe", version="1.1", client=client)
 
 
 def _reimported_study() -> dict[str, Any]:
     state = AppState(profile="miappe", version="1.1")
-    facade = state.get_or_create_facade()
-    imported, errors = add_entities_in_order(state, facade, _parsed(facade), "Investigation")
+    client = state.get_or_create_client()
+    imported, errors = add_entities_in_order(state, client, _parsed(client), "Investigation")
     assert imported == 2 and not errors, (imported, errors[:3])
-    entities = MetaseedClient.from_facade(facade).serialize()["entities"]
+    entities = client.serialize()["entities"]
     return next(e for e in entities if e["_type"] == "Study")
 
 
@@ -96,8 +96,8 @@ def test_reimporting_a_scalar_list_warns_about_nothing() -> None:
 def test_the_tree_still_survives_the_round_trip() -> None:
     """Parsing differently must not cost the import its parent links."""
     state = AppState(profile="miappe", version="1.1")
-    facade = state.get_or_create_facade()
-    add_entities_in_order(state, facade, _parsed(facade), "Investigation")
+    client = state.get_or_create_client()
+    add_entities_in_order(state, client, _parsed(client), "Investigation")
 
     parents = {
         node.entity_type: state.nodes_by_id[node.parent_id].entity_type

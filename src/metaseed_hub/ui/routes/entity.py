@@ -20,6 +20,7 @@ from metaseed_hub.ui.dependencies import (
 )
 from metaseed_hub.ui.forms import extract_entity_values
 from metaseed_hub.ui.helpers import build_entity_form_context
+from metaseed_hub.ui.helpers.tree import record_values
 from metaseed_hub.ui.render import init_templates as _init_render_templates
 from metaseed_hub.ui.render import render_template
 from metaseed_hub.ui.security import csrf_error_response, validate_csrf_or_error
@@ -56,11 +57,11 @@ async def dataset_entity_form(
         return HTMLResponse(f"<div class='error'>{escape(e.user_message)}</div>")
 
     try:
-        helper = service.get_helper(entity_type)
+        schema = service.get_schema(entity_type)
     except EntityServiceError as e:
         return HTMLResponse(f"<div class='error'>{escape(e.user_message)}</div>")
 
-    form_context = build_entity_form_context(state, helper, node_id, parent_id)
+    form_context = build_entity_form_context(state, schema, node_id, parent_id)
 
     return render_template(
         request=request,
@@ -106,19 +107,19 @@ async def dataset_entity_create(
 
     try:
         state = await service.ensure_state()
-        helper = service.get_helper(entity_type)
+        schema = service.get_schema(entity_type)
     except EntityServiceError as e:
-        logger.error(f"Failed to load dataset or facade for {entity_type}: {e.message}")
+        logger.error(f"Failed to load dataset or client for {entity_type}: {e.message}")
         return HTMLResponse(f"<div class='error'>{escape(e.user_message)}</div>")
 
     # Get existing values if updating
     existing_node = state.nodes_by_id.get(node_id) if node_id else None
     existing_values = None
-    if existing_node and hasattr(existing_node.instance, "model_dump"):
-        existing_values = existing_node.instance.model_dump(exclude_none=True)
+    if existing_node:
+        existing_values = record_values(existing_node)
 
     # Extract and type-convert form values
-    values = extract_entity_values(form_data, helper, existing_values)
+    values = extract_entity_values(form_data, schema, existing_values)
 
     # Create or update entity using service
     result = await service.create_or_update_entity(
@@ -129,7 +130,7 @@ async def dataset_entity_create(
     )
 
     if not result.success:
-        form_context = build_entity_form_context(state, helper, node_id, parent_id)
+        form_context = build_entity_form_context(state, schema, node_id, parent_id)
         form_context["values"] = values
         return render_template(
             request=request,
@@ -148,7 +149,7 @@ async def dataset_entity_create(
     is_update = node_id is not None and existing_node is not None
     success_msg = f"{entity_type} {'updated' if is_update else 'created'} successfully."
 
-    form_context = build_entity_form_context(state, helper, result.node_id, parent_id)
+    form_context = build_entity_form_context(state, schema, result.node_id, parent_id)
     form_context["values"] = values
 
     response = render_template(
@@ -196,18 +197,18 @@ async def dataset_entity_validate(
 
     try:
         state = await service.ensure_state()
-        helper = service.get_helper(entity_type)
+        schema = service.get_schema(entity_type)
     except EntityServiceError as e:
         return HTMLResponse(f"<div class='error-message'>{escape(e.user_message)}</div>")
 
     # Get existing values if validating existing entity
     existing_node = state.nodes_by_id.get(node_id) if node_id else None
     existing_values = None
-    if existing_node and hasattr(existing_node.instance, "model_dump"):
-        existing_values = existing_node.instance.model_dump(exclude_none=True)
+    if existing_node:
+        existing_values = record_values(existing_node)
 
     # Extract and type-convert form values
-    values = extract_entity_values(form_data, helper, existing_values)
+    values = extract_entity_values(form_data, schema, existing_values)
 
     # Validate without saving
     errors = await service.validate_entity(entity_type, values)
@@ -222,7 +223,10 @@ async def dataset_entity_validate(
     # The hub composes this request: it hands the check the configured sources
     # rather than the check looking them up (metaseed #697).
     verdicts = await run_in_threadpool(
-        check_entity_terms, helper.spec.fields, asked, get_term_source()
+        check_entity_terms,
+        state.get_or_create_client().profile_spec.entities[schema.name].fields,
+        asked,
+        get_term_source(),
     )
     # metaseed's rule from a verdict to a finding, the one its validators use:
     # a label where an identifier belongs, or a lookup service that did not
@@ -277,11 +281,11 @@ async def dataset_entity_edit(
     entity_type = node.entity_type
 
     try:
-        helper = service.get_helper(entity_type)
+        schema = service.get_schema(entity_type)
     except EntityServiceError as e:
         return HTMLResponse(f"<div class='error'>{escape(e.user_message)}</div>")
 
-    form_context = build_entity_form_context(state, helper, node_id, node.parent_id)
+    form_context = build_entity_form_context(state, schema, node_id, node.parent_id)
 
     return render_template(
         request=request,

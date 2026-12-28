@@ -13,7 +13,7 @@ from starlette.routing import Mount
 from metaseed_hub.auth import TokenUser
 from metaseed_hub.main import create_app
 from metaseed_hub.ui.dependencies import get_current_user_from_cookie
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade, save_dataset_state
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state, save_dataset_state
 
 _TOKEN = TokenUser(sub="kc-1", email="u@example.org", name="U", roles=[])
 
@@ -44,7 +44,7 @@ async def test_an_empty_dataset_says_so_on_its_card(ena_dataset, app_db) -> None
 async def test_a_card_counts_entities_and_names_the_types_on_hover(
     ena_dataset, app_db, session: AsyncSession
 ) -> None:
-    state = await ensure_dataset_facade(ena_dataset, session)
+    state = await load_dataset_state(ena_dataset, session)
     study = state.add_node("Study", {"alias": "study-1"}, skip_validation=True)
     for alias in ("s1", "s2"):
         state.add_node("Sample", {"alias": alias}, parent_id=study.id, skip_validation=True)

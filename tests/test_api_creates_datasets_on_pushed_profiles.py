@@ -26,7 +26,7 @@ from metaseed_hub.auth import TokenUser, get_current_user
 from metaseed_hub.database import get_session
 from metaseed_hub.models import Dataset
 from metaseed_hub.ui.dependencies import tenant_slug_for
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state
 from tests.factories import make_spec, make_spec_draft, make_tenant, make_user
 
 pytestmark = pytest.mark.asyncio
@@ -104,7 +104,7 @@ async def test_a_dataset_on_the_callers_draft_is_created_and_bound_to_it(
     assert response.status_code == 201, response.text
     stored = await _stored(session, response.json()["id"])
     assert stored.spec_draft_id == draft.id and stored.spec_id is None
-    state = await ensure_dataset_facade(stored, session)
+    state = await load_dataset_state(stored, session)
     assert [n.entity_type for n in state.nodes_by_id.values()] == ["Sample"]
 
 

@@ -1,18 +1,18 @@
-"""No hub module reads a private member of metaseed's engine, client or facade.
+"""No hub module reads a private member of metaseed's engine, client or client.
 
 metaseed ADR 008 (metaseed #484) gates this in both repositories: metaseed's
 suite scans metaseed, this one scans the hub.
 
-A host that reads ``facade._instances`` or ``helper._spec`` depends on how the
+A host that reads ``client._instances`` or ``helper._spec`` depends on how the
 engine stores a dataset, which no contract describes, and bypasses the copies
 the client makes so that a caller cannot change what the engine validates
 against. The public members cover every such read.
 
 Python has no static types to scan by, so the scan goes by the names the code
 holds an engine object under: an attribute starting with one underscore, read
-on ``facade``, ``graph``, ``client``, ``helper`` or a name ending in
-``_facade``, ``_graph``, ``_client`` or ``_helper``, or on an attribute of
-that name (``state.facade._spec``).
+on ``client``, ``graph``, ``client``, ``helper`` or a name ending in
+``_client``, ``_graph``, ``_client`` or ``_helper``, or on an attribute of
+that name (``state.client._spec``).
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import ast
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "metaseed_hub"
-HOLDERS = ("facade", "graph", "client", "helper")
+HOLDERS = ("client", "graph", "client", "helper")
 
 
 def _holds_an_engine_object(node: ast.expr) -> bool:
@@ -58,6 +58,6 @@ def test_no_module_reads_a_private_engine_member() -> None:
 
 
 def test_the_scan_sees_a_private_read_and_not_an_own_member() -> None:
-    source = "def f(self, state):\n    self._cache = 1\n    return state.facade._spec\n"
+    source = "def f(self, state):\n    self._cache = 1\n    return state.client._spec\n"
 
     assert _private_reads(source) == ["3: ._spec"]

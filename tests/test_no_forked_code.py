@@ -2,13 +2,13 @@
 
 The export was a fork: 194 lines holding the hub's own ``build_workbook``,
 ``_escape_formula`` and ``_format_cell_value``, comments copied verbatim,
-differing from metaseed's only in taking a facade where the library's took an
+differing from metaseed's only in taking a client where the library's took an
 application state object. It stayed correct and stopped improving — dropdowns
 for controlled vocabularies, cross-sheet reference pickers, tables, headings
 carrying their descriptions all landed in the library and reached the standalone
 application, while the hub kept exporting bare grids.
 
-The library now builds from a facade, which both applications hold, and the copy
+The library now builds from a client, which both applications hold, and the copy
 is gone. This gate is here so the next one is caught while it is one function
 long, in the same spirit as the template gate next door.
 """
@@ -34,7 +34,7 @@ LIBRARY_FUNCTIONS = frozenset(
         "_format_cell_value",
         "_status",
         "_version_key",
-        "build_workbook_from_facade",
+        "build_workbook_from_client",
         "collect_entities_by_type",
         "version_key",
         "version_sort_key",
@@ -67,7 +67,7 @@ NOT_A_COPY: dict[str, str] = {
 }
 
 #: Copies of library functions not yet removed, each with its issue. The
-#: library's versions take the standalone application's state, not a facade.
+#: library's versions take the standalone application's state, not a client.
 KNOWN_COPIES: dict[str, str] = {}
 
 
@@ -205,7 +205,7 @@ def test_the_export_delegates_rather_than_duplicating() -> None:
     """The hub's export module is a filename and a delegation, nothing more."""
     source = (HUB_SRC / "ui/services/export.py").read_text()
 
-    assert "build_workbook_from_facade" in source, (
+    assert "build_workbook_from_client" in source, (
         "the hub no longer delegates the workbook to the library"
     )
     assert "number_format" not in source, (
@@ -216,7 +216,7 @@ def test_the_export_delegates_rather_than_duplicating() -> None:
 # Templates that draw a *specification's* structure -- its entity definitions
 # and the containment fields between them -- rather than a dataset's entities.
 # Different data and a different picture: metaseed's graph.js renders the
-# `{nodes, edges, entity_types}` a dataset facade produces, and has nothing to
+# `{nodes, edges, entity_types}` a dataset client produces, and has nothing to
 # say about a spec that has no instances yet. They are not copies of it.
 DRAW_A_SPECIFICATION_NOT_A_DATASET = {
     "spec_builder/view.html",

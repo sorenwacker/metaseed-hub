@@ -290,7 +290,7 @@ def _one_empty_investigation() -> dict:
     """A dataset in the shape the hub stores, holding one incomplete entity.
 
     Built through metaseed rather than hand-written, so the test cannot drift
-    from the serialization the facade actually loads.
+    from the serialization the client actually loads.
     """
     from metaseed import MetaseedClient
 
@@ -408,7 +408,7 @@ class TestSaveGoesThroughTheCanonicalWritePath:
     """save_dataset wrote the raw payload straight into the row: no spec-hash
     stamp, no tree envelope, and a node the profile cannot place stored
     silently — every invariant the browser's save path keeps, skipped. The
-    payload is now loaded through the same facade and saved through
+    payload is now loaded through the same client and saved through
     save_dataset_state, and a payload with unloadable nodes is refused with
     the node named rather than stored and lost on the next load."""
 

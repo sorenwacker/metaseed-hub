@@ -26,7 +26,7 @@ from tests.conftest import app_templates
 def test_only_the_identifier_is_given() -> None:
     client = MetaseedClient("miappe", "1.2")
 
-    defaults = _get_default_values(client.facade.get_helper("Study"))
+    defaults = _get_default_values(client.get_entity_schema("Study"))
 
     assert list(defaults) == ["unique_id"]
     assert defaults["unique_id"], "a new row needs an identity"
@@ -43,7 +43,7 @@ async def test_a_new_row_names_its_parent_and_nothing_is_fabricated(
     client = MetaseedClient("miappe", "1.2")
     inv = client.create_entity("Investigation", {"unique_id": "INV-1", "title": "T"})
     state = AppState()
-    state.profile, state.version, state.facade = "miappe", "1.2", client.facade
+    state.profile, state.version, state.client = "miappe", "1.2", client
     state.invalidate_cache()
     init_templates(app_templates())
     monkeypatch.setattr(table_routes, "save_dataset_state", _saves)
@@ -58,7 +58,7 @@ async def test_a_new_row_names_its_parent_and_nothing_is_fabricated(
         session=None,
     )
 
-    values = state.nodes_by_id[inv.id].children[-1].instance.model_dump(exclude_none=True)
+    values = dict(state.nodes_by_id[inv.id].children[-1].data)
     assert values.get("investigation_id") == "INV-1"
     fabricated = {
         k: v
