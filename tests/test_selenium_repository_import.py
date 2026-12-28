@@ -2,12 +2,16 @@
 
 The requests behind the tab are tested without a browser. What only a browser
 shows is whether the tab opens and whether htmx sends the form, with the
-button that was pressed, so the answer appears on the page. The list sent here
-is one the hub refuses before fetching anything: no repository is contacted
-and no dataset is created.
+button that was pressed, so the answer appears on the page. The first test
+sends a list the hub refuses before fetching anything. The second imports one
+real ENA study as a job and follows its panel to the end; when the job is still
+running at the end of the wait, it reports the job's row and how long ENA takes
+to answer at that moment.
 """
 
 from __future__ import annotations
+
+from typing import Any
 
 import pytest
 
@@ -74,10 +78,64 @@ def _remove_outright(*, names: tuple[str, ...] = (), ids: tuple[str, ...] = ()) 
     return asyncio.run(_run())
 
 
+def _why_still_running(job_id: str) -> str:
+    """The job's row, and how long ENA takes now to answer the request the importer
+    makes first, so a slow ENA is told apart from a job that stopped in the hub."""
+    import asyncio
+    import time
+
+    import httpx
+    from metaseed.ena.client import PORTAL_FILEREPORT
+    from sqlalchemy import select
+    from sqlalchemy.ext.asyncio import create_async_engine
+
+    from metaseed_hub.config import get_settings
+    from metaseed_hub.models import ImportJob
+
+    async def _job() -> dict[str, Any] | None:
+        engine = create_async_engine(get_settings().database_url)
+        try:
+            async with engine.connect() as connection:
+                row = (
+                    await connection.execute(
+                        select(
+                            ImportJob.status,
+                            ImportJob.outcomes,
+                            ImportJob.created_at,
+                            ImportJob.finished_at,
+                        ).where(ImportJob.id == job_id)
+                    )
+                ).first()
+                return dict(row._mapping) if row else None
+        finally:
+            await engine.dispose()
+
+    parts = []
+    # Each part is reported even if the other cannot be read.
+    try:
+        parts.append(f"job: {asyncio.run(_job())}")
+    except Exception as exc:  # noqa: BLE001
+        parts.append(f"job: could not be read ({type(exc).__name__}: {exc})")
+    params = {
+        "accession": "PRJDA51199",
+        "result": "read_run",
+        "fields": "all",
+        "format": "json",
+        "limit": "0",
+    }
+    start = time.monotonic()
+    try:
+        status = str(httpx.get(PORTAL_FILEREPORT, params=params, timeout=60).status_code)
+    except httpx.HTTPError as exc:
+        status = f"{type(exc).__name__}: {exc}"
+    parts.append(f"ENA now: {status} after {time.monotonic() - start:.1f} s")
+    return "\n".join(parts)
+
+
 def test_an_import_runs_as_a_job_the_panel_follows(driver) -> None:  # noqa: F811
     """One real ENA study (four runs), end to end: the panel polls the job, the bar fills,
     the dataset and the end of the job are announced."""
-    from selenium.common.exceptions import StaleElementReferenceException
+    from selenium.common.exceptions import StaleElementReferenceException, TimeoutException
     from selenium.webdriver.common.by import By
     from selenium.webdriver.support.ui import WebDriverWait
 
@@ -109,9 +167,15 @@ def test_an_import_runs_as_a_job_the_panel_follows(driver) -> None:  # noqa: F81
     # nothing is asserted about the running state; the end is what matters.
     # The panel polls and replaces itself, so a read can land on the element
     # just swapped out; that read is retried, not taken as a failure.
-    WebDriverWait(driver, 180, ignored_exceptions=(StaleElementReferenceException,)).until(
-        lambda d: d.find_element(By.ID, panel_id).get_attribute("data-status") != "running"
-    )
+    try:
+        WebDriverWait(driver, 180, ignored_exceptions=(StaleElementReferenceException,)).until(
+            lambda d: d.find_element(By.ID, panel_id).get_attribute("data-status") != "running"
+        )
+    except TimeoutException:
+        raise AssertionError(
+            "the import job was still running after 180 s\n"
+            + _why_still_running(panel_id.removeprefix("import-job-"))
+        ) from None
     panel = driver.find_element(By.ID, panel_id)
     row = panel.find_element(By.CSS_SELECTOR, '[data-testid="import-row"]')
     assert row.get_attribute("data-status") == "imported", row.text
