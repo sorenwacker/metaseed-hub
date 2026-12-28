@@ -185,22 +185,20 @@ CREATE INDEX ix_chat_messages_created_at ON chat_messages(created_at);
 metaseed-hub uses metaseed as a library:
 
 ```python
-from metaseed.facade import ProfileFacade
-from metaseed.models import get_model
-from metaseed.validators import validate
+from metaseed import MetaseedClient
 
-# Create facade for a project's profile
-facade = ProfileFacade(profile="miappe", version="1.1")
+# A client for a dataset's profile holds its records
+client = MetaseedClient("miappe", "1.1")
 
-# Access entity helpers
-investigation = facade.Investigation.create(
-    unique_id="inv-001",
-    title="My Investigation"
+investigation = client.create_entity(
+    "Investigation", {"unique_id": "inv-001", "title": "My Investigation"}
 )
 
-# Validate data
-errors = validate(data, "Investigation", version="1.1")
+# Validate the dataset
+result = client.validate()
 ```
+
+The hub reaches records only through `MetaseedClient` (metaseed ADR 008); see `docs/developer/architecture.md`, *Integration with metaseed*.
 
 ## API Structure
 
