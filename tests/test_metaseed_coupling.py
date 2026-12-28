@@ -132,3 +132,46 @@ def test_the_hub_imports_only_what_metaseed_exports_or_declares() -> None:
         if not _supported(module, name)
     ]
     assert outside == []
+
+
+#: Ways past metaseed's client to its engine (metaseed ADR 008, #484).
+ENGINE_MODULES = ("metaseed.engine", "metaseed.facade")
+ENGINE_ATTRIBUTES = {
+    "get_helper",
+    "require_helper",
+    "facade",
+    "from_facade",
+    "get_or_create_facade",
+}
+
+
+def _reaches_past_the_client(path: Path) -> list[str]:
+    """Each import of the engine or the facade, and each engine attribute, in one module."""
+    hits = [
+        f"{line}: imports {module}"
+        for line, module, _ in _metaseed_imports(path)
+        if any(module == m or module.startswith(f"{m}.") for m in ENGINE_MODULES)
+    ]
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if isinstance(node, ast.Attribute) and node.attr in ENGINE_ATTRIBUTES:
+            hits.append(f"{node.lineno}: .{node.attr}")
+        if isinstance(node, ast.Name) and node.id == "ProfileFacade":
+            hits.append(f"{node.lineno}: ProfileFacade")
+    return hits
+
+
+def test_the_hub_reaches_records_through_the_client() -> None:
+    """No hub module reaches past ``MetaseedClient`` to metaseed's engine.
+
+    The hub asked ``ProfileFacade`` for engine helpers and handed the engine's
+    own models around, so the client's promises (immutable results, only
+    ``MetaseedError``) did not hold for it, and every change to the engine
+    broke it. ``ProfileFacade`` is for notebooks; the hub uses the client's
+    contracts (docs/developer/architecture.md).
+    """
+    offenders = [
+        f"{path.relative_to(SRC_ROOT.parent.parent)}:{hit}"
+        for path in sorted(SRC_ROOT.rglob("*.py"))
+        for hit in _reaches_past_the_client(path)
+    ]
+    assert offenders == [], "use MetaseedClient's contracts:\n" + "\n".join(offenders)
