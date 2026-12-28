@@ -1,7 +1,7 @@
 """Custom exceptions for entity service operations.
 
 These exceptions provide user-friendly error messages for common failure scenarios
-when working with entities and facades.
+when working with entities and their client.
 """
 
 import html
@@ -27,11 +27,11 @@ class EntityServiceError(Exception):
         self.user_message = user_message or message
 
 
-class FacadeLoadError(EntityServiceError):
-    """Failed to load or create the ProfileFacade.
+class ClientLoadError(EntityServiceError):
+    """The dataset's ``MetaseedClient`` is not loaded.
 
-    Raised when the facade cannot be created, either because the spec
-    cannot be loaded or the facade initialization fails.
+    Raised when the service is asked about an entity type before
+    ``ensure_state`` has loaded the client.
     """
 
     pass
@@ -88,7 +88,7 @@ def handle_dataset_data_load_error(request: Any, exc: Exception) -> HTMLResponse
 
 
 class EntityTypeNotFoundError(EntityServiceError):
-    """Entity type not found in the facade.
+    """Entity type not found in the dataset's profile.
 
     Raised when trying to access an entity type that doesn't exist
     in the current profile's schema.

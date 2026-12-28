@@ -154,13 +154,13 @@ async def _validation_report(session: AsyncSession, dataset: Dataset) -> dict[st
     it has finished stops, leaving a half-filled dataset that was reported as
     saved.
     """
-    from metaseed_hub.ui.helpers import ensure_dataset_facade
+    from metaseed_hub.ui.helpers import load_dataset_state
     from metaseed_hub.ui.helpers.load_report import SKIPPED_NODE_NEXT_STEP, skipped_node_issues
     from metaseed_hub.ui.helpers.spec_hash import DRIFT_RULE, spec_drift_message
 
     skipped: list[SkippedNode] = []
-    state = await ensure_dataset_facade(dataset, session, on_skip=skipped.append)
-    if state.facade is None:
+    state = await load_dataset_state(dataset, session, on_skip=skipped.append)
+    if state.client is None:
         return {
             "valid": False,
             "issues": [],
@@ -240,7 +240,7 @@ async def _loaded_client(
 ) -> Any:
     """A ``MetaseedClient`` holding the dataset's stored entities.
 
-    Loads through ``ensure_dataset_facade``, the same loader the web UI uses,
+    Loads through ``load_dataset_state``, the same loader the web UI uses,
     so the tree format the hub stores and the legacy flat format both read
     correctly, and built-in, draft-spec, and published-spec datasets all
     resolve their profile the same way.
@@ -254,17 +254,15 @@ async def _loaded_client(
             stay inspectable. Editing callers pass a collector, so a mutation
             can refuse rather than rewrite the dataset without those nodes.
     """
-    from metaseed import MetaseedClient
+    from metaseed_hub.ui.helpers import load_dataset_state
 
-    from metaseed_hub.ui.helpers import ensure_dataset_facade
-
-    state = await ensure_dataset_facade(dataset, session, on_skip=on_skip)
-    if state.facade is None:
+    state = await load_dataset_state(dataset, session, on_skip=on_skip)
+    if state.client is None:
         raise ValueError(
             f"The profile {dataset.profile!r} could not be loaded, so this "
             "dataset cannot be used. Check it with list_profiles."
         )
-    return MetaseedClient.from_facade(state.facade)
+    return state.client
 
 
 async def _load_payload(
@@ -277,7 +275,7 @@ async def _load_payload(
     """
     import copy
 
-    from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade
+    from metaseed_hub.ui.helpers.dataset_state import load_dataset_state
 
     proposed = Dataset(
         tenant_id=dataset.tenant_id,
@@ -287,7 +285,7 @@ async def _load_payload(
         spec_draft_id=dataset.spec_draft_id,
         data=copy.deepcopy(data),
     )
-    return await ensure_dataset_facade(proposed, session, on_skip=skipped.append)
+    return await load_dataset_state(proposed, session, on_skip=skipped.append)
 
 
 @asynccontextmanager
@@ -299,10 +297,8 @@ async def _editing(session: AsyncSession, dataset: Dataset, user: User) -> Async
     client, and writes back. Wrapping it once means no tool can forget the
     snapshot or the size check.
     """
-    from metaseed import MetaseedClient
-
     from metaseed_hub.ui.helpers.dataset_state import (
-        ensure_dataset_facade,
+        load_dataset_state,
         lock_dataset_for_write,
         save_dataset_state,
     )
@@ -315,22 +311,22 @@ async def _editing(session: AsyncSession, dataset: Dataset, user: User) -> Async
     # holds what the previous writer committed.
     await lock_dataset_for_write(session, dataset)
     skipped: list[SkippedNode] = []
-    state = await ensure_dataset_facade(dataset, session, on_skip=skipped.append)
+    state = await load_dataset_state(dataset, session, on_skip=skipped.append)
     if skipped:
         raise ValueError(unloadable_node_refusal(skipped))
-    if state.facade is None:
+    if state.client is None:
         raise ValueError(
             f"The profile {dataset.profile!r} could not be loaded, so this "
             "dataset cannot be used. Check it with list_profiles."
         )
-    yield MetaseedClient.from_facade(state.facade)
+    yield state.client
 
     # Saved the way every other writer saves: this context once carried its
     # own copy of the serialize-stamp-version sequence, which had diverged
     # from the web save path. The size limit is the one MCP-specific part; an
     # agent can generate a lot of text, and refusing is kinder than letting
-    # it bloat the row. The client edited the facade behind the state's node
-    # cache, so the cache is dropped before the save reads it.
+    # it bloat the row. The client changed the records behind the state's
+    # snapshot, so the snapshot is dropped before the save reads it.
     state.invalidate_cache()
     await save_dataset_state(session, dataset, state, user, max_bytes=MAX_DATASET_BYTES)
 
@@ -564,7 +560,7 @@ def create_mcp_server(name: str = "metaseed-hub") -> FastMCP:
                     session, profile, version, prefer_tenant=user.tenant_id, for_user_id=user.id
                 )
                 # Mirrors the web UI's dataset_create: the lowercased name plus
-                # spec_id is what ensure_dataset_facade resolves the spec from.
+                # spec_id is what load_dataset_state resolves the spec from.
                 spec_id = published.id
                 profile = published.name.lower()
                 version = published.version
@@ -606,7 +602,7 @@ def create_mcp_server(name: str = "metaseed-hub") -> FastMCP:
             dataset = await _owned_dataset(session, user, name)
 
             # Through the canonical write path, not straight into the row: the
-            # payload is loaded into a facade and saved by save_dataset_state,
+            # payload is loaded into a client and saved by save_dataset_state,
             # so the stored form carries the tree envelope and the spec-hash
             # stamp the drift check reads, and the previous contents become a
             # version exactly as a browser save would. Writing the raw payload

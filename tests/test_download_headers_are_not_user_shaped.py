@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 
 from metaseed_hub.auth import TokenUser
 from metaseed_hub.main import create_app
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade, save_dataset_state
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state, save_dataset_state
 
 _TOKEN = TokenUser(sub="kc-1", email="u@example.org", name="U", roles=[])
 EVIL = "x\"; filename*=UTF-8''evil.html"
@@ -40,7 +40,7 @@ async def _miappe_dataset(session):
 
 async def test_a_root_identifier_cannot_add_a_header_parameter(app_db, session) -> None:
     dataset = await _miappe_dataset(session)
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     state.add_node("Investigation", {"unique_id": EVIL, "title": "T"}, skip_validation=True)
     await save_dataset_state(session, dataset, state, _TOKEN)
 

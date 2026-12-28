@@ -326,7 +326,7 @@ class TestTheJob:
             job_id = job.id
             with patch(
                 "metaseed_hub.ui.services.repository_import.import_record",
-                side_effect=RuntimeError("the facade could not be built"),
+                side_effect=RuntimeError("the client could not be built"),
             ):
                 await run_job(job_id, _token(), lambda: db.session_factory())
         finally:

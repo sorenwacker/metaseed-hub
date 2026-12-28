@@ -6,9 +6,12 @@ to, and the values a new row is created with. A row's HTML is the template's,
 """
 
 import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from metaseed.session.state import TreeNode
+
+if TYPE_CHECKING:
+    from metaseed import EntitySchema
 
 
 def _addresses_an_item(values: object, idx: int) -> bool:
@@ -41,11 +44,8 @@ def _handle_primitive_list_row(
     Returns:
         Tuple of (row_idx, updated_list).
     """
-    # Get current list from parent instance
-    current_list: list[Any] = []
-    if hasattr(parent_node.instance, "model_dump"):
-        parent_data = parent_node.instance.model_dump(exclude_none=True)
-        current_list = parent_data.get(field_name, []) or []
+    # A copy of the parent's list: its stored values are read-only.
+    current_list: list[Any] = list(parent_node.data.get(field_name) or [])
 
     # Add new empty value
     row_idx = len(current_list)
@@ -54,7 +54,7 @@ def _handle_primitive_list_row(
     return row_idx, current_list
 
 
-def _get_default_values(nested_helper: Any) -> dict[str, str]:
+def _get_default_values(nested_schema: "EntitySchema") -> dict[str, str]:
     """The values a new row is created with: a fresh identifier, when one is required.
 
     The row needs an identity to be addressable. Nothing else is invented: a
@@ -63,12 +63,12 @@ def _get_default_values(nested_helper: Any) -> dict[str, str]:
     route, with ``metaseed.web.tables.parent_reference_values``.
 
     Args:
-        nested_helper: Helper for the new row's entity type.
+        nested_schema: The schema of the new row's entity type.
 
     Returns:
         The identifier field and a new identifier, or nothing.
     """
-    identifier = nested_helper.identifier_field
-    if identifier and identifier in nested_helper.required_fields:
+    identifier = nested_schema.identifier_field
+    if identifier and identifier in nested_schema.required_fields:
         return {identifier: str(uuid.uuid4())[:8]}
     return {}

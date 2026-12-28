@@ -24,7 +24,7 @@ def _client_with_tree() -> MetaseedClient:
 
 
 def _reload(data: dict) -> AppState:
-    """Load a stored payload the way ensure_dataset_facade does."""
+    """Load a stored payload the way load_dataset_state does."""
     client = MetaseedClient("miappe", "1.2")
     skipped: list = []
     client.load(data, on_skip=skipped.append)
@@ -32,7 +32,7 @@ def _reload(data: dict) -> AppState:
     state = AppState()
     state.profile = "miappe"
     state.version = "1.2"
-    state.facade = client.facade
+    state.client = client
     state.invalidate_cache()
     return state
 
@@ -44,7 +44,7 @@ def test_saved_payload_reloads_and_reserializes_identically() -> None:
     state = AppState()
     state.profile = "miappe"
     state.version = "1.2"
-    state.facade = client.facade
+    state.client = client
     state.invalidate_cache()
 
     data_a = serialize_tree(state)
@@ -60,7 +60,7 @@ def test_saved_payload_uses_the_tree_envelope() -> None:
     state = AppState()
     state.profile = "miappe"
     state.version = "1.2"
-    state.facade = client.facade
+    state.client = client
     state.invalidate_cache()
 
     data = serialize_tree(state)

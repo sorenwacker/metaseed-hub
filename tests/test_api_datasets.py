@@ -337,7 +337,7 @@ async def test_create_refuses_a_payload_its_profile_cannot_load(
 async def test_validation_does_not_rewrite_the_stored_payload(
     session: AsyncSession, caller: TokenUser, own_tenant_id: str
 ) -> None:
-    """Loading the payload into a facade replaces nested dicts (an ISA ontology
+    """Loading the payload into a client replaces nested dicts (an ISA ontology
     source, say) with model objects in place; storing those as JSONB failed
     with 500 on the first real dataset pushed from metaseed. Validation must
     work on its own copy and the row must hold plain JSON."""

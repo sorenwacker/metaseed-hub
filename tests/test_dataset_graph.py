@@ -20,7 +20,7 @@ from metaseed_hub.auth import TokenUser
 from metaseed_hub.models import Dataset
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers import add_entity_node, save_dataset_state
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state
 from metaseed_hub.ui.routes.dataset.editor import (
     _filter_graph_to_subtree,
     dataset_graph_api,
@@ -64,7 +64,7 @@ async def _dataset_with_tree(session: AsyncSession) -> tuple[Dataset, TokenUser,
     session.add(dataset)
     await session.commit()
 
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     inv = add_entity_node(state, "Investigation", {"title": "I"})
     study = add_entity_node(state, "Study", {"title": "S"}, parent_id=inv.id)
     token = TokenUser(sub=sub, email="g@example.org", name="G", roles=[])

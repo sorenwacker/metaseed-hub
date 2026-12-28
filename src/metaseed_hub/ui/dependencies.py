@@ -33,7 +33,7 @@ from metaseed_hub.collaborations import refresh_memberships
 from metaseed_hub.database import get_session
 from metaseed_hub.models import Dataset, Tenant, User
 from metaseed_hub.ui.helpers import (
-    ensure_dataset_facade_for_write,
+    load_dataset_state_for_write,
     normalize_email,
     validate_csrf_token,
 )
@@ -309,9 +309,9 @@ async def get_dataset_state_for_mutation(
     # The write-path loader: it refuses the nodes the load could not place
     # (saving rewrites the dataset from what loaded, so editing one cell is what
     # deletes them) and demands a client, because a writer cannot operate
-    # facade-less even on an empty dataset. Refusing here covers every browser
+    # without a client even on an empty dataset. Refusing here covers every browser
     # mutation at once, the way _editing covers every MCP one.
-    state = await ensure_dataset_facade_for_write(dataset, session)
+    state = await load_dataset_state_for_write(dataset, session)
 
     return dataset, state
 

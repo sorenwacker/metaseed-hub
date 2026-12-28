@@ -18,7 +18,7 @@ from metaseed_hub.releases import (
     visible_releases,
 )
 from metaseed_hub.ui.helpers.dataset_state import (
-    ensure_dataset_facade_for_write,
+    load_dataset_state_for_write,
     save_dataset_state,
 )
 from tests.release_helpers import (
@@ -193,7 +193,7 @@ class TestRefusals:
     async def test_validation_errors(self, session) -> None:
         owner = await person(session)
         dataset = await dataset_of(session, owner)
-        state = await ensure_dataset_facade_for_write(dataset, session)
+        state = await load_dataset_state_for_write(dataset, session)
         node = next(iter(state.nodes_by_id.values()))
         state.update_node(node.id, {"alias": "study-1"}, skip_validation=True)
         await save_dataset_state(session, dataset, state, owner.token)

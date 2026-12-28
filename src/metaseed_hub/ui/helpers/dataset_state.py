@@ -1,4 +1,4 @@
-"""Loading and persisting a dataset's AppState (facade + entity tree)."""
+"""Loading and persisting a dataset's AppState (its client and entity tree)."""
 
 import logging
 from typing import TYPE_CHECKING, Any
@@ -56,15 +56,15 @@ def _has_stored_entities(data: dict[str, Any] | None) -> bool:
     return bool(data.get("tree") or data.get("entities"))
 
 
-async def ensure_dataset_facade(
+async def load_dataset_state(
     dataset: Dataset,
     session: AsyncSession,
     on_skip: "Callable[[SkippedNode], None] | None" = None,
     require_client: bool = False,
 ) -> AppState:
-    """Load a dataset into an AppState whose facade holds the stored entities.
+    """Load a dataset into an AppState whose client holds the stored entities.
 
-    This is the single load path: the facade is the source of truth for entity
+    This is the single load path: the client is the source of truth for entity
     data, so every loaded state must carry one. For datasets using
     database-stored specs (spec_draft_id or spec_id), the spec is loaded and a
     MetaseedClient is created with from_spec(); built-in profiles get a
@@ -75,7 +75,7 @@ async def ensure_dataset_facade(
     drafts and legacy payloads load without loss, and drops -- rather than
     fails on -- a node the profile cannot place. Every drop is logged with the
     dataset id and passed to ``on_skip``: a dropped node is absent from the
-    facade, so the next save deletes it from storage, which callers that report
+    client, so the next save deletes it from storage, which callers that report
     to a user or an agent must be able to say (see
     ``metaseed_hub.ui.helpers.load_report``).
 
@@ -87,7 +87,7 @@ async def ensure_dataset_facade(
             drops, which are logged either way.
 
     Returns:
-        AppState with facade ready to use.
+        AppState with its client ready to use.
 
     Raises:
         DatasetDataLoadError: If the dataset holds entity data that could not
@@ -121,9 +121,9 @@ async def ensure_dataset_facade(
             spec_draft = await session.get(SpecDraft, dataset.spec_draft_id)
             if spec_draft and spec_draft.spec_data:
                 client = _client_from_spec_data(spec_draft.spec_data)
-                state.facade = client.facade
-                # Update state.profile to match facade's lowercased version
-                state.profile = state.facade.profile
+                state.client = client
+                # The client's profile name, lowercased as it keys its models
+                state.profile = client.profile
                 logger.debug(f"Loaded draft spec for dataset {dataset.id}: {dataset.profile}")
             else:
                 load_failure = f"its draft specification {dataset.spec_draft_id} holds no spec data"
@@ -138,7 +138,7 @@ async def ensure_dataset_facade(
         except Exception as e:
             load_failure = f"its draft specification could not be loaded: {e}"
             logger.error(f"Failed to load spec for dataset {dataset.id}: {e}")
-            # Don't re-raise - let downstream code handle missing facade
+            # Don't re-raise - let downstream code handle a missing client
     elif dataset.spec_id:
         # Created from a published specification. Loaded even if the spec has
         # since been withdrawn: the dataset was built against it and must keep
@@ -148,8 +148,8 @@ async def ensure_dataset_facade(
             published = await session.get(Spec, dataset.spec_id)
             if published and published.spec_data:
                 client = _client_from_spec_data(published.spec_data)
-                state.facade = client.facade
-                state.profile = state.facade.profile
+                state.client = client
+                state.profile = client.profile
             else:
                 load_failure = f"its published specification {dataset.spec_id} holds no spec data"
                 logger.warning(f"No spec data for dataset {dataset.id} spec_id={dataset.spec_id}")
@@ -160,16 +160,16 @@ async def ensure_dataset_facade(
         # Built-in profile: create standard client
         try:
             client = MetaseedClient(dataset.profile, dataset.version)
-            state.facade = client.facade
+            state.client = client
         except Exception as e:
             load_failure = f"profile {dataset.profile} {dataset.version} could not be loaded: {e}"
             logger.error(f"Failed to load profile {dataset.profile}: {e}")
 
-    # Load entities into the facade's internal store using client.load().
+    # Load entities into the client with client.load().
     # A failure here must raise, not fall through to an empty state: mutation
-    # routes save the facade's contents, so an empty state would overwrite the
+    # routes save the client's contents, so an empty state would overwrite the
     # stored entity tree on the next save.
-    # ``require_client``: a WRITER cannot operate facade-less — it would have
+    # ``require_client``: a WRITER cannot operate without a client — it would have
     # nothing to create entities against — while a viewer may open the dataset
     # to be told why it is broken. The client demand extends to writers of
     # EMPTY datasets too; the entity load below stays gated on stored
@@ -215,16 +215,16 @@ async def ensure_dataset_facade(
                 user_message="The stored entities for this dataset could not be "
                 "loaded. Editing is disabled to protect the stored data.",
             ) from e
-        # Invalidate AppState cache to rebuild from facade
+        # Invalidate AppState cache to rebuild from the client
         state.invalidate_cache()
 
     return state
 
 
-async def ensure_dataset_facade_for_write(dataset: Dataset, session: AsyncSession) -> AppState:
+async def load_dataset_state_for_write(dataset: Dataset, session: AsyncSession) -> AppState:
     """The load path for a route that will save what it loaded.
 
-    Saving serializes the loaded facade, so a node the permissive load dropped
+    Saving serializes the loaded client, so a node the permissive load dropped
     is deleted from storage by the very next save. Reads may tolerate that;
     a route that writes may not, and this raises the same 409 refusal that
     ``get_dataset_state_for_mutation`` gives every cell edit — three import
@@ -236,7 +236,7 @@ async def ensure_dataset_facade_for_write(dataset: Dataset, session: AsyncSessio
         session: Database session for loading spec drafts.
 
     Returns:
-        AppState with facade ready to use, holding every stored node.
+        AppState with its client ready to use, holding every stored node.
 
     Raises:
         HTTPException: 409 naming the unloadable nodes and the way through.
@@ -256,9 +256,7 @@ async def ensure_dataset_facade_for_write(dataset: Dataset, session: AsyncSessio
         await lock_dataset_for_write(session, dataset)
 
     skipped: list[SkippedNode] = []
-    state = await ensure_dataset_facade(
-        dataset, session, on_skip=skipped.append, require_client=True
-    )
+    state = await load_dataset_state(dataset, session, on_skip=skipped.append, require_client=True)
     if skipped:
         raise HTTPException(
             status_code=409,
@@ -363,7 +361,7 @@ async def load_payload_for_write(
         spec_draft_id=dataset.spec_draft_id,
         data=copy.deepcopy(payload),
     )
-    return await ensure_dataset_facade_for_write(proposed, session)
+    return await load_dataset_state_for_write(proposed, session)
 
 
 async def _latest_version_holds(
@@ -423,7 +421,7 @@ async def save_dataset_state(
     from metaseed_hub.ui.helpers.spec_hash import dataset_spec_hash, stamp_spec_hash
 
     # Stamped here rather than inside serialize_tree: the hash comes from the
-    # database row, and serialize_tree only has the in-memory facade.
+    # database row, and serialize_tree only has the in-memory client.
     new_data = stamp_spec_hash(serialize_tree(state), await dataset_spec_hash(session, dataset))
     if max_bytes is not None:
         size = len(json.dumps(new_data).encode())

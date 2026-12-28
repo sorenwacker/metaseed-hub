@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from metaseed_hub.auth import TokenUser
 from metaseed_hub.main import create_app
 from metaseed_hub.sharing import record_creator, resource_for
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade, save_dataset_state
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state, save_dataset_state
 
 _TOKEN = TokenUser(sub="kc-1", email="u@example.org", name="U", roles=[])
 
@@ -46,7 +46,7 @@ async def test_an_empty_dataset_says_it_has_no_entities(ena_dataset, app_db) -> 
 async def test_the_overview_lists_every_entity_as_a_link_into_the_editor(
     ena_dataset, app_db, session: AsyncSession
 ) -> None:
-    state = await ensure_dataset_facade(ena_dataset, session)
+    state = await load_dataset_state(ena_dataset, session)
     study = state.add_node(
         "Study", {"alias": "study-1", "title": "Soil cores"}, skip_validation=True
     )

@@ -20,7 +20,7 @@ from metaseed_hub.auth import TokenUser
 from metaseed_hub.models import Dataset, DatasetVersion
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade, save_dataset_state
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state, save_dataset_state
 from metaseed_hub.ui.render import init_templates
 from metaseed_hub.ui.routes.dataset.versions import get_dataset_versions, name_dataset_version
 from metaseed_hub.ui.services.timeline import SESSION_GAP, editing_sessions
@@ -109,11 +109,11 @@ async def _dataset_saved(session: AsyncSession, saves: int) -> tuple[Dataset, To
     session.add(dataset)
     await session.commit()
     token = TokenUser(sub=sub, email="timeline@example.org", name="Timeline", roles=[])
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     node = state.add_node("Investigation", {"unique_id": "I1", "title": "save 1"})
     await save_dataset_state(session, dataset, state, token)
     for n in range(2, saves + 1):
-        state = await ensure_dataset_facade(dataset, session)
+        state = await load_dataset_state(dataset, session)
         state.update_node(node.id, {"unique_id": "I1", "title": f"save {n}"})
         await save_dataset_state(session, dataset, state, token)
     return dataset, token

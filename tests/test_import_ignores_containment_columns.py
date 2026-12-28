@@ -25,7 +25,7 @@ from typing import Any
 import pytest
 from metaseed import MetaseedClient
 from metaseed.session.state import AppState
-from metaseed.workbook.export import build_workbook_from_facade
+from metaseed.workbook.export import build_workbook_from_client
 
 from metaseed_hub.ui.helpers import add_entities_in_order, parse_workbook_sheets
 
@@ -44,21 +44,21 @@ def _workbook_bytes() -> bytes:
         skip_validation=True,
     )
     buffer = BytesIO()
-    build_workbook_from_facade(client.facade).save(buffer)
+    build_workbook_from_client(client).save(buffer)
     return buffer.getvalue()
 
 
 def _reimported() -> tuple[list[dict[str, Any]], AppState]:
     state = AppState(profile="miappe", version="1.1")
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
     imported, errors = add_entities_in_order(
         state,
-        facade,
-        parse_workbook_sheets(_workbook_bytes(), profile="miappe", version="1.1", facade=facade),
+        client,
+        parse_workbook_sheets(_workbook_bytes(), profile="miappe", version="1.1", client=client),
         "Investigation",
     )
     assert imported == 2 and not errors, (imported, errors[:3])
-    return MetaseedClient.from_facade(facade).serialize()["entities"], state
+    return client.serialize()["entities"], state
 
 
 def _of_type(entities: list[dict[str, Any]], entity_type: str) -> dict[str, Any]:

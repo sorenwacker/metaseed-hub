@@ -33,7 +33,7 @@ from metaseed_hub.models import DatasetVersion
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
 from metaseed_hub.ui.helpers import dataset_state as state_module
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade, save_dataset_state
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state, save_dataset_state
 from metaseed_hub.ui.helpers.tree import update_entity_node
 from metaseed_hub.ui.services.entity_service import EntityService
 from tests.factories import make_dataset, make_tenant, make_user
@@ -115,11 +115,9 @@ async def test_a_save_first_records_previous_contents_no_version_holds(
     """A state written by any earlier path is never lost on the next save."""
     dataset, _user = await _caller(session, _tree("written directly"))
     assert await _versions(session, dataset.id) == []
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     node_id = next(iter(state.nodes_by_id))
-    node = state.nodes_by_id[node_id]
-    helper = state.get_or_create_facade().require_helper(node.entity_type)
-    update_entity_node(state, node_id, {"unique_id": "INV-1", "title": "edited"}, helper)
+    update_entity_node(state, node_id, {"unique_id": "INV-1", "title": "edited"})
 
     await save_dataset_state(session, dataset, state, None)
 
@@ -131,13 +129,12 @@ async def test_a_save_does_not_duplicate_a_previous_state_a_version_already_hold
     session: AsyncSession,
 ) -> None:
     dataset, _user = await _caller(session)
-    state = await ensure_dataset_facade(dataset, session)
-    state.facade.add_entity("Investigation", {"unique_id": "INV-1", "title": "one"})
+    state = await load_dataset_state(dataset, session)
+    state.client.create_entity("Investigation", {"unique_id": "INV-1", "title": "one"})
     state.invalidate_cache()
     await save_dataset_state(session, dataset, state, None)
     node_id = next(iter(state.nodes_by_id))
-    helper = state.get_or_create_facade().require_helper("Investigation")
-    update_entity_node(state, node_id, {"unique_id": "INV-1", "title": "two"}, helper)
+    update_entity_node(state, node_id, {"unique_id": "INV-1", "title": "two"})
 
     await save_dataset_state(session, dataset, state, None)
 

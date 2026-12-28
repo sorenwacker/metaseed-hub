@@ -170,7 +170,7 @@ async def test_a_post_without_the_csrf_token_is_refused(session: AsyncSession) -
 async def test_a_dataset_on_the_draft_names_the_problem_and_the_repair(
     session: AsyncSession,
 ) -> None:
-    from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade
+    from metaseed_hub.ui.helpers.dataset_state import load_dataset_state
     from metaseed_hub.ui.services.exceptions import DatasetDataLoadError
     from tests.factories import make_dataset
 
@@ -181,7 +181,7 @@ async def test_a_dataset_on_the_draft_names_the_problem_and_the_repair(
     await session.commit()
 
     with pytest.raises(DatasetDataLoadError) as caught:
-        await ensure_dataset_facade(dataset, session, require_client=True)
+        await load_dataset_state(dataset, session, require_client=True)
 
     assert "Sample.agents" in caught.value.user_message
     assert caught.value.repair_url == f"/hub/spec-builder/{row.id}"

@@ -53,14 +53,14 @@ def investigation_with_publications() -> tuple[AppState, str]:
     state = AppState()
     state.profile = "miappe"
     state.version = "1.1"
-    state.facade = client.facade
+    state.client = client
     state.invalidate_cache()
     node_id = next(iter(state.nodes_by_id))
     return state, node_id
 
 
 def _publications(state: AppState, node_id: str) -> list[str]:
-    return state.nodes_by_id[node_id].instance.model_dump()["associated_publications"]
+    return dict(state.nodes_by_id[node_id].data)["associated_publications"]
 
 
 async def _never_saves(*args: Any, **kwargs: Any) -> None:

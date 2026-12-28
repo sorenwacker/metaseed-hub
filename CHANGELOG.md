@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **The hub reaches records only through `MetaseedClient`** (metaseed #484, ADR 008). The hub asked `ProfileFacade` for engine helpers, read and wrote the engine's model instances on `TreeNode.instance`, and unwrapped clients with `MetaseedClient.from_facade(...).facade`; metaseed now keeps the engine behind the client and removes those. `AppState.client` holds a dataset's records, writes pass values to `AppState.add_node` and `update_node`, a record's values are `TreeNode.data`, and the forms, tables, imports and MCP tools read an entity type's fields from `EntitySchema`. `ensure_dataset_facade` and `ensure_dataset_facade_for_write` are renamed `load_dataset_state` and `load_dataset_state_for_write`, `FacadeLoadError` is `ClientLoadError`, and `EntityService.get_helper` is `get_schema`. What a user sees does not change. `tests/test_metaseed_coupling.py` fails on a hub module that imports `metaseed.engine` or `metaseed.facade`, names `ProfileFacade`, or reaches for `get_helper`, `require_helper`, `facade`, `from_facade` or `get_or_create_facade`.
+
 ## [0.101.0] - 261224
 
 ### Changed

@@ -52,7 +52,7 @@ def _study(**values: Any) -> tuple[AppState, str]:
         skip_validation=True,
     )
     state = AppState()
-    state.profile, state.version, state.facade = "miappe", "1.2", client.facade
+    state.profile, state.version, state.client = "miappe", "1.2", client
     state.invalidate_cache()
     return state, inv.id
 

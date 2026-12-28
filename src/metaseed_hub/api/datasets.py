@@ -111,7 +111,7 @@ async def _validated_data(
     """The payload, once it is known to load under the dataset's profile.
 
     Every UI mutation goes through the write load path, which refuses a payload
-    whose nodes the profile cannot place: saving serializes the loaded facade,
+    whose nodes the profile cannot place: saving serializes the loaded client,
     so anything that did not load is deleted by the next save. This route wrote
     the payload straight in, so an API client could store a dataset the UI then
     silently truncates.

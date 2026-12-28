@@ -53,7 +53,7 @@ def record_fields(release: DatasetRelease) -> dict[str, Any]:
     card = build_dcat_dataset_from_entities(
         root_fields=root.fields if root else [],
         root_entity_type=spec.root_entity,
-        entities=release_client(release).facade.to_dict(),
+        entities=release_client(release).serialize()["entities"],
     )
     return {
         "description": card.description,

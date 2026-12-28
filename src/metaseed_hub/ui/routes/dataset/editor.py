@@ -22,10 +22,10 @@ from metaseed_hub.ui.dependencies import (
 )
 from metaseed_hub.ui.helpers import (
     add_entities_in_order,
-    ensure_dataset_facade,
-    ensure_dataset_facade_for_write,
     get_tree_data_from_nodes,
     group_entities_by_type,
+    load_dataset_state,
+    load_dataset_state_for_write,
     parse_workbook_sheets,
     read_upload_capped,
     save_dataset_state,
@@ -57,22 +57,20 @@ async def _build_dataset_context(
     Returns:
         Dictionary with state, tree_data, and entity_descriptions.
     """
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     tree_data = get_tree_data_from_nodes(state)
 
     # Get descriptions for entity types
     entity_descriptions: dict[str, str] = {}
 
     try:
-        facade = state.get_or_create_facade()
-        for entity_name in facade.entities:
-            helper = facade.get_helper(entity_name)
-            if helper:
-                entity_descriptions[entity_name] = helper.description or ""
+        client = state.get_or_create_client()
+        for entity_name in client.list_entity_types():
+            entity_descriptions[entity_name] = client.get_entity_schema(entity_name).description
 
     except Exception as e:
         # Log but don't crash
-        logger.warning(f"Failed to load facade for dataset {dataset.id}: {e}")
+        logger.warning(f"Failed to load the profile for dataset {dataset.id}: {e}")
 
     return {
         "state": state,
@@ -85,7 +83,6 @@ async def _publish_context(
     session: DbSession, dataset: Any, user: TokenUser, state: Any
 ) -> dict[str, Any] | None:
     """What the Publish dialog offers, or None for anyone but an owner."""
-    from metaseed import MetaseedClient
     from metaseed.dcat.export import build_card
 
     from metaseed_hub.sharing import Role, resource_for, role_of
@@ -96,7 +93,7 @@ async def _publish_context(
     if await role_of(session, resource_for("dataset"), dataset.id, db_user.id) is not Role.OWNER:
         return None
     try:
-        card = build_card(MetaseedClient.from_facade(state.get_or_create_facade()))
+        card = build_card(state.get_or_create_client())
     except Exception:  # a card failure must not take the page down
         logger.exception("DCAT card for %s failed", dataset.id)
         card = None
@@ -193,7 +190,7 @@ async def dataset_tree(
     # Verify user has access to this dataset
     dataset = await get_dataset_for_user(dataset_id, session, user)
 
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     tree_data = get_tree_data_from_nodes(state)
 
     return render_template(
@@ -216,7 +213,7 @@ async def dataset_root_buttons(
     """Return root entity type buttons for the sidebar."""
     dataset = await get_dataset_for_user(dataset_id, session, user)
 
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     root_types = state.get_root_entity_types()
     tree_data = get_tree_data_from_nodes(state)
     existing_root_types = [item["entity_type"] for item in tree_data]
@@ -307,7 +304,7 @@ async def dataset_overview(
     dataset = await get_dataset_for_user(dataset_id, session, user)
 
     # Check if there's any tree data
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     tree_data = get_tree_data_from_nodes(state)
 
     return render_template(
@@ -340,7 +337,7 @@ async def dataset_validate(
     # Collected during the load: a stored node that did not load is missing from
     # everything below, including the counts, so the panel has to say so itself.
     skipped: list[SkippedNode] = []
-    state = await ensure_dataset_facade(dataset, session, on_skip=skipped.append)
+    state = await load_dataset_state(dataset, session, on_skip=skipped.append)
 
     errors = _issues_by_entity(state, await validation_issues(state))
     drift = await spec_drift_message(session, dataset)
@@ -560,7 +557,7 @@ def _filter_graph_to_subtree(graph_data: dict[str, Any], node_id: str) -> dict[s
     the whole graph rather than an empty canvas.
 
     Args:
-        graph_data: ``ProfileFacade.to_graph`` output with ``nodes`` and ``edges`` lists.
+        graph_data: ``MetaseedClient.to_graph`` output with ``nodes`` and ``edges`` lists.
         node_id: The entity to focus.
 
     Returns:
@@ -609,7 +606,7 @@ async def dataset_graph_api(
     """Return graph data for visualization (JSON API).
 
     Nodes, edges and the legend's entity types are metaseed's
-    ``ProfileFacade.to_graph``.
+    ``MetaseedClient.to_graph``.
 
     Args:
         node_id: Optional. If provided, only include this node and its descendants.
@@ -619,9 +616,9 @@ async def dataset_graph_api(
     # Verify user has access to this dataset
     dataset = await get_dataset_for_user(dataset_id, session, user)
 
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
 
-    graph_data = state.get_or_create_facade().to_graph()
+    graph_data = state.get_or_create_client().to_graph()
     if node_id:
         graph_data = _filter_graph_to_subtree(graph_data, node_id)
 
@@ -639,16 +636,15 @@ async def dataset_export(
     The workbook and its name are metaseed's: ``workbook_bytes`` and
     ``MetaseedClient.export_filename``.
     """
-    from metaseed import MetaseedClient
     from metaseed.workbook.export import workbook_bytes
 
     dataset = await get_dataset_for_user(dataset_id, session, user)
-    state = await ensure_dataset_facade(dataset, session)
-    facade = state.get_or_create_facade()
+    state = await load_dataset_state(dataset, session)
+    client = state.get_or_create_client()
 
-    filename = MetaseedClient.from_facade(facade).export_filename("xlsx")
+    filename = client.export_filename("xlsx")
     return Response(
-        workbook_bytes(facade),
+        workbook_bytes(client),
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers=attachment_headers(filename),
     )
@@ -661,17 +657,15 @@ async def dataset_export_yaml(
     user: CurrentUser,
 ) -> Response:
     """Download the dataset as a YAML file the New Dataset import reads back."""
-    from metaseed import MetaseedClient
-
     from metaseed_hub.ui.services.export import export_to_yaml
 
     dataset = await get_dataset_for_user(dataset_id, session, user)
-    state = await ensure_dataset_facade(dataset, session)
-    facade = state.get_or_create_facade()
+    state = await load_dataset_state(dataset, session)
+    client = state.get_or_create_client()
 
-    filename = MetaseedClient.from_facade(facade).export_filename("yaml")
+    filename = client.export_filename("yaml")
     return Response(
-        export_to_yaml(facade),
+        export_to_yaml(client),
         media_type="application/yaml",
         headers=attachment_headers(filename),
     )
@@ -707,17 +701,14 @@ async def dataset_export_adapter(
     user: CurrentUser,
 ) -> Response:
     """Export the dataset via a metaseed integration adapter, as a zip of files."""
-    from metaseed import MetaseedClient
 
     from metaseed_hub.ui.services.adapter_export import adapter_zip, export_action, require_offered
 
     action = export_action(request, fmt)
     dataset = await get_dataset_for_user(dataset_id, session, user)
     require_offered(action, fmt, dataset.profile)
-    state = await ensure_dataset_facade(dataset, session)
-    # from_facade, not __new__ plus a private attribute — the same fork the
-    # metaseed review retired from metaseed's own routes.
-    client = MetaseedClient.from_facade(state.get_or_create_facade())
+    state = await load_dataset_state(dataset, session)
+    client = state.get_or_create_client()
     return adapter_zip(action, fmt, client, dataset.name or "dataset")
 
 
@@ -760,13 +751,13 @@ async def dataset_import_into_existing(
     # The write-path loader refuses when a stored node did not load: this route
     # saves below, and saving a partial load is what deletes the skipped nodes.
     try:
-        state = await ensure_dataset_facade_for_write(dataset, session)
+        state = await load_dataset_state_for_write(dataset, session)
     except HTTPException as exc:
         return HTMLResponse(
             f"<div class='notification error'>{html.escape(str(exc.detail))}</div>",
             status_code=exc.status_code,
         )
-    facade = state.get_or_create_facade()
+    client = state.get_or_create_client()
 
     # The default type for payloads without a _type marker (a profile name is
     # never an entity type), and the first type processed so children attach.
@@ -787,7 +778,7 @@ async def dataset_import_into_existing(
                 content,
                 profile=dataset.profile,
                 version=dataset.version,
-                facade=facade,
+                client=client,
             )
         else:
             return HTMLResponse(
@@ -815,7 +806,7 @@ async def dataset_import_into_existing(
             status_code=400,
         )
 
-    imported_count, errors = add_entities_in_order(state, facade, entities_by_type, root_entity)
+    imported_count, errors = add_entities_in_order(state, client, entities_by_type, root_entity)
 
     # Save to database with version history
     await save_dataset_state(session, dataset, state, user)

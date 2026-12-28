@@ -165,7 +165,7 @@ async def publish(
     Raises:
         PublicationRefusedError: With the reason, when nothing was written.
     """
-    from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade
+    from metaseed_hub.ui.helpers.dataset_state import load_dataset_state
     from metaseed_hub.ui.helpers.spec_hash import dataset_profile_spec
     from metaseed_hub.ui.helpers.validation_report import validation_issues
 
@@ -185,7 +185,7 @@ async def publish(
     # Before validating: these need no load, and a draft specification may
     # hold nothing a load could use.
     await _require_readable_specification(session, dataset, audience)
-    issues = await validation_issues(await ensure_dataset_facade(dataset, session))
+    issues = await validation_issues(await load_dataset_state(dataset, session))
     if issues:
         raise PublicationRefusedError(
             f"Validation reports {len(issues)} problem{'s' if len(issues) != 1 else ''}. "

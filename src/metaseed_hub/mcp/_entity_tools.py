@@ -258,8 +258,8 @@ def register_entity_tools(
 
         async with caller() as (session, user):
             row = await owned_dataset(session, user, dataset)
-            # Read through the facade, not the raw JSONB: the hub stores the
-            # tree format the web UI writes, and the facade loads that as well
+            # Read through the client, not the raw JSONB: the hub stores the
+            # tree format the web UI writes, and the client loads that as well
             # as the legacy flat format.
             client = await loaded_client(session, row)
             entities = [

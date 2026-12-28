@@ -1,8 +1,7 @@
 """Tests for form processing utilities."""
 
-from unittest.mock import Mock
-
 import pytest
+from metaseed import EntitySchema, FieldInfo
 from starlette.datastructures import FormData
 
 from metaseed_hub.ui.forms import extract_entity_values, parse_form_field
@@ -54,23 +53,26 @@ class TestParseFormField:
 class TestExtractEntityValues:
     """Tests for extract_entity_values function."""
 
-    def _create_helper(self, fields: list[dict]) -> Mock:
-        """Create a mock helper with specified fields."""
-        helper = Mock()
-        helper.all_fields = [f["name"] for f in fields]
-
-        def field_info(name: str) -> dict:
-            for f in fields:
-                if f["name"] == name:
-                    return f
-            return {"type": "string"}
-
-        helper.field_info = field_info
-        return helper
+    def _schema(self, fields: list[dict]) -> EntitySchema:
+        """An entity schema with the given fields, as the client returns one."""
+        infos = tuple(
+            FieldInfo(
+                name=f["name"], type=f.get("type", "string"), required=False, items=f.get("items")
+            )
+            for f in fields
+        )
+        return EntitySchema(
+            name="Thing",
+            description="",
+            ontology_term=None,
+            fields=infos,
+            required_fields=(),
+            optional_fields=tuple(i.name for i in infos),
+        )
 
     def test_extract_basic_string_field(self) -> None:
         """Basic string field extraction from form data."""
-        helper = self._create_helper([{"name": "title", "type": "string"}])
+        helper = self._schema([{"name": "title", "type": "string"}])
         form_data = FormData([("title", "My Title")])
 
         result = extract_entity_values(form_data, helper)
@@ -79,7 +81,7 @@ class TestExtractEntityValues:
 
     def test_extract_integer_field_converts_type(self) -> None:
         """Integer fields are converted from string to int."""
-        helper = self._create_helper([{"name": "count", "type": "integer"}])
+        helper = self._schema([{"name": "count", "type": "integer"}])
         form_data = FormData([("count", "42")])
 
         result = extract_entity_values(form_data, helper)
@@ -88,7 +90,7 @@ class TestExtractEntityValues:
 
     def test_extract_preserves_existing_simple_values(self) -> None:
         """Existing simple values are preserved when not in form data."""
-        helper = self._create_helper(
+        helper = self._schema(
             [
                 {"name": "title", "type": "string"},
                 {"name": "description", "type": "string"},
@@ -109,7 +111,7 @@ class TestExtractEntityValues:
         are edited via inline tables, not the main form. When the main form is
         saved, we must not lose the nested entity data.
         """
-        helper = self._create_helper(
+        helper = self._schema(
             [
                 {"name": "title", "type": "string"},
                 {"name": "principal_investigator", "type": "entity", "items": "Person"},
@@ -136,7 +138,7 @@ class TestExtractEntityValues:
         Similar to single entity fields, list fields (like studies under
         an investigation) are edited separately and must not be lost.
         """
-        helper = self._create_helper(
+        helper = self._schema(
             [
                 {"name": "title", "type": "string"},
                 {"name": "studies", "type": "list", "items": "Study"},
@@ -156,7 +158,7 @@ class TestExtractEntityValues:
 
     def test_empty_string_clears_field(self) -> None:
         """Empty string in form data clears the field value."""
-        helper = self._create_helper([{"name": "description", "type": "string"}])
+        helper = self._schema([{"name": "description", "type": "string"}])
         form_data = FormData([("description", "")])
         existing = {"description": "Old description"}
 
@@ -173,7 +175,7 @@ class TestExtractEntityValues:
         reference), so the rule only stopped a person clearing a field such as
         ``sample_id``.
         """
-        helper = self._create_helper([{"name": "sample_id", "type": "string"}])
+        helper = self._schema([{"name": "sample_id", "type": "string"}])
         form_data = FormData([("sample_id", "")])
         existing = {"sample_id": "S-001"}
 
@@ -183,7 +185,7 @@ class TestExtractEntityValues:
 
     def test_invalid_integer_keeps_string(self) -> None:
         """Invalid integer input keeps the original string."""
-        helper = self._create_helper([{"name": "count", "type": "integer"}])
+        helper = self._schema([{"name": "count", "type": "integer"}])
         form_data = FormData([("count", "not-a-number")])
 
         result = extract_entity_values(form_data, helper)
@@ -192,7 +194,7 @@ class TestExtractEntityValues:
 
     def test_none_values_removed_from_result(self) -> None:
         """None values are filtered out of the result dict."""
-        helper = self._create_helper(
+        helper = self._schema(
             [
                 {"name": "title", "type": "string"},
                 {"name": "description", "type": "string"},

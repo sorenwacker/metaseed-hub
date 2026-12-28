@@ -10,8 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from metaseed.facade import ProfileFacade
-from metaseed.session.state import AppState
+from metaseed import MetaseedClient
 from metaseed.specs.versioning import version_sort_key
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
@@ -39,8 +38,8 @@ from metaseed_hub.ui.helpers import (
     add_entities_in_order,
     add_entity_node,
     create_nested_nodes,
-    ensure_dataset_facade_for_write,
     group_entities_by_type,
+    load_dataset_state_for_write,
     parse_workbook_sheets,
     read_upload_capped,
     save_dataset_state,
@@ -350,10 +349,10 @@ async def dataset_import(
             version = versions[0] if versions else "1.1"
 
         if is_workbook:
-            # A facade of the chosen specification, only so the parser knows
-            # which sheets are entity types. The dataset's own facade does not
+            # A client of the chosen specification, only so the parser knows
+            # which sheets are entity types. The dataset's own client does not
             # exist yet, and parsing before the row is created keeps an
-            # unreadable upload from leaving an empty dataset behind. A facade
+            # unreadable upload from leaving an empty dataset behind. A client
             # loaded by the picker's name knew no entity of a draft or a
             # published spec, and every workbook exported from one was refused.
             try:
@@ -371,13 +370,13 @@ async def dataset_import(
                 spec_id=published_id,
             )
             probe = (
-                ProfileFacade(chosen, spec=spec)
+                MetaseedClient.from_spec(spec)
                 if spec is not None
-                else AppState(profile=chosen, version=chosen_version).get_or_create_facade()
+                else MetaseedClient(chosen, chosen_version)
             )
             data = {
                 "_entities_by_type": parse_workbook_sheets(
-                    content, profile=chosen, version=chosen_version, facade=probe
+                    content, profile=chosen, version=chosen_version, client=probe
                 )
             }
 
@@ -418,9 +417,9 @@ async def dataset_import(
         root_entity = (spec.root_entity if spec is not None else None) or "Investigation"
 
         # The dataset was just created empty, so this yields a fresh state whose
-        # facade is the authoritative store for the imported entities.
-        state = await ensure_dataset_facade_for_write(dataset, session)
-        facade = state.get_or_create_facade()
+        # client is the authoritative store for the imported entities.
+        state = await load_dataset_state_for_write(dataset, session)
+        client = state.get_or_create_client()
 
         # Handle different data structures
         entities_by_type = data.get("_entities_by_type", {}) if isinstance(data, dict) else {}
@@ -428,14 +427,14 @@ async def dataset_import(
 
         if entities_by_type:
             # Excel import - one sheet per entity type, root entity first.
-            _, import_errors = add_entities_in_order(state, facade, entities_by_type, root_entity)
+            _, import_errors = add_entities_in_order(state, client, entities_by_type, root_entity)
             if import_errors:
                 logger.warning(f"Import errors: {import_errors[:5]}")
         elif entities_data:
             # Export format ({"entities": [...]} as produced by serialize/export):
             # recreate each entity by its _type marker so an export round-trips.
             grouped = group_entities_by_type(entities_data, root_entity)
-            _, import_errors = add_entities_in_order(state, facade, grouped, root_entity)
+            _, import_errors = add_entities_in_order(state, client, grouped, root_entity)
             if import_errors:
                 logger.warning(f"Import errors: {import_errors[:5]}")
         elif isinstance(data, dict):
@@ -449,7 +448,7 @@ async def dataset_import(
             if entity_data:
                 node = add_entity_node(state, root_entity, entity_data)
                 nested_errors = create_nested_nodes(
-                    state, facade, node, root_entity, copy.deepcopy(entity_data)
+                    state, client, node, root_entity, copy.deepcopy(entity_data)
                 )
                 if nested_errors:
                     logger.warning(f"Import errors: {nested_errors[:5]}")
@@ -530,7 +529,7 @@ async def dataset_import_source(
             "integration is off; switch it on under Integrations on your profile page.</div>",
             status_code=403,
         )
-    state = await ensure_dataset_facade_for_write(dataset, session)
+    state = await load_dataset_state_for_write(dataset, session)
     if state.nodes_by_id:
         return HTMLResponse(
             "<div class='notification error'>This dataset already has entities. "
@@ -574,7 +573,7 @@ async def dataset_import_source(
             status_code=404,
         )
 
-    state.facade = client.facade
+    state.client = client
     state.invalidate_cache()
     # The import replaced the whole (empty) dataset, so it is now that record.
     dataset.origin = repository_origin(client, dataset.profile, value.strip())
@@ -653,16 +652,16 @@ async def dataset_create(
                 root_entity = spec.root_entity or "Investigation"
 
                 # The dataset was just created empty, so this yields a fresh
-                # state whose facade will hold the example entities.
-                state = await ensure_dataset_facade_for_write(dataset, session)
-                facade = state.get_or_create_facade()
+                # state whose client will hold the example entities.
+                state = await load_dataset_state_for_write(dataset, session)
+                client = state.get_or_create_client()
 
                 node = add_entity_node(state, root_entity, example_data)
                 state.editing_node_id = node.id
 
                 # Create nested child nodes from the unmodified copy
                 example_errors = create_nested_nodes(
-                    state, facade, node, root_entity, example_data_copy
+                    state, client, node, root_entity, example_data_copy
                 )
                 if example_errors:
                     logger.error(f"Example load errors: {example_errors[:5]}")
@@ -794,11 +793,11 @@ async def dataset_load_example(
     spec = loader.load_profile(dataset.version, dataset.profile)
     root_entity = spec.root_entity or "Investigation"
 
-    # Load example into dataset state (append, don't replace). The facade must
+    # Load example into dataset state (append, don't replace). The client must
     # hold the already-stored entities before the example is appended, or a
-    # facade-based save would drop them.
-    state = await ensure_dataset_facade_for_write(dataset, session)
-    facade = state.get_or_create_facade()
+    # client-based save would drop them.
+    state = await load_dataset_state_for_write(dataset, session)
+    client = state.get_or_create_client()
     was_empty = not state.nodes_by_id
 
     try:
@@ -806,7 +805,7 @@ async def dataset_load_example(
         state.editing_node_id = node.id
 
         # Create nested child nodes from the unmodified copy
-        example_errors = create_nested_nodes(state, facade, node, root_entity, example_data_copy)
+        example_errors = create_nested_nodes(state, client, node, root_entity, example_data_copy)
         if example_errors:
             logger.error(f"Example load errors: {example_errors[:5]}")
 

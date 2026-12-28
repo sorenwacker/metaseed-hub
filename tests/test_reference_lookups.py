@@ -18,10 +18,10 @@ TABLE = Path("src/metaseed_hub/ui/templates/partials/record_table_row.html")
 
 class TestTheBuilderKnowsWhatNamesWhat:
     def test_a_reference_column_reports_its_target(self) -> None:
-        from metaseed import ProfileFacade
+        from metaseed import MetaseedClient
 
-        facade = ProfileFacade("ena", "1.0")
-        refs = table_columns(facade, "Sample")["reference_fields"]
+        client = MetaseedClient("ena", "1.0")
+        refs = table_columns(client, "Sample")["reference_fields"]
 
         assert refs["study_ref"] == {
             "target_entity": "Study",
@@ -29,10 +29,10 @@ class TestTheBuilderKnowsWhatNamesWhat:
         }
 
     def test_an_entity_naming_nothing_has_no_references(self) -> None:
-        from metaseed import ProfileFacade
+        from metaseed import MetaseedClient
 
-        facade = ProfileFacade("ena", "1.0")
-        assert table_columns(facade, "Study")["reference_fields"] == {}
+        client = MetaseedClient("ena", "1.0")
+        assert table_columns(client, "Study")["reference_fields"] == {}
 
 
 class TestTheTableOffersTheLookup:

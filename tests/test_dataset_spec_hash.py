@@ -99,10 +99,10 @@ class TestStamping:
         assert dataset.data["spec_hash"] == content_hash(SpecLoader().load_profile("1.1", "miappe"))
 
     async def test_the_web_save_path_carries_the_stamp(self, session: AsyncSession) -> None:
-        from metaseed_hub.ui.helpers import ensure_dataset_facade, save_dataset_state
+        from metaseed_hub.ui.helpers import load_dataset_state, save_dataset_state
 
         dataset, _draft = await _dataset_on_a_draft_spec(session, "stamp-web")
-        state = await ensure_dataset_facade(dataset, session)
+        state = await load_dataset_state(dataset, session)
 
         await save_dataset_state(session, dataset, state)
 
@@ -228,13 +228,13 @@ class TestTheReportingSurfaces:
         assert drifted["valid"] == clean["valid"]
 
     async def test_the_web_validation_panel_carries_it(self, session: AsyncSession) -> None:
-        from metaseed_hub.ui.helpers import ensure_dataset_facade
+        from metaseed_hub.ui.helpers import load_dataset_state
         from metaseed_hub.ui.routes.dataset.editor import _render_validation_results
 
         dataset, _draft = await _dataset_on_a_draft_spec(
             session, "drift-web", data={"spec_hash": _UNRELATED_HASH, "tree": []}
         )
-        state = await ensure_dataset_facade(dataset, session)
+        state = await load_dataset_state(dataset, session)
 
         html = _render_validation_results(dataset.id, state, [], drift="tiny has changed")
 

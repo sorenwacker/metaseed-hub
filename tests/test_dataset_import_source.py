@@ -18,7 +18,7 @@ from metaseed_hub.models import Dataset
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
 from metaseed_hub.ui.helpers.dataset_state import (
-    ensure_dataset_facade,
+    load_dataset_state,
     save_dataset_state,
 )
 from metaseed_hub.ui.routes.dataset.crud import dataset_import_source
@@ -109,7 +109,7 @@ async def test_the_import_is_visible_to_the_editor(session: AsyncSession) -> Non
         await dataset_import_source(_csrf_request(), dataset.id, session, token, value="PXD000001")
 
     await session.refresh(dataset)
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     assert [n.entity_type for n in state.nodes_by_id.values()] == ["Dataset"]
 
 
@@ -117,7 +117,7 @@ async def test_a_dataset_with_entities_is_refused(session: AsyncSession) -> None
     """The importer replaces the whole tree, so running it over authored content
     would discard that content with no undo."""
     dataset, token = await _dataset(session)
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     state.add_node(
         "Dataset",
         {"accession": "MINE", "title": "hand written"},

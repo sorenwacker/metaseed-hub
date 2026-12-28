@@ -9,7 +9,7 @@ loader can resolve, so the call raised `SpecLoadError` outside any try block
 and the route answered 500.
 
 `AppState.get_root_entity_types` already answers this correctly for both
-kinds of dataset — it reads the facade's injected spec when there is one and
+kinds of dataset — it reads the client's injected spec when there is one and
 only falls back to disk otherwise — so the route asks the state it already
 loads instead of re-deriving the profile from scratch.
 """
@@ -29,7 +29,7 @@ from metaseed_hub.auth import TokenUser
 from metaseed_hub.models import Dataset, SpecDraft
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade_for_write
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state_for_write
 from metaseed_hub.ui.routes.dataset.editor import dataset_import_into_existing
 from tests.factories import make_dataset, make_tenant, make_user
 
@@ -90,7 +90,7 @@ async def test_the_loaded_state_knows_the_specs_root_entity(session: AsyncSessio
     """The state resolves database-stored specs, so it can name the root."""
     dataset, _ = await _draft_backed_dataset(session)
 
-    state = await ensure_dataset_facade_for_write(dataset, session)
+    state = await load_dataset_state_for_write(dataset, session)
 
     assert state.get_root_entity_types() == ["Trial"]
 
@@ -111,5 +111,5 @@ async def test_an_untyped_payload_imports_against_a_draft_spec(session: AsyncSes
     assert response.status_code == 200
     assert "error" not in response.body.decode().lower()
 
-    state = await ensure_dataset_facade_for_write(dataset, session)
+    state = await load_dataset_state_for_write(dataset, session)
     assert [node.entity_type for node in state.nodes_by_id.values()] == ["Trial"]

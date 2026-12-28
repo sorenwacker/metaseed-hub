@@ -5,11 +5,14 @@ and node-creation logic lives in one place.
 """
 
 import logging
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from metaseed.session.state import AppState
 
 from metaseed_hub.ui.helpers.tree import add_entity_node
+
+if TYPE_CHECKING:
+    from metaseed import MetaseedClient
 
 logger = logging.getLogger("metaseed_hub")
 
@@ -38,7 +41,7 @@ def group_entities_by_type(
     return by_type
 
 
-def _containment_fields(facade: Any, entity_type: str) -> set[str]:
+def _containment_fields(client: "MetaseedClient", entity_type: str) -> set[str]:
     """The fields of ``entity_type`` that hold child entities.
 
     The export writes a column for each of these carrying a count, because the
@@ -48,39 +51,34 @@ def _containment_fields(facade: Any, entity_type: str) -> set[str]:
     The tree is rebuilt from the sheets, so the column has nothing to add.
 
     Args:
-        facade: Profile facade.
+        client: The client holding the dataset, for the entity schemas.
         entity_type: The entity type whose fields to inspect.
 
     Returns:
         The containment field names, empty when the type is unknown.
     """
-    helper = facade.get_helper(entity_type)
-    if helper is None:
-        return set()
-    names: set[str] = set()
-    for name in getattr(helper, "all_fields", []):
-        info = helper.field_info(name)
-        items = info.get("items")
-        if info.get("type") in ("list", "entity") and items and items in facade.entities:
-            names.add(name)
-    return names
+    return set(_containment(client, entity_type))
 
 
-def _child_types(facade: Any, entity_type: str) -> set[str]:
+def _child_types(client: "MetaseedClient", entity_type: str) -> set[str]:
     """The entity types contained by ``entity_type`` through a list/entity field."""
-    helper = facade.get_helper(entity_type)
-    if helper is None:
-        return set()
-    children: set[str] = set()
-    for name in getattr(helper, "all_fields", []):
-        info = helper.field_info(name)
-        items = info.get("items")
-        if info.get("type") in ("list", "entity") and items and items in facade.entities:
-            children.add(items)
-    return children
+    return set(_containment(client, entity_type).values())
 
 
-def _containment_order(facade: Any, root_entity: str) -> list[str]:
+def _containment(client: "MetaseedClient", entity_type: str) -> dict[str, str]:
+    """Each list/entity field of ``entity_type`` holding a declared type, with that type."""
+    schema = client.find_entity_schema(entity_type)
+    if schema is None:
+        return {}
+    declared = set(client.list_entity_types())
+    return {
+        info.name: info.items
+        for info in schema.fields
+        if info.type in ("list", "entity") and info.items and info.items in declared
+    }
+
+
+def _containment_order(client: "MetaseedClient", root_entity: str) -> list[str]:
     """Entity types ordered so every type follows every type that contains it.
 
     A child's ``_parent`` is resolved against nodes created earlier in the pass,
@@ -102,15 +100,16 @@ def _containment_order(facade: Any, root_entity: str) -> list[str]:
     entity type.
 
     Args:
-        facade: Profile facade listing the valid entity types.
+        client: The client listing the valid entity types.
         root_entity: The profile's root entity type, emitted first.
 
     Returns:
         Every declared entity type, exactly once.
     """
-    parents: dict[str, set[str]] = {name: set() for name in facade.entities}
-    for parent in facade.entities:
-        for child in _child_types(facade, parent):
+    entities = client.list_entity_types()
+    parents: dict[str, set[str]] = {name: set() for name in entities}
+    for parent in entities:
+        for child in _child_types(client, parent):
             if child in parents and child != parent:
                 parents[child].add(parent)
 
@@ -118,7 +117,7 @@ def _containment_order(facade: Any, root_entity: str) -> list[str]:
     placed: set[str] = set()
     # The root first, then whatever has become placeable, alphabetically so the
     # order is stable across runs rather than dependent on set iteration.
-    remaining = set(facade.entities)
+    remaining = set(entities)
     if root_entity in remaining:
         order.append(root_entity)
         placed.add(root_entity)
@@ -134,12 +133,12 @@ def _containment_order(facade: Any, root_entity: str) -> list[str]:
         remaining -= set(ready)
 
     # A containment cycle (or a type only reachable through one) stays unplaced.
-    order.extend(name for name in facade.entities if name not in placed)
+    order.extend(name for name in entities if name not in placed)
     return order
 
 
 def _holding_node(
-    facade: Any, child_type: str, field: str | None, candidates: list[tuple[str, str]]
+    client: "MetaseedClient", child_type: str, field: str | None, candidates: list[tuple[str, str]]
 ) -> str | None:
     """The record among ``candidates`` that holds ``child_type`` in ``field``.
 
@@ -149,15 +148,15 @@ def _holding_node(
     """
     if field:
         for node_id, entity_type in candidates:
-            helper = facade.get_helper(entity_type)
-            if (getattr(helper, "child_fields", {}) or {}).get(field) == child_type:
+            schema = client.find_entity_schema(entity_type)
+            if schema is not None and schema.child_fields.get(field) == child_type:
                 return node_id
     return candidates[0][0] if candidates else None
 
 
 def add_entities_in_order(
     state: AppState,
-    facade: Any,
+    client: "MetaseedClient",
     entities_by_type: dict[str, list[dict[str, Any]]],
     root_entity: str,
 ) -> tuple[int, list[str]]:
@@ -169,7 +168,7 @@ def add_entities_in_order(
 
     Args:
         state: Dataset state to add nodes to.
-        facade: Profile facade listing the valid entity types.
+        client: The state's client, listing the valid entity types.
         entities_by_type: Parsed payloads grouped by entity type.
         root_entity: The profile's root entity type, processed first so children
             can attach to it.
@@ -179,7 +178,7 @@ def add_entities_in_order(
     """
     imported = 0
     errors: list[str] = []
-    entity_order = _containment_order(facade, root_entity)
+    entity_order = _containment_order(client, root_entity)
 
     for entity_type in sorted(set(entities_by_type) - set(entity_order)):
         count = len(entities_by_type[entity_type])
@@ -202,7 +201,7 @@ def add_entities_in_order(
                 ).strip()
                 parent_field = entity_data.get("_parent_field") or None
                 parent_node_id = _holding_node(
-                    facade, entity_type, parent_field, nodes_by_identifier.get(parent_key, [])
+                    client, entity_type, parent_field, nodes_by_identifier.get(parent_key, [])
                 )
                 if parent_key and parent_node_id is None:
                     # The child still imports (losing it would be worse), but
@@ -213,7 +212,7 @@ def add_entities_in_order(
                         f"{entity_type}: _parent {parent_key!r} matches no "
                         "imported entity; the row was imported at the root"
                     )
-                containment = _containment_fields(facade, entity_type)
+                containment = _containment_fields(client, entity_type)
                 clean_data = {
                     k: v
                     for k, v in entity_data.items()
@@ -234,8 +233,8 @@ def add_entities_in_order(
                     # Only the declared identifier joins the parent map: any
                     # other value matching by coincidence would file some later
                     # child under the wrong parent.
-                    helper_for = facade.get_helper(entity_type)
-                    id_field = getattr(helper_for, "identifier_field", None)
+                    schema = client.find_entity_schema(entity_type)
+                    id_field = schema.identifier_field if schema else None
                     identifier = clean_data.get(id_field) if id_field else None
                     if isinstance(identifier, str) and identifier:
                         nodes_by_identifier.setdefault(identifier, []).append(

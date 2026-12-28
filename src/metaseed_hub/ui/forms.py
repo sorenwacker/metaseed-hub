@@ -1,8 +1,11 @@
 """Form processing utilities for Hub UI routes."""
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from starlette.datastructures import FormData
+
+if TYPE_CHECKING:
+    from metaseed import EntitySchema
 
 
 def parse_form_field(value: str, field_type: str) -> Any:
@@ -34,14 +37,14 @@ def parse_form_field(value: str, field_type: str) -> Any:
 
 def extract_entity_values(
     form_data: FormData,
-    helper: Any,
+    schema: "EntitySchema",
     existing_values: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Extract and type-convert form values for an entity.
 
     Args:
         form_data: FastAPI form data from request.
-        helper: EntityHelper from facade with field info.
+        schema: The entity type's schema, from the client.
         existing_values: Optional dict of existing values for update.
 
     Returns:
@@ -53,12 +56,12 @@ def extract_entity_values(
     # This preserves both simple fields and nested fields (list/entity types)
     # because nested fields are edited separately via inline table routes
     if existing_values:
-        for field_name in helper.all_fields:
+        for field_name in schema.all_field_names:
             if field_name in existing_values:
                 values[field_name] = existing_values[field_name]
 
     # Override with form values
-    for field_name in helper.all_fields:
+    for field_name in schema.all_field_names:
         raw_value = form_data.get(field_name)
         if raw_value is None:
             continue
@@ -71,8 +74,7 @@ def extract_entity_values(
             values[field_name] = None
             continue
 
-        info = helper.field_info(field_name)
-        field_type = info.get("type", "string")
+        field_type = schema.field(field_name).type
 
         try:
             values[field_name] = parse_form_field(raw_str, field_type)

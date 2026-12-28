@@ -4,7 +4,7 @@ Restore is the only path that writes ``Dataset.data`` from a source other than
 the live editing state, so it is the one place where the saved tree and the
 version history can diverge. These tests assert on the restored *content* — what
 the editor loads afterwards — not merely that the route returned 200. They drive
-the same helpers the routes use (``ensure_dataset_facade`` to load,
+the same helpers the routes use (``load_dataset_state`` to load,
 ``save_dataset_state`` to persist), since a restore that only satisfies a
 different load path is not a restore the user can see.
 """
@@ -23,7 +23,7 @@ from metaseed_hub.models import Dataset, DatasetVersion, Tenant
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
 from metaseed_hub.ui.helpers.dataset_state import (
-    ensure_dataset_facade,
+    load_dataset_state,
     save_dataset_state,
 )
 from metaseed_hub.ui.routes.dataset.versions import restore_dataset_version
@@ -84,11 +84,11 @@ async def _dataset_with_two_versions(
     await session.commit()
     token = TokenUser(sub=sub, email="caller@example.org", name="Caller", roles=[])
 
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     node = state.add_node("Investigation", {"unique_id": "I1", "title": "first"})
     await save_dataset_state(session, dataset, state, token)
 
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
     state.update_node(node.id, {"unique_id": "I1", "title": "second"})
     await save_dataset_state(session, dataset, state, token)
 
@@ -143,8 +143,8 @@ async def test_restore_is_visible_to_the_editor(session: AsyncSession) -> None:
     await restore_dataset_version(_csrf_request(), dataset.id, first.id, session, token)
 
     await session.refresh(dataset)
-    state = await ensure_dataset_facade(dataset, session)
-    titles = [getattr(node.instance, "title", None) for node in state.nodes_by_id.values()]
+    state = await load_dataset_state(dataset, session)
+    titles = [node.data.get("title") for node in state.nodes_by_id.values()]
     assert titles == ["first"]
 
 
@@ -217,7 +217,7 @@ async def test_restoring_a_version_of_another_dataset_is_refused(
     other = make_dataset(tenant=tenant, profile="miappe", version="1.1")
     session.add(other)
     await session.commit()
-    state = await ensure_dataset_facade(other, session)
+    state = await load_dataset_state(other, session)
     state.add_node("Investigation", {"unique_id": "I2", "title": "elsewhere"})
     await save_dataset_state(session, other, state, token)
     foreign = (await _versions(session, other.id))[0]

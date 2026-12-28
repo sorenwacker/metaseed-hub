@@ -17,7 +17,7 @@ from metaseed.specs.schema import EntityDefSpec, FieldSpec, ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.models import Dataset, Spec, SpecStatus
-from metaseed_hub.ui.helpers import ensure_dataset_facade
+from metaseed_hub.ui.helpers import load_dataset_state
 from tests.factories import make_spec, make_tenant, make_user
 
 
@@ -80,7 +80,7 @@ async def test_a_dataset_can_be_bound_to_a_published_spec(
 
 
 async def test_the_entity_types_resolve(session: AsyncSession) -> None:
-    """The point of the link: without it the facade cannot be rebuilt and no
+    """The point of the link: without it the client cannot be rebuilt and no
     entity type is valid."""
     tenant, _author, spec = await _published(session, slug="pubspec2", name="Resolvable")
     dataset = Dataset(
@@ -94,10 +94,10 @@ async def test_the_entity_types_resolve(session: AsyncSession) -> None:
     session.add(dataset)
     await session.commit()
 
-    state = await ensure_dataset_facade(dataset, session)
+    state = await load_dataset_state(dataset, session)
 
-    assert state.facade is not None, "the facade must be built from the spec"
-    assert "Study" in state.facade.entities
+    assert state.client is not None, "the client must be built from the spec"
+    assert "Study" in state.client.list_entity_types()
 
 
 async def test_another_account_can_use_a_published_spec(
@@ -121,8 +121,8 @@ async def test_another_account_can_use_a_published_spec(
     session.add(dataset)
     await session.commit()
 
-    state = await ensure_dataset_facade(dataset, session)
-    assert "Study" in state.facade.entities
+    state = await load_dataset_state(dataset, session)
+    assert "Study" in state.client.list_entity_types()
 
 
 async def test_withdrawing_the_spec_does_not_break_the_dataset(
@@ -147,8 +147,8 @@ async def test_withdrawing_the_spec_does_not_break_the_dataset(
 
     still_there = await session.get(Dataset, dataset.id)
     assert still_there is not None
-    state = await ensure_dataset_facade(still_there, session)
-    assert "Study" in state.facade.entities
+    state = await load_dataset_state(still_there, session)
+    assert "Study" in state.client.list_entity_types()
 
 
 async def test_a_draft_is_not_reachable_as_a_published_spec(

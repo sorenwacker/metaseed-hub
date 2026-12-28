@@ -23,7 +23,7 @@ from metaseed_hub.repositories.datasets import create_dataset
 from metaseed_hub.ui.dependencies import get_current_user_from_cookie, tenant_slug_for
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
 from metaseed_hub.ui.helpers.dataset_state import (
-    ensure_dataset_facade_for_write,
+    load_dataset_state_for_write,
     save_dataset_state,
 )
 from tests.conftest import enable_every_feature
@@ -86,7 +86,7 @@ async def dataset_of(
 
 
 async def set_title(session: AsyncSession, dataset: Dataset, owner: Person, title: str) -> None:
-    state = await ensure_dataset_facade_for_write(dataset, session)
+    state = await load_dataset_state_for_write(dataset, session)
     for node in list(state.nodes_by_id.values()):
         state.delete_node(node.id)
     state.add_node(

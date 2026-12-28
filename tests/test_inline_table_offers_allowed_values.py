@@ -27,7 +27,7 @@ def _cells() -> dict[str, str]:
         skip_validation=True,
     )
     state = AppState()
-    state.profile, state.version, state.facade = "ena", "1.0", client.facade
+    state.profile, state.version, state.client = "ena", "1.0", client
     state.invalidate_cache()
     field = {"name": "experiments", "item_type": "Experiment"}
     env = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)

@@ -2,7 +2,7 @@
 
 Import is deliberately absent from this version: ``import_from_seek`` derives
 its profile from the SEEK instance, and hub datasets are bound to installed
-profiles — a swapped-in derived facade would fail to load on the next request.
+profiles — a swapped-in derived client would fail to load on the next request.
 Import arrives when derived specs can be persisted (the spec-draft store is the
 likely home).
 
@@ -45,7 +45,7 @@ from metaseed_hub.ui.dependencies import (
     get_dataset_for_user,
     require_user,
 )
-from metaseed_hub.ui.helpers.dataset_state import ensure_dataset_facade
+from metaseed_hub.ui.helpers.dataset_state import load_dataset_state
 from metaseed_hub.ui.helpers.spec_hash import dataset_profile_spec
 from metaseed_hub.ui.render import render_template
 from metaseed_hub.ui.security import validate_csrf_or_error
@@ -587,11 +587,10 @@ async def seek_push(
     if problems:
         return _panel(request, error="Nothing was sent. " + problems)
 
-    state = await ensure_dataset_facade(dataset, session)
-    facade = state.get_or_create_facade()
+    state = await load_dataset_state(dataset, session)
+    dataset_client = state.get_or_create_client()
 
     def work() -> Any:
-        from metaseed import MetaseedClient
         from metaseed.seek import provision_profile, sync_dataset_to_seek
         from metaseed.seek.provision import resolve_cv_ids
         from metaseed.services.terms import get_term_source
@@ -605,7 +604,7 @@ async def seek_push(
         provision_profile(client, profile, project_id=project_id, term_source=get_term_source())
         return sync_dataset_to_seek(
             client,
-            MetaseedClient.from_facade(facade),
+            dataset_client,
             project_id=project_id,
             cv_ids=resolve_cv_ids(client, profile),
             sharing="download" if downloadable else None,

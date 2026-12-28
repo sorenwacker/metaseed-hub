@@ -14,7 +14,6 @@ import re
 from pathlib import Path
 
 from metaseed import MetaseedClient
-from metaseed.facade.core import ProfileFacade
 from metaseed.session.state import AppState
 from metaseed.specs.loader import SpecLoader
 
@@ -34,7 +33,7 @@ def _state() -> tuple[AppState, str, str]:
     spec = SpecLoader().load_profile("1.0", "ena").model_copy(deep=True)
     field = next(f for f in spec.entities["Experiment"].fields if f.name == "instrument_model")
     field.options = list(SUGGESTED)
-    client = MetaseedClient.from_facade(ProfileFacade("ena", "1.0", spec=spec))
+    client = MetaseedClient.from_spec(spec)
     study = client.create_entity("Study", {"alias": "test-study"}, skip_validation=True)
     experiment = client.create_entity(
         "Experiment",
@@ -47,7 +46,7 @@ def _state() -> tuple[AppState, str, str]:
         skip_validation=True,
     )
     state = AppState()
-    state.profile, state.version, state.facade = "ena", "1.0", client.facade
+    state.profile, state.version, state.client = "ena", "1.0", client
     state.invalidate_cache()
     return state, study.id, experiment.id
 
@@ -70,8 +69,8 @@ def _table_cells() -> dict[str, str]:
 
 def _form_groups() -> dict[str, str]:
     state, study_id, experiment_id = _state()
-    helper = state.facade.require_helper("Experiment")
-    context = build_entity_form_context(state, helper, node_id=experiment_id, parent_id=study_id)
+    schema = state.client.get_entity_schema("Experiment")
+    context = build_entity_form_context(state, schema, node_id=experiment_id, parent_id=study_id)
     html = (
         app_templates()
         .get_template("partials/entity_form.html")

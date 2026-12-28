@@ -19,7 +19,7 @@ from metaseed import MetaseedClient
 from sqlalchemy.ext.asyncio import AsyncSession
 
 if TYPE_CHECKING:
-    from metaseed.facade import ProfileFacade
+    from metaseed import EntitySchema
     from metaseed.session.state import AppState, TreeNode
 
     from metaseed_hub.auth import TokenUser
@@ -28,9 +28,9 @@ from metaseed_hub.models import Dataset
 from metaseed_hub.ui.helpers import save_dataset_state
 
 from .exceptions import (
+    ClientLoadError,
     EntityServiceError,
     EntityTypeNotFoundError,
-    FacadeLoadError,
 )
 
 logger = logging.getLogger("metaseed_hub")
@@ -95,14 +95,6 @@ class EntityService:
         """Get the current AppState, if loaded."""
         return self._state
 
-    @property
-    def facade(self) -> ProfileFacade | None:
-        """Get the ProfileFacade from the client, if loaded.
-
-        Provided for backward compatibility with code that needs facade access.
-        """
-        return self._client.facade if self._client else None
-
     async def ensure_state(self) -> AppState:
         """Ensure AppState is loaded with a valid client.
 
@@ -123,11 +115,10 @@ class EntityService:
                 it propagate, which is intended: the refusal carries the way
                 through for the user.
         """
-        from metaseed.api.client import MetaseedClient
 
         from metaseed_hub.ui.helpers.dataset_state import (
-            ensure_dataset_facade,
-            ensure_dataset_facade_for_write,
+            load_dataset_state,
+            load_dataset_state_for_write,
         )
 
         if self._state is not None:
@@ -143,42 +134,40 @@ class EntityService:
         # the dataset row lock: it would queue behind another user's save and
         # hold writers up for a render. Only the writing routes lock.
         if self._for_write:
-            state = await ensure_dataset_facade_for_write(self._dataset, self._session)
+            state = await load_dataset_state_for_write(self._dataset, self._session)
         else:
-            state = await ensure_dataset_facade(self._dataset, self._session, require_client=True)
-        self._client = MetaseedClient.from_facade(state.facade)
+            state = await load_dataset_state(self._dataset, self._session, require_client=True)
+        self._client = state.get_or_create_client()
         self._state = state
         return state
 
-    def get_helper(self, entity_type: str) -> Any:
-        """Get the helper for an entity type.
+    def get_schema(self, entity_type: str) -> EntitySchema:
+        """The schema of an entity type: its fields, their types and kinds.
 
         Args:
             entity_type: Name of the entity type.
 
         Returns:
-            Entity helper from the facade.
+            The client's ``EntitySchema`` for the type.
 
         Raises:
             EntityTypeNotFoundError: If entity type doesn't exist.
-            FacadeLoadError: If client hasn't been loaded.
+            ClientLoadError: If client hasn't been loaded.
         """
         if self._client is None:
-            raise FacadeLoadError(
+            raise ClientLoadError(
                 "Client not loaded",
-                user_message="Please call ensure_state() before accessing entity helpers.",
+                user_message="Please call ensure_state() before asking about entity types.",
             )
 
-        # Check if entity type exists using public API
-        if entity_type not in self._client.list_entity_types():
+        schema = self._client.find_entity_schema(entity_type)
+        if schema is None:
             raise EntityTypeNotFoundError(
                 f"Entity type '{entity_type}' not found",
                 user_message=f"Unknown entity type: {entity_type}. "
                 "Please check the specification includes this entity.",
             )
-
-        # Return helper for backward compatibility (still needs facade access)
-        return self._client.facade.require_helper(entity_type)
+        return schema
 
     async def create_or_update_entity(
         self,

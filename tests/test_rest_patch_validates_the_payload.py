@@ -3,7 +3,7 @@
 `PATCH /api/datasets/{id}` assigned `dataset.data` and committed. Every UI
 mutation goes through `get_dataset_state_for_mutation`, which refuses a payload
 whose nodes the profile cannot place — because saving serializes the loaded
-facade, so anything that did not load is deleted by the next save. The REST
+client, so anything that did not load is deleted by the next save. The REST
 route wrote the payload straight in, so an API client could store a dataset
 that the UI then silently truncates.
 """

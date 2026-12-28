@@ -79,7 +79,7 @@ async def resolve_profile_choice(
 
     Returns:
         ``(profile, version, spec_draft_id, spec_id)``: the lowercased profile
-        name the facade expects, the resolved version, and the binding.
+        name the client expects, the resolved version, and the binding.
 
     Raises:
         ProfileChoiceNotFoundError: With the error code to send the caller
@@ -89,7 +89,7 @@ async def resolve_profile_choice(
         draft = await draft_for_choice(session, profile, version, tenant_id, user_id)
         if draft is None:
             raise ProfileChoiceNotFoundError("draft_not_found")
-        # Lowercase to match ProfileFacade behavior
+        # Lowercase, as MetaseedClient keys its profile
         return draft.name.lower(), draft.version, draft.id, None
     if profile.startswith("spec:"):
         # A published specification, chosen from any account: publishing is
