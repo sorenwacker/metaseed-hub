@@ -4,9 +4,14 @@ Browser tests that create a record wait for the redirect to its page. On CI
 these waits time out now and then, with no server error and a green rerun
 (#203), and a bare ``TimeoutException`` says nothing about the cause. On a
 timeout this reports where the browser is, any open alert, the page's
-notifications, the browser console, the requests the page completed, and the
-database sessions that are waiting on a lock or holding a transaction open,
+notifications, the browser console, the requests the page completed, the
+requests other than GET the browser sent to the hub with what came back, and
+the database sessions that are waiting on a lock or holding a transaction open,
 taken at the moment of the stall.
+
+The sent requests come from Chrome's network log, which ``browser_options``
+turns on for every browser test. They tell a form the browser never submitted
+from a request the hub received and has not answered.
 """
 
 from __future__ import annotations
@@ -17,6 +22,7 @@ import re
 from typing import Any
 
 from selenium.common.exceptions import NoAlertPresentException, TimeoutException
+from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.support.ui import WebDriverWait
 
 #: The page of one created record: ``/hub/datasets/<uuid>`` or ``/hub/spec-builder/<uuid>``.
@@ -33,6 +39,54 @@ FROM pg_stat_activity
 WHERE datname = current_database() AND pid <> pg_backend_pid()
   AND (state <> 'idle' OR wait_event_type = 'Lock')
 """
+
+
+def browser_options() -> Options:
+    """Headless Chrome sized for the hub's layouts, with its network log on.
+
+    ``wait_for_created`` reads the log on a stall; a driver built from other
+    options cannot say what it sent.
+    """
+    options = Options()
+    options.add_argument("--headless=new")
+    options.add_argument("--window-size=1400,1000")
+    options.add_argument("--no-sandbox")
+    options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
+    return options
+
+
+def sent_requests(log: list[dict[str, Any]], base: str) -> list[str]:
+    """The requests other than GET the browser sent to ``base``, with what came back.
+
+    Args:
+        log: Chrome's performance log, as ``driver.get_log("performance")`` returns it.
+        base: The hub's address; requests to other hosts are left out.
+
+    Returns:
+        One line per request: ``POST <url>: 303``, ``...: failed, <error>`` or
+        ``...: no answer yet``. A redirect arrives as the next request under the
+        same id, so its status is the answer to the request before it.
+    """
+    sent: dict[str, list[dict[str, str]]] = {}
+    for entry in log:
+        event = json.loads(entry["message"])["message"]
+        params = event.get("params", {})
+        requests = sent.setdefault(params.get("requestId", ""), [])
+        if event["method"] == "Network.requestWillBeSent":
+            if "redirectResponse" in params and requests:
+                requests[-1]["answer"] = str(params["redirectResponse"]["status"])
+            request = params["request"]
+            requests.append({"method": request["method"], "url": request["url"]})
+        elif event["method"] == "Network.responseReceived" and requests:
+            requests[-1]["answer"] = str(params["response"]["status"])
+        elif event["method"] == "Network.loadingFailed" and requests:
+            requests[-1]["answer"] = f"failed, {params.get('errorText', '')}"
+    return [
+        f"{request['method']} {request['url']}: {request.get('answer', 'no answer yet')}"
+        for requests in sent.values()
+        for request in requests
+        if request["method"] != "GET" and request["url"].startswith(base)
+    ]
 
 
 def wait_for_created(driver: Any, kind: str, timeout: float = 45) -> str:
@@ -73,6 +127,7 @@ def _diagnosis(driver: Any) -> str:
         ("address", lambda: driver.current_url),
         ("notifications", lambda: driver.execute_script(_NOTIFICATIONS)),
         ("completed requests", lambda: driver.execute_script(_REQUESTS)),
+        ("sent requests", lambda: sent_requests(driver.get_log("performance"), _base(driver))),
         ("console", lambda: [e["message"][:300] for e in driver.get_log("browser")]),
         ("database sessions", _database_sessions),
     ):
@@ -82,6 +137,12 @@ def _diagnosis(driver: Any) -> str:
         except Exception as exc:  # noqa: BLE001
             parts.append(f"{label}: could not be read ({type(exc).__name__}: {exc})")
     return "\n".join(parts)
+
+
+def _base(driver: Any) -> str:
+    """The scheme and host of the page the browser is on."""
+    match = re.match(r"[a-z]+://[^/]+", driver.current_url)
+    return match.group(0) if match else driver.current_url
 
 
 _NOTIFICATIONS = """
