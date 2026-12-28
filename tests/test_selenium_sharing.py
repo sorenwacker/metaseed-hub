@@ -21,13 +21,12 @@ import pytest
 pytest.importorskip("selenium")
 from selenium import webdriver  # noqa: E402
 from selenium.common.exceptions import StaleElementReferenceException  # noqa: E402
-from selenium.webdriver.chrome.options import Options  # noqa: E402
 from selenium.webdriver.common.by import By  # noqa: E402
 from selenium.webdriver.support import expected_conditions as EC  # noqa: E402, N812
 from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 
 from tests.selenium_records import delete_records, record_name  # noqa: E402
-from tests.selenium_waits import wait_for_created  # noqa: E402
+from tests.selenium_waits import browser_options, wait_for_created  # noqa: E402
 
 pytestmark = pytest.mark.selenium
 
@@ -59,11 +58,7 @@ def _realm_user(username: str) -> tuple[str, str, str]:
 
 def _driver() -> webdriver.Chrome:
     """A headless Chrome sized for the spec-builder layout."""
-    opts = Options()
-    opts.add_argument("--headless=new")
-    opts.add_argument("--window-size=1400,1000")
-    opts.add_argument("--no-sandbox")
-    driver = webdriver.Chrome(options=opts)
+    driver = webdriver.Chrome(options=browser_options())
     driver.set_page_load_timeout(60)
     return driver
 
