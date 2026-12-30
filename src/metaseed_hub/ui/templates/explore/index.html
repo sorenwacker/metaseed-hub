@@ -439,14 +439,5 @@ function exploreFirstProfile() {
 }
 
 document.addEventListener('DOMContentLoaded', exploreFirstProfile);
-
-function showNotification(message, type = 'info') {
-    const container = document.getElementById('notification-container');
-    const el = document.createElement('div');
-    el.className = `notification notification-${type}`;
-    el.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()">&times;</button>`;
-    container.appendChild(el);
-    setTimeout(() => el.remove(), 5000);
-}
 </script>
 {% endblock %}

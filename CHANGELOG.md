@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- **One notification script on every hub page.** The hub drew notifications with four copies of its own (`showToast` in `hub.js`, the Explorer's `showNotification`, a 3 s timer in the Spec Builder's draft result, an after-swap timer in `hub.js`), and each removed an error after a few seconds; the Explorer's copy wrote the message into the page unescaped. The hub now loads metaseed's `js/notifications.js`, which keeps an error until it is closed. `tests/test_one_notification_script.py` fails on a second definition.
+
 ## [0.102.0] - 261229
 
 ### Changed

@@ -530,7 +530,7 @@ def test_the_page_script_announces_imports_and_opens_the_tab_a_link_names() -> N
     script = (TEMPLATES.parent / "static" / "js" / "hub.js").read_text()
 
     assert "addEventListener('importJobProgress'" in script
-    assert "showToast('Imported '" in script
+    assert "showNotification('Imported '" in script
     assert "'.source-tab[data-tab=\"' + wanted + '\"]'" in script
 
 

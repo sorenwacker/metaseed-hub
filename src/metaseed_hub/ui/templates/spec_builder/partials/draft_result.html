@@ -3,9 +3,9 @@
     {{ message or 'Saved successfully' }}
 </div>
 {% elif refusal %}
-{# Deliberately not a .notification: the script below auto-dismisses those
-   after three seconds, and this is a list of changes the author has to read
-   and act on. Nothing was published; the draft is untouched. #}
+{# Deliberately not a .notification: a success fades after five seconds, and
+   this is a list of changes the author has to read and act on. Nothing was
+   published; the draft is untouched. #}
 <div class="publish-refusal">
     <strong>Not published.</strong>
     <p>
@@ -29,14 +29,3 @@
     {{ error }}
 </div>
 {% endif %}
-
-<script>
-// Auto-dismiss notification after 3 seconds
-setTimeout(function() {
-    const notification = document.querySelector('.notification:last-child');
-    if (notification) {
-        notification.style.opacity = '0';
-        setTimeout(() => notification.remove(), 300);
-    }
-}, 3000);
-</script>

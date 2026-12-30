@@ -123,6 +123,10 @@
 
     <div id="notification-container" class="notification-container"></div>
 
+    {# Every notification that enters the container, armed as metaseed arms
+       them: an error stays until closed, a success fades. metaseed's, shared
+       rather than copied; also the script its Spec Builder frame expects. #}
+    <script src="/static/js/notifications.js?v={{ version_info.version if version_info else 'dev' }}"></script>
     <script src="/hub/hub-static/js/hub.js?v={{ version_info.version if version_info else 'dev' }}"></script>
     <script src="/static/js/lookup.js?v={{ version_info.version if version_info else 'dev' }}"></script>
     {# The field-note box over every [data-note]: metaseed's, shared rather than copied. #}
