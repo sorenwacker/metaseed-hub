@@ -109,47 +109,12 @@ document.body.addEventListener('htmx:afterRequest', function(evt) {
     }
 });
 
-// Handle notifications
-document.body.addEventListener('htmx:afterSwap', function(evt) {
-    // Auto-dismiss notifications after 5 seconds
-    if (evt.detail.target.id === 'notification-container') {
-        const notification = evt.detail.target.lastElementChild;
-        if (notification) {
-            setTimeout(() => {
-                notification.style.opacity = '0';
-                setTimeout(() => notification.remove(), 300);
-            }, 5000);
-        }
-    }
-});
-
-// Handle showToast events from HTMX responses
+// A response's showToast trigger is shown with metaseed's showNotification
+// (notifications.js, loaded before this file), which arms every notification.
 document.body.addEventListener('showToast', function(evt) {
     const { message, type } = evt.detail;
-    showToast(message, type || 'error');
+    showNotification(message, type || 'error');
 });
-
-// Show toast notification
-function showToast(message, type) {
-    let container = document.getElementById('notification-container');
-    if (!container) {
-        container = document.createElement('div');
-        container.id = 'notification-container';
-        container.className = 'notification-container';
-        document.body.appendChild(container);
-    }
-
-    const toast = document.createElement('div');
-    toast.className = `notification notification-${type}`;
-    toast.textContent = message;
-    container.appendChild(toast);
-
-    // Auto-dismiss after 5 seconds
-    setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 300);
-    }, 5000);
-}
 
 // WebSocket reconnection helper
 class HubWebSocket {
@@ -437,12 +402,12 @@ document.body.addEventListener('importJobProgress', function(e) {
     (d.imported || []).forEach(function(item) {
         if (seen.names[item.id]) return;
         seen.names[item.id] = true;
-        showToast('Imported ' + item.name, 'success');
+        showNotification('Imported ' + item.name, 'success');
     });
     if (d.status !== 'running' && !seen.finished) {
         seen.finished = true;
         var over = d.status === 'done' ? 'finished' : 'interrupted';
-        showToast('Import ' + over + ': ' + (d.summary || 'nothing to report'),
+        showNotification('Import ' + over + ': ' + (d.summary || 'nothing to report'),
                   d.status === 'done' ? 'success' : 'error');
     }
 });
