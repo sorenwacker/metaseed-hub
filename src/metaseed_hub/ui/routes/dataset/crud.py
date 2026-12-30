@@ -12,6 +12,7 @@ from fastapi import File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from metaseed import MetaseedClient
 from metaseed.specs.versioning import version_sort_key
+from metaseed.web.standards import standard_choices
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from starlette.concurrency import run_in_threadpool
@@ -155,52 +156,14 @@ async def dataset_new(
     user: CurrentUser,
 ) -> Response:
     """Return dataset creation form."""
-    from metaseed.specs.loader import SpecLoader
-
     # Get or create tenant and user
     tenant, db_user = await ensure_tenant_and_user(session, user)
 
-    # Get available profiles and versions from metaseed
-
-    loader = SpecLoader()
-    profiles_data = []
-    for profile_name in loader.list_profiles():
-        versions = loader.list_versions(profile_name)
-
-        # Newest first, ordered numerically (1.10 after 1.9).
-        versions = sorted(versions, key=version_sort_key, reverse=True)
-        # Get profile metadata from latest version
-        display_name = profile_name
-        description = ""
-        root_entity = "Investigation"
-        if versions:
-            try:
-                spec = loader.load_profile(versions[0], profile_name)
-                display_name = spec.display_name or profile_name
-                description = spec.description or ""
-                root_entity = spec.root_entity or "Investigation"
-            except Exception as e:
-                # Fall back to defaults if a profile's metadata won't load, but
-                # log it so the failure is not invisible.
-                logger.debug(f"Could not load metadata for profile {profile_name}: {e}")
-
-        # Check if examples exist for this profile (check latest version)
-        has_example = False
-        if versions:
-            has_example = find_example_dir(profile_name, versions[0]) is not None
-
-        profiles_data.append(
-            {
-                "name": profile_name,
-                "display_name": display_name,
-                "description": description,
-                "root_entity": root_entity,
-                "versions": versions,
-                "latest_version": versions[0] if versions else "",
-                "source": "builtin",
-                "has_example": has_example,
-            }
-        )
+    # The built-in standards as metaseed's own New Dataset lists them: versions
+    # newest first and the versions that ship an example (metaseed.web.standards).
+    profiles_data: list[dict[str, Any]] = [
+        {**standard, "source": "builtin"} for standard in standard_choices()
+    ]
 
     # Get spec drafts from this tenant
     drafts_result = await session.execute(select(SpecDraft).where(SpecDraft.tenant_id == tenant.id))
@@ -240,6 +203,7 @@ async def dataset_new(
                 "root_entity": spec_data.get("root_entity", "Investigation"),
                 "versions": [],
                 "latest_version": draft.version,
+                "example_versions": [],
                 "source": "draft",
             }
             by_name[draft.name] = entry
