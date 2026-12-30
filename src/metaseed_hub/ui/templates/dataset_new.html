@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "components/version_choices.html" import version_choices %}
 
 {% block title %}New Dataset - Metaseed Hub{% endblock %}
 
@@ -49,29 +50,31 @@
                     <div class="standard-card" data-profile="{{ profile.name }}">
                         <div class="standard-header">
                             <h3>{{ profile.display_name }}</h3>
-                            <select class="version-select" onchange="selectVersion(this, '{{ profile.name }}')">
-                                {% for version in profile.versions %}
-                                <option value="{{ version }}" {% if version == profile.latest_version %}selected{% endif %}>
-                                    v{{ version }}{% if version == profile.latest_version %} (latest){% endif %}
-                                </option>
-                                {% endfor %}
-                            </select>
                         </div>
                         {% if profile.description %}
                         <p class="standard-desc">{{ profile.description }}</p>
                         {% endif %}
+                        {# metaseed's macro: the latest version first, the rest
+                           under Older versions; each version has its own
+                           buttons, and With Example only where it ships one. #}
+                        {% call(version, has_example, is_latest) version_choices(profile) %}
                         <div class="standard-actions">
-                            <button type="button" class="btn btn-primary"
-                                    onclick="createDataset('{{ profile.name }}', this.closest('.standard-card').querySelector('.version-select').value)">
-                                Create
+                            <button type="button" class="btn {% if is_latest %}btn-primary{% else %}btn-secondary{% endif %}"
+                                    data-profile="{{ profile.name }}" data-version="{{ version }}"
+                                    data-testid="create-{{ profile.name }}-v{{ version }}"
+                                    onclick="createDataset(this.dataset.profile, this.dataset.version)">
+                                Create v{{ version }}
                             </button>
-                            {% if profile.has_example %}
+                            {% if has_example %}
                             <button type="button" class="btn btn-ghost"
-                                    onclick="createDatasetWithExample('{{ profile.name }}', this.closest('.standard-card').querySelector('.version-select').value)">
+                                    data-profile="{{ profile.name }}" data-version="{{ version }}"
+                                    data-testid="example-{{ profile.name }}-v{{ version }}"
+                                    onclick="createDatasetWithExample(this.dataset.profile, this.dataset.version)">
                                 With Example
                             </button>
                             {% endif %}
                         </div>
+                        {% endcall %}
                     </div>
                     {% endfor %}
                 </div>
