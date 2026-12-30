@@ -142,8 +142,12 @@ async def publish_dataset(
     except PublicationRefusedError as refused:
         await session.rollback()
         message = escape(str(refused))
+        # Shown in the dialog's #publish-result: metaseed's notifications.js
+        # swaps an HTML refusal where the answer would have gone (htmx alone
+        # discards a 400). A notification would sit under the modal dialog.
         return HTMLResponse(
-            f"<div class='notification error' data-testid='publish-refused'>{message}</div>",
+            f'<div class="alert alert-error" role="alert" data-testid="publish-refused">'
+            f"{message}</div>",
             status_code=400,
         )
     await session.commit()

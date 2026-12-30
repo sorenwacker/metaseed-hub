@@ -14,11 +14,12 @@ Click **Publish**, beside **Share** under the dataset's name in the sidebar: sha
 - **Release note** — optional free text, for example what changed since the previous release.
 - **Confirmation** — the dialog states how many people the audience reaches, for example *CropXR: 14 members* or *Everyone: 230 users*, and publishing requires ticking *I have checked that this release contains no personal data its audience should not see*. Contact names and addresses are common in metadata, and a release cannot be recalled from people who have copied it. For **Everyone** the dialog also states that the release's [public record](#public-record), with its title, description, keywords, creators, curators and license, can be read by anyone without signing in.
 
-Publishing is refused, and nothing is written, when:
+Publishing is refused, and nothing is written, when one of the following holds; the reason appears in the dialog above **Publish**, and the dialog stays open with what you entered:
 
 - **The dataset has no entities.** There is nothing to release.
 - **Validation reports errors.** A release is a state other people read and build on, so it must validate against its specification. Fix what **Validate** reports and publish again.
 - **The audience could not open the specification.** A release is only readable together with the specification it follows. A dataset on a built-in profile or on a specification published to **Everyone** can be published to any audience; a dataset on a specification published to a collaboration can be published to that collaboration only; a dataset on a draft specification cannot be published until the specification is.
+- **A curator's ORCID iD is not one.** Give it as `0000-0000-0000-0000`, or leave it empty.
 - **The same content is already published.** A release whose content hash equals that of a release still published from this dataset is refused, and the message names that release. To show it to a different audience, [change its audience](#changing-the-audience) instead.
 
 ## License
