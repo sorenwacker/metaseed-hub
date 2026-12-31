@@ -6,7 +6,7 @@ A **dataset** holds metadata entities organized according to a **profile** speci
 
 Open **Datasets** in the header. The list holds every dataset you own and every one shared with you, in two views you switch between with **Cards** and **Table** above the list; the hub remembers which you used last.
 
-**Cards** show each dataset with its profile, version, last-updated date, and how many entities it holds; hovering over the count shows the number per entity type. A dataset shared with you through a collaboration carries the collaboration's name, and one shared with you in person is marked *Shared with me*.
+**Cards** show each dataset with its profile, version, last-updated date, and how many entities it holds; hovering over the count shows the number per entity type. A dataset shared with you through a collaboration carries the collaboration's name, and one shared with you in person is marked *Shared with me*. A card's facts each stay on one line; one that does not fit moves to the next line.
 
 **Table** shows the same datasets one per row, with the columns **Name**, **Profile**, **Version**, **Entities**, **Updated** and **Access**, and is where you find one among many:
 

@@ -5,7 +5,7 @@
  * (nginx serves these for a week, immutable) fetches the new one. This file
  * holds only the imports (tests/test_stylesheet.py).
  */
-@import url("hub-base.css?h=60a51b62cc86");
+@import url("hub-base.css?h=52c733abd14c");
 @import url("hub-sidebar-chat-and-forms.css?h=5b3c32e3589b");
 @import url("hub-entity-forms-and-tables.css?h=52496d740437");
 @import url("hub-graph-and-spec-builder.css?h=e73fa75ec3fc");
