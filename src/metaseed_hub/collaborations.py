@@ -61,7 +61,7 @@ class NotInCollaborationError(Exception):
     """Only members see a collaboration's people or hand it their items."""
 
     def __init__(self, urn: str, *, reason: str | None = None) -> None:
-        super().__init__(reason or f"You are not in {short_name(urn)}, as of your last sign-in.")
+        super().__init__(reason or f"You are not in {grant_label(urn)}, as of your last sign-in.")
 
 
 @dataclass(frozen=True)
@@ -216,7 +216,9 @@ async def entitled_urns_of(session: AsyncSession, user_id: str) -> set[str]:
 
 
 def grant_label(urn: str) -> str:
-    """How a grant is named on a card: the collaboration, and the group if any.
+    """How a collaboration or group is named to a person: on a card, in the Share
+    dialog and its button, in a notification and in a refusal. The collaboration,
+    and the group if any.
 
     The organisation is dropped. It is the same for everyone a person shares
     with in practice, so it adds a word without telling them anything.

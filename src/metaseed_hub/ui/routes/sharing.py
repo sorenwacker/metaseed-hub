@@ -21,6 +21,7 @@ from metaseed_hub.auth import TokenUser
 from metaseed_hub.collaborations import (
     NotInCollaborationError,
     collaborations_of,
+    grant_label,
     people_in,
     short_name,
 )
@@ -132,12 +133,13 @@ async def _panel(
         "partials/members_panel.html",
         {
             "members": members,
-            "grants": [(grant, short_name(grant.urn)) for grant in grants],
+            # The URN without its prefix keys a row; the name is what a person reads.
+            "grants": [(grant, short_name(grant.urn), grant_label(grant.urn)) for grant in grants],
             "collaborations": collaborations,
             "people_suggestions": sorted(suggestions.items()),
             "access": access_summary(
                 sum(1 for m in members if str(m.user_id) != str(viewer_id)),
-                [short_name(grant.urn) for grant in grants],
+                [grant_label(grant.urn) for grant in grants],
             ),
             "kind": resource.kind,
             "resource_id": resource_id,
