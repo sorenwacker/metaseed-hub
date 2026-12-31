@@ -472,21 +472,32 @@ def create_hub_app() -> FastAPI:
         return RedirectResponse("/hub/", status_code=301)
 
     @app.get("/home", response_class=Response)
-    async def overview_home(request: Request, user: OptionalUser) -> Response:
+    async def overview_home(
+        request: Request,
+        session: Annotated[AsyncSession, Depends(get_session)],
+        user: OptionalUser,
+    ) -> Response:
         """What the hub is for.
 
         Its own page rather than a banner on the dataset list: that list is what
         a returning user comes for, and an explanation above it pushes their own
-        work down the page every visit.
+        work down the page every visit. A first sign-in lands here
+        (``_after_sign_in``), so it asks the collaboration question the list
+        asks, until it is answered.
         """
         if not user:
             from fastapi.responses import RedirectResponse
 
             return RedirectResponse("/hub/", status_code=302)
+        _, db_user = await ensure_tenant_and_user(session, user)
         return render_template(
             request=request,
             name="overview_home.html",
-            context={"user": user, "nav_active": "overview"},
+            context={
+                "user": user,
+                "nav_active": "overview",
+                "unanswered": await unanswered(session, db_user.id),
+            },
         )
 
     @app.get("/privacy", response_class=Response)

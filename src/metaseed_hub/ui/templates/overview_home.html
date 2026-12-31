@@ -8,6 +8,7 @@
 
 {% block content %}
 <div>
+    {% include "partials/consent_prompts.html" %}
     <section class="overview overview-page">
         <h1 class="overview-title">
             Welcome{% if user %}, {{ user.name.split()[0] }}{% endif %}
