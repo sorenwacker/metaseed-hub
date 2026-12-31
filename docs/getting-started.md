@@ -25,9 +25,8 @@ The profile page (avatar → **Your Profile**) shows the account information rea
 ## Create your first dataset
 
 1. From **Datasets**, click **+ New Dataset**.
-2. Choose a **profile** and version on the **Standards** tab — for example MIAPPE, ISA, DiSSCo, or Darwin Core. The newest version of each profile is marked *latest*.
-3. Optionally enable example data to start from a populated dataset.
-4. Click **Create**. The dataset editor opens.
+2. On the **Standards** tab, find the standard on its card, for example MIAPPE, ISA, DiSSCo or Darwin Core. Click **Create v&lt;version&gt;** for an empty dataset, or **With Example** to start from the standard's worked example, where that version ships one. Earlier versions are under **Older versions**.
+3. Type a name for the dataset and click **Create**. The dataset editor opens.
 
 Alternatively, switch to the **Import File** tab to create a dataset from a JSON, YAML, or Excel file of a metaseed dataset. See [Importing and exporting](datasets/import-export.md).
 
