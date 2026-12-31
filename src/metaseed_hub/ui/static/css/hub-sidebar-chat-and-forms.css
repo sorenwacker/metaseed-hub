@@ -701,7 +701,9 @@ textarea {
     box-shadow: 0 0 0 3px rgba(74, 124, 89, 0.12);
 }
 
-.form-input:invalid:not(:placeholder-shown) {
+/* Once the person has left the box or tried to submit, not at the first letter
+   of an address, which is not yet a valid one and read as a refusal. */
+.form-input:user-invalid {
     background: var(--clr-error-bg);
     border-color: var(--clr-error);
 }
