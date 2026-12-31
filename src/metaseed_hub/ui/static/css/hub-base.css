@@ -835,6 +835,18 @@ body {
     gap: var(--space-md);
 }
 
+/* A card's facts each keep to one line; one that does not fit beside the
+   others moves to the next line. Squeezed, the profile and the date broke
+   in two once a card also said why it is in the list. */
+.project-meta {
+    flex-wrap: wrap;
+    row-gap: var(--space-xs);
+}
+
+.project-meta > * {
+    white-space: nowrap;
+}
+
 .project-meta .entity-count {
     margin-left: auto;
     white-space: nowrap;
