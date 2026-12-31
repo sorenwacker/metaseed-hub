@@ -267,3 +267,29 @@ def test_the_email_box_is_not_red_while_an_address_is_typed(driver) -> None:
     assert driver.execute_async_script(_LOOK, box) == plain
     box.send_keys(Keys.TAB)
     assert driver.execute_async_script(_LOOK, box) != plain, "a left box with no address says so"
+
+
+def test_the_sidebar_does_not_slide_sideways_after_a_share(driver) -> None:
+    """Found walking the collaboration tutorial: after **Share** the whole dataset
+    sidebar sat 12 px to the left, the dataset's name cut at the edge, until the
+    page was reloaded. The collapse toggle reaches 12 px past the sidebar, so the
+    sidebar could scroll sideways, and the swap after the share scrolled it."""
+    box = _open_share_dialog(driver)
+    sidebar = driver.find_element(By.CLASS_NAME, "dataset-sidebar")
+    name = sidebar.find_element(By.CLASS_NAME, "sidebar-dataset-name")
+    where = (
+        "return arguments[0].getBoundingClientRect().left"
+        " - arguments[1].getBoundingClientRect().left;"
+    )
+    before = driver.execute_script(where, name, sidebar)
+    user, password, email = _realm_user("admin")
+    _ensure_account_exists(user, password)
+
+    box.send_keys(email)
+    driver.find_element(By.CSS_SELECTOR, "[data-testid='share-form'] button[type='submit']").click()
+    WebDriverWait(driver, 20).until(
+        lambda d: "person" in d.find_element(By.ID, "share-summary").text
+    )
+
+    assert driver.execute_script(where, name, sidebar) == before
+    assert driver.execute_script("return arguments[0].scrollLeft;", sidebar) == 0
