@@ -20,6 +20,12 @@ The hub runs the metaseed version its lockfile names, so its tests say nothing a
 
 Inside the container, `localhost:7080`, `:7432` and `:7379` are forwarded to the host, so the sign-in issuer is `http://localhost:7080` for the browser and the hub alike. The port is published on the host's `127.0.0.1` only, as `make dev` binds it, since the development `SECRET_KEY` is public. The image holds no `.env`; the settings are passed when the container starts. Stop it with `docker stop metaseed-hub-next`.
 
+## Tutorial screenshots
+
+A tutorial's screenshots come from the browser walk that tests it (`tests/test_selenium_tutorial_*.py`, naming its page in `SLUG` and its screenshots in `SHOTS`). `make tutorial-screenshots` runs the walks against a stack of their own: it brings up Postgres, Redis and Keycloak from `docker-compose.ci.yml` as the compose project `metaseed-hub-tutorial` on ports 17432, 17379 and 17080, migrates the database, serves the hub on `localhost:7001` against it, runs the walks with `HUB_TUTORIAL_SCREENSHOTS` set, and removes the stack and its volumes afterwards, also when a walk fails. The development stack is not touched, so the screenshots show none of a developer's datasets or notifications. Stop `make dev` first: the hub's port is the one the development realm lets Keycloak redirect to. Every password is generated for the run and passed through the environment, never written to a file.
+
+A walk signs in as the two people it creates in that Keycloak with fresh passwords (`tests/tutorial_people.py`), which needs the Keycloak admin's credentials. CI's browser job has them, so it walks the tutorials too, without saving screenshots; without them a walk is skipped. `tests/test_tutorials_run.py` fails when a tutorial shows other screenshots than its walk takes, when one is missing, or when the page is not in the navigation. `uv run python scripts/tutorial_stack.py -- <command>` runs any other command against the same throwaway stack.
+
 ## A test fails when the code is wrong
 
 A passing test is evidence only if the same test fails on broken code. Each way a test can pass regardless of what the code does has a gate:

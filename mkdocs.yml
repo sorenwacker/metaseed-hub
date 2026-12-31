@@ -53,6 +53,8 @@ nav:
   # bar overflows and the final entry is the one that disappears.
   - Metaseed: https://sorenwacker.github.io/metaseed/
   - Getting Started: getting-started.md
+  - Tutorials:
+    - Work on a dataset with a colleague: tutorials/work-with-a-colleague.md
   - Datasets:
     - Overview: datasets/index.md
     - Editing entities: datasets/entities.md

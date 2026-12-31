@@ -1,4 +1,4 @@
-.PHONY: dev next test lint stylesheet docs clean up down db-migrate db-wait setup-keycloak reset
+.PHONY: dev next test lint stylesheet docs clean up down db-migrate db-wait setup-keycloak reset tutorial-screenshots
 
 up:
 	docker compose up -d
@@ -32,6 +32,13 @@ dev: up db-migrate
 	# cut a running background job short mid-test. 127.0.0.1 because the
 	# development SECRET_KEY is public (docs/developer/architecture.md).
 	uv run uvicorn metaseed_hub.main:app --reload --reload-dir src --host 127.0.0.1 --port 7001
+
+# The tutorial walks against a throwaway stack of their own (Docker, ports
+# 17432/17379/17080, the hub on :7001), saving their screenshots into
+# docs/images/tutorials; the stack is removed afterwards. Stop `make dev`
+# first (docs/developer/contributing.md, Tutorial screenshots).
+tutorial-screenshots:
+	uv run --all-extras python scripts/tutorial_stack.py
 
 # The hub on :7001 with metaseed's unreleased main from METASEED_DIR, in a
 # container, against the running development stack (`make up` first). The
