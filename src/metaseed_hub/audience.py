@@ -100,7 +100,7 @@ async def audience_for_publisher(
     from metaseed_hub.collaborations import (
         NotInCollaborationError,
         collaboration_urns_of,
-        short_name,
+        grant_label,
     )
     from metaseed_hub.entitlements import parse_group
 
@@ -109,7 +109,7 @@ async def audience_for_publisher(
         raise NotInCollaborationError(
             chosen,
             reason=(
-                f"{short_name(chosen)} is a group. A specification or a dataset "
+                f"{grant_label(chosen)} is a group. A specification or a dataset "
                 "release is published to a collaboration or to the whole hub; "
                 "share it with a group instead."
             ),

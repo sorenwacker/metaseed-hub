@@ -219,7 +219,10 @@ async def test_an_owner_can_grant_and_the_share_button_names_it(
         )
     assert response.status_code == 200, response.text[:300]
     assert 'data-testid="grant-tudelft:cropxr"' in response.text
-    assert 'data-testid="share-summary">tudelft:cropxr<' in response.text
+    # Named as on the cards and in the notifications, without the organisation.
+    assert 'data-testid="share-summary">cropxr<' in response.text
+    row = response.text[response.text.index('data-testid="grant-tudelft:cropxr"') :]
+    assert '<span class="member-name">cropxr</span>' in row[: row.index("</div>")]
 
 
 async def test_a_dataset_granted_to_your_collaboration_is_on_your_list(

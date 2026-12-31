@@ -75,13 +75,13 @@
    fallback behind the per-person rows above. Never as owner. #}
 <h4 class="members-subheading">Collaborations</h4>
 <div id="grant-list" data-testid="grant-list">
-    {% for grant, name in grants %}
-    <div class="member-row" data-testid="grant-{{ name }}">
+    {% for grant, key, name in grants %}
+    <div class="member-row" data-testid="grant-{{ key }}">
         <span class="member-avatar member-avatar-group">&#9776;</span>
         <span class="member-name">{{ name }}</span>
         {% if viewer_is_owner %}
         <select class="member-role-select" name="role"
-                data-testid="grant-role-{{ name }}"
+                data-testid="grant-role-{{ key }}"
                 hx-patch="/hub/sharing/{{ kind }}/{{ resource_id }}/collaborations/{{ grant.id }}"
                 hx-target="#members-panel" hx-swap="innerHTML">
             {% for role in grant_roles %}
@@ -91,7 +91,7 @@
             {% endfor %}
         </select>
         <button class="btn-icon btn-danger-text"
-                data-testid="revoke-{{ name }}"
+                data-testid="revoke-{{ key }}"
                 hx-delete="/hub/sharing/{{ kind }}/{{ resource_id }}/collaborations/{{ grant.id }}"
                 hx-target="#members-panel" hx-swap="innerHTML"
                 hx-confirm="Remove {{ name }}?"
