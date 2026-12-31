@@ -200,7 +200,15 @@
     background: white;
     border: 1px solid rgba(26, 58, 47, 0.08);
     border-radius: var(--radius-lg);
-    overflow: hidden;
+    /* clip, not hidden: the collapse toggle reaches 12 px past the edge, and a
+       hidden overflow is still a scroll container, which a swap scrolled
+       sideways after a share. Clipped, nothing outside shows and nothing scrolls.
+       A clipped box is no scroll container, so it no longer shrinks below its
+       content in the page layout by itself: the minimums keep the long entity
+       tree scrolling inside the sidebar instead of stretching the page. */
+    overflow: clip;
+    min-height: 0;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     box-shadow: var(--shadow-sm);
