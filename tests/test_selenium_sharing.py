@@ -22,6 +22,7 @@ pytest.importorskip("selenium")
 from selenium import webdriver  # noqa: E402
 from selenium.common.exceptions import StaleElementReferenceException  # noqa: E402
 from selenium.webdriver.common.by import By  # noqa: E402
+from selenium.webdriver.common.keys import Keys  # noqa: E402
 from selenium.webdriver.support import expected_conditions as EC  # noqa: E402, N812
 from selenium.webdriver.support.ui import WebDriverWait  # noqa: E402
 
@@ -222,3 +223,47 @@ def test_the_share_dialog_opens_in_the_middle_of_the_window(driver) -> None:
     assert abs(box["left"] - box["right"]) <= 2, f"not centred horizontally: {box}"
     assert box["top"] >= 40, f"pressed against the top: {box}"
     assert box["width"] >= 480, f"too narrow to read: {box}"
+
+
+def _open_share_dialog(driver):
+    """A fresh dataset of the driver's own, with its Share dialog open; its email box."""
+    from tests.test_selenium_graph import _dataset_with_example_data
+
+    dataset_id = _dataset_with_example_data(driver)
+    driver.get(f"{BASE}/hub/datasets/{dataset_id}")
+    WebDriverWait(driver, 20).until(
+        EC.element_to_be_clickable((By.CSS_SELECTOR, '[data-testid="share-button"]'))
+    ).click()
+    # The members panel, the form with it, arrives after the dialog opens.
+    return WebDriverWait(driver, 20).until(
+        EC.visibility_of_element_located(
+            (By.CSS_SELECTOR, '[data-testid="share-form"] input[name="email"]')
+        )
+    )
+
+
+#: The box's background once it has settled: focus changes its border, an
+#: invalid value its background, and the box eases into either (``transition:
+#: all``), so a style read at once is the one it is leaving. Two frames let the
+#: change start its transition before waiting for it.
+_LOOK = """
+const [box, done] = arguments;
+requestAnimationFrame(() => requestAnimationFrame(() =>
+    Promise.all(box.getAnimations().map(a => a.finished))
+        .then(() => done(getComputedStyle(box).backgroundColor))));
+"""
+
+
+def test_the_email_box_is_not_red_while_an_address_is_typed(driver) -> None:
+    """Found walking the collaboration tutorial: the box turned red at the first
+    letter, since a part of an address is not a valid one, and read as a refusal
+    before anything was sent. It turns red once the person leaves it."""
+    box = _open_share_dialog(driver)
+    box.click()
+    plain = driver.execute_async_script(_LOOK, box)
+
+    box.send_keys("rob")
+
+    assert driver.execute_async_script(_LOOK, box) == plain
+    box.send_keys(Keys.TAB)
+    assert driver.execute_async_script(_LOOK, box) != plain, "a left box with no address says so"
