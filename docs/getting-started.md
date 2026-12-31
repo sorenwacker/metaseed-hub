@@ -8,7 +8,7 @@ Metaseed Hub uses OpenID Connect (OIDC) for authentication. The hosted instance 
 
 1. Open the hub. On the hosted instance this is [https://metaseed.ewi.tudelft.nl](https://metaseed.ewi.tudelft.nl); a local instance runs at `http://localhost:7001/hub/`.
 2. Click **Login** in the top-right header.
-3. Complete sign-in with your identity provider. You are returned to the dataset list.
+3. Complete sign-in with your identity provider. Your first sign-in opens the **Welcome** page, which says where each thing lives and asks, for each collaboration you are in, whether to share your name and email with it (see [Collaborations](collaboration.md#collaborations)). Once you have a dataset or a specification, signing in opens your dataset list.
 
 Your name and initials appear in the header. Click the avatar to open [Your Profile](#your-profile); click **Logout** to end the session. Logout ends the hub session even when the identity provider cannot be reached: the hub's own cookies are cleared either way, and the provider's session is ended too when it answers.
 

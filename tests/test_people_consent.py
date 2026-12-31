@@ -180,6 +180,16 @@ class TestThePage:
 
         assert 'data-testid="consent-prompts"' not in await _get("/hub/")
 
+    async def test_the_welcome_page_a_newcomer_lands_on_asks_too(
+        self, session: AsyncSession, app_db
+    ) -> None:
+        """A first sign-in opens the Welcome page, not the dataset list
+        (``_after_sign_in``), so the question asked only on the list was never
+        seen by the person it is for until their second visit."""
+        await _signed_in_people(session, colleague_shown=False)
+
+        assert 'data-testid="consent-prompt-tudelft:cropxr"' in await _get("/hub/home")
+
     async def test_yes_shows_you_to_the_others(self, session: AsyncSession, app_db) -> None:
         await _signed_in_people(session, colleague_shown=False)
         assert "u@example.org" not in await _get("/hub/collaborations", COLLEAGUE)
