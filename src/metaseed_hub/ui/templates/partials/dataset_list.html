@@ -55,10 +55,14 @@
                 {% else %}
                 <span class="entity-count entity-count-empty" data-testid="entity-count">No entities</span>
                 {% endif %}
-                {# Why a dataset you do not own is in your list. #}
+                {# Why a dataset you do not own is in your list, in the words
+                   of the table's Access column. #}
                 {% if row.collaboration %}
                 <span class="grant-badge" data-testid="granted-by"
                       title="Shared with your collaboration">{{ row.collaboration }}</span>
+                {% elif row.access == 'shared' %}
+                <span class="grant-badge" data-testid="shared-with-me"
+                      title="Its owner shared it with you">Shared with me</span>
                 {% endif %}
             </div>
         </a>

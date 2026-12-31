@@ -279,6 +279,35 @@ async def test_a_granted_dataset_card_names_the_collaboration(
     assert "cropxr" in card
 
 
+async def test_a_card_shared_with_you_says_so(session: AsyncSession, app_db) -> None:
+    """The table's Access column says *Shared with me*; the card said nothing,
+    so a colleague's dataset sat among your own unexplained."""
+    from metaseed_hub.sharing import add_member
+
+    _, _, colleague = await _signed_in_people(session)
+    theirs = make_dataset(tenant=await _tenant_of(session, colleague), profile="ena", version="1.0")
+    theirs.name = "shared-card"
+    session.add(theirs)
+    await record_creator(session, resource_for("dataset"), theirs, colleague.id)
+    await session.commit()
+    await add_member(
+        session,
+        resource_for("dataset"),
+        theirs.id,
+        actor_id=colleague.id,
+        email="u@example.org",
+        role=Role.EDITOR,
+    )
+    await session.commit()
+
+    html = _get("/hub/?view=cards")
+
+    card = html[html.index(f'href="/hub/datasets/{theirs.id}"') :]
+    card = card[: card.index("</a>")]
+    assert 'data-testid="shared-with-me"' in card
+    assert "Shared with me" in card
+
+
 async def test_a_granted_draft_card_names_the_collaboration(session: AsyncSession, app_db) -> None:
     _, _, colleague = await _signed_in_people(session)
     from metaseed_hub.models import SpecDraft
