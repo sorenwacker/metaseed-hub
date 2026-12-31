@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **Locked to metaseed 0.96.0, bound `>=0.96.0,<1`.** The hub draws notifications with metaseed's `notifications.js`, which shows a refused answer from 0.95.0 on, and New Dataset asks `metaseed.web.standards.standard_choices`, which 0.95.0 declares on its integration surface. metaseed 0.95.0 was not published to PyPI, so 0.96.0 is the first release that has both.
+
 ### Fixed
 - **One notification script on every hub page.** The hub drew notifications with four copies of its own (`showToast` in `hub.js`, the Explorer's `showNotification`, a 3 s timer in the Spec Builder's draft result, an after-swap timer in `hub.js`), and each removed an error after a few seconds; the Explorer's copy wrote the message into the page unescaped. The hub now loads metaseed's `js/notifications.js`, which keeps an error until it is closed. `tests/test_one_notification_script.py` fails on a second definition.
 - **A refused publish says why, in the Publish dialog.** The refusal (an ORCID iD that is not one, validation errors, a draft specification, content already published) answered 400, which htmx discards, so the dialog did not change. metaseed's `notifications.js` now draws an HTML refusal where the answer would have gone, and the route answers with an alert for the dialog instead of a notification, which would sit under the modal (`tests/test_selenium_publish_refusal.py`).
