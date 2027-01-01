@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Annotated, Any
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import HTMLResponse, Response
+from metaseed.forms import cell_value
 from metaseed.session.state import AppState
 from metaseed.web.tables import (
     inline_table,
@@ -21,7 +22,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from metaseed_hub.database import get_session
 from metaseed_hub.models import Dataset
 from metaseed_hub.ui.dependencies import OptionalUser, get_dataset_state_for_mutation
-from metaseed_hub.ui.forms import parse_form_field
 from metaseed_hub.ui.helpers import record_tables, save_dataset_state
 from metaseed_hub.ui.helpers.tree import add_entity_node, record_values, update_entity_node
 from metaseed_hub.ui.render import render_template
@@ -230,15 +230,10 @@ async def update_table_cell(
             current_values.pop(field_name, None)
             continue
 
-        raw_str = str(raw_value)
-        field_type = schema.field(field_name).type
-
-        # Reuse the shared coercion helper, which falls back to the raw string on
-        # a bad numeric value instead of letting ValueError 500 the request.
-        try:
-            current_values[field_name] = parse_form_field(raw_str, field_type)
-        except ValueError:
-            current_values[field_name] = raw_str
+        # metaseed's reading of a cell: a list of plain values separated by
+        # commas, and a number it cannot read kept as typed instead of a 500.
+        info = schema.field(field_name)
+        current_values[field_name] = cell_value(str(raw_value), info.type, info.items)
 
     update_entity_node(state, node_id, current_values)
     await save_dataset_state(session, dataset, state, user)
@@ -438,11 +433,8 @@ async def update_single_entity_field(
             if fname in form_data:
                 raw_value = str(form_data.get(fname, ""))
                 if raw_value:
-                    ftype = nested_schema.field(fname).type
-                    try:
-                        nested_data[fname] = parse_form_field(raw_value, ftype)
-                    except ValueError:
-                        nested_data[fname] = raw_value
+                    info = nested_schema.field(fname)
+                    nested_data[fname] = cell_value(raw_value, info.type, info.items)
     else:
         # Nested type not found, just store raw form data
         for key, value in form_data.items():
