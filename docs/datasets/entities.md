@@ -39,6 +39,7 @@ When an entity contains a collection of nested entities, the form shows a **Rela
 - Click **+ Add Row** to add a nested entity.
 - The column naming the parent, such as `investigation_id` on a Study table, is greyed out and filled from the parent; a new row gets it from the parent. It is the column whose reference names the parent's type, whatever its name.
 - Edit cells inline, or open a row for the full form.
+- A field that holds several plain values, such as a Study's *Observation unit level hierarchy*, takes them in one cell separated by commas, `block, plot`, as a cell of the Excel workbook does.
 - A field with allowed values is a dropdown of them, in a cell as in the form. A stored value outside the list is kept, shown as *(not allowed)*, so editing the row does not drop it. A field's suggested values are offered as you type, and any other value is accepted.
 - Hover a column heading for the field's description and what a valid value is: required or optional, the type, pattern, range, allowed values, what it must refer to, and the rules that name it. It is the note the exported Excel heading carries, built the same way.
 - Remove a row with its delete control. Rows are positional, so the table is redrawn after a removal and every remaining row keeps addressing its own item — including rows added since the page was opened.
