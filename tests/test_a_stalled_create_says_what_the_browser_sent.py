@@ -11,7 +11,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from tests.selenium_waits import sent_requests
+from tests.selenium_waits import browser_options, sent_requests
 
 BASE = "http://localhost:7001"
 
@@ -70,3 +70,15 @@ def test_requests_to_other_hosts_are_left_out() -> None:
     log = [_sent("4", "POST", "http://localhost:7080/realms/metaseed/login-actions")]
 
     assert sent_requests(log, BASE) == []
+
+
+def test_a_browser_records_its_console() -> None:
+    """A stall in a create dialog reports the console (#203).
+
+    Two stalls on 2027-01-01 reported no request and an empty console, but
+    with only the network log turned on Chrome kept no console log, so an
+    error thrown by the dialog's script could not have shown.
+    """
+    prefs = browser_options().to_capabilities()["goog:loggingPrefs"]
+
+    assert prefs.get("browser") == "ALL"

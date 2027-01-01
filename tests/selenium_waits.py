@@ -4,10 +4,10 @@ Browser tests that create a record wait for the redirect to its page. On CI
 these waits time out now and then, with no server error and a green rerun
 (#203), and a bare ``TimeoutException`` says nothing about the cause. On a
 timeout this reports where the browser is, any open alert, the page's
-notifications, the browser console, the requests the page completed, the
-requests other than GET the browser sent to the hub with what came back, and
-the database sessions that are waiting on a lock or holding a transaction open,
-taken at the moment of the stall.
+notifications, the browser console, the state of a create page's name dialog,
+the requests the page completed, the requests other than GET the browser sent
+to the hub with what came back, and the database sessions that are waiting
+on a lock or holding a transaction open, taken at the moment of the stall.
 
 The sent requests come from Chrome's network log, which ``browser_options``
 turns on for every browser test. They tell a form the browser never submitted
@@ -51,7 +51,9 @@ def browser_options() -> Options:
     options.add_argument("--headless=new")
     options.add_argument("--window-size=1400,1000")
     options.add_argument("--no-sandbox")
-    options.set_capability("goog:loggingPrefs", {"performance": "ALL"})
+    # The console as well: with only the network log turned on Chrome keeps no
+    # console log, and a stalled create reported an empty one (#203).
+    options.set_capability("goog:loggingPrefs", {"performance": "ALL", "browser": "ALL"})
     return options
 
 
@@ -129,6 +131,7 @@ def _diagnosis(driver: Any) -> str:
         ("completed requests", lambda: driver.execute_script(_REQUESTS)),
         ("sent requests", lambda: sent_requests(driver.get_log("performance"), _base(driver))),
         ("console", lambda: [e["message"][:300] for e in driver.get_log("browser")]),
+        ("name dialog", lambda: driver.execute_script(_NAME_DIALOG)),
         ("database sessions", _database_sessions),
     ):
         try:
@@ -149,6 +152,23 @@ _NOTIFICATIONS = """
 return [...document.querySelectorAll('.notification, .alert, [role=alert]')]
     .filter(e => e.offsetParent !== null && e.innerText.trim())
     .map(e => e.innerText.trim().slice(0, 300));
+"""
+
+#: The state of a create page's name dialog: both stalls of 2027-01-01 sat on
+#: one and sent nothing (#203). Its Create submits only when a name is typed
+#: and a way to start is pending, so these say which of the two was missing.
+_NAME_DIALOG = """
+const dialog = document.getElementById('name-dialog');
+if (!dialog) return null;
+const field = dialog.querySelector('input[type=text]');
+const submit = dialog.querySelector('[type=submit]');
+return {
+    open: !dialog.classList.contains('hidden'),
+    name: field ? field.value : null,
+    create_button: submit ? submit.textContent.trim() : null,
+    create_disabled: submit ? submit.disabled : null,
+    pending: typeof pendingCreate === 'undefined' ? 'no script' : pendingCreate !== null,
+};
 """
 
 #: Requests the page has completed; one still in flight is not listed.
