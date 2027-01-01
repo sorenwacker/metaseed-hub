@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.103.0] - 270101
+
 ### Added
 - **A tutorial: Work on a dataset with a colleague.** Two people of one collaboration say yes to sharing their names, share a dataset as editor, change a record, comment and reply, read the change in History, and open the dataset to the collaboration, in ten steps with screenshots (`docs/tutorials/work-with-a-colleague.md`). `tests/test_selenium_tutorial_work_with_a_colleague.py` walks it in two browsers as two people it creates in Keycloak, and runs in CI's browser job. `make tutorial-screenshots` walks it against a throwaway stack of its own (`scripts/tutorial_stack.py`: Postgres, Redis and Keycloak on ports 17432, 17379 and 17080, random passwords, removed afterwards) and saves the screenshots. `tests/test_tutorials_run.py` fails when a tutorial has no walk, shows other screenshots than its walk takes, misses one, or is not in the navigation.
 
