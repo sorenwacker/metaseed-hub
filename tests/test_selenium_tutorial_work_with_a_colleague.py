@@ -15,6 +15,7 @@ so it needs the Keycloak admin of a throwaway stack: CI's browser job, or
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 import pytest
@@ -29,7 +30,7 @@ from selenium.webdriver.support.ui import Select, WebDriverWait  # noqa: E402
 from tests.selenium_records import _DELETE  # noqa: E402
 from tests.selenium_waits import browser_options, wait_for_created  # noqa: E402
 from tests.test_selenium_sharing import _login  # noqa: E402
-from tests.tutorial_people import COLLABORATION, create_people, keycloak_admin  # noqa: E402
+from tests.tutorial_people import create_people, keycloak_admin  # noqa: E402
 
 pytestmark = [
     pytest.mark.selenium,
@@ -61,6 +62,11 @@ QUESTION = (
     "Is the sowing date in the study right?"
 )
 ANSWER = "Yes, it is the date of the first sowing. The second one is in the events."
+
+#: What the page names and the walk does not reach, with the reason.
+UNWALKED = {
+    "Owner": "the walk gives Editor and Viewer; handing a dataset over is not walked",
+}
 
 #: Every animation on the page has ended, two frames after the last change.
 _SETTLED = """
@@ -111,6 +117,26 @@ def _click_text(driver: webdriver.Chrome, xpath: str) -> None:
     WebDriverWait(driver, 20).until(EC.element_to_be_clickable((By.XPATH, xpath))).click()
 
 
+def _named(driver: webdriver.Chrome, css: str, name: str):
+    """The control ``css`` finds, once it shows ``name``, as the tutorial calls it.
+
+    A control found by its test id alone passed while it read otherwise than
+    the page tells the reader to look for. The name stands as whole words in
+    what the control shows, which may also hold a count.
+    """
+    element = _visible(driver, css)
+    shown = " ".join((element.text or element.get_attribute("value") or "").split())
+    assert re.search(rf"(?<!\w){re.escape(name)}(?!\w)", shown), (
+        f"{css} reads {shown!r}; the tutorial says {name!r}"
+    )
+    return element
+
+
+def _press(driver: webdriver.Chrome, css: str, name: str) -> None:
+    """Click the control ``css`` finds, once it shows ``name`` and can take the click."""
+    WebDriverWait(driver, 20).until(EC.element_to_be_clickable(_named(driver, css, name))).click()
+
+
 def _text_of(driver: webdriver.Chrome, css: str) -> str:
     """The text of ``css``, read again when a swap replaces it mid-read."""
     return WebDriverWait(driver, 20, ignored_exceptions=(StaleElementReferenceException,)).until(
@@ -140,7 +166,7 @@ def _open_notifications(driver: webdriver.Chrome) -> str:
 def _say_yes(driver: webdriver.Chrome) -> None:
     """Answer the collaboration question on the page a first sign-in opens."""
     _visible(driver, '[data-testid="consent-prompt-example:metaseed"]')
-    _click(driver, '[data-testid="consent-yes"]')
+    _press(driver, '[data-testid="consent-yes"]', "Yes, share")
     WebDriverWait(driver, 20).until(
         lambda d: not d.find_elements(By.CSS_SELECTOR, '[data-testid="consent-yes"]')
     )
@@ -174,7 +200,7 @@ def test_the_tutorial_runs_as_written(two_people) -> None:
     _say_yes(mine)
 
     # 2. The collaboration lists both.
-    _click(mine, '[data-testid="nav-collaborations"]')
+    _press(mine, '[data-testid="nav-collaborations"]', "Collaborations")
     card = _visible(mine, '[data-testid="collaboration-example:metaseed"]')
     assert colleague.name in card.text and colleague.email in card.text
     _shot(mine, "02-collaborations")
@@ -183,19 +209,23 @@ def test_the_tutorial_runs_as_written(two_people) -> None:
     _click_text(mine, "//nav//a[normalize-space()='Datasets']")
     _click_text(mine, "//a[normalize-space()='+ New Dataset']")
     # The newest version's button; the older ones are folded away.
-    _click(
+    _press(
         mine,
         '.standard-card[data-profile="miappe"] .profile-versions > .standard-actions '
         '[data-testid^="example-miappe-"]',
+        "With Example",
     )
     name = _visible(mine, "#dataset-name")
     name.clear()
     name.send_keys(DATASET)
-    mine.find_element(By.CSS_SELECTOR, '[data-testid="name-dialog-create"]').click()
+    _press(mine, '[data-testid="name-dialog-create"]', "Create")
     made["dataset"] = f"/hub/datasets/{wait_for_created(mine, 'dataset')}"
 
     # 4. Shared with the colleague as an editor, picked from the suggestions.
-    _visible(mine, '[data-testid="share-button"]').click()
+    _press(mine, '[data-testid="share-button"]', "Share")
+    # Who has access: only you.
+    members = _text_of(mine, "#member-list")
+    assert you.name in members and colleague.name not in members, members
     box = _visible(mine, '[data-testid="share-form"] input[name="email"]')
     suggested = mine.execute_script(
         "return [...arguments[0].list.options].map(o => [o.value, o.textContent.trim()]);", box
@@ -205,11 +235,11 @@ def test_the_tutorial_runs_as_written(two_people) -> None:
     Select(mine.find_element(By.CSS_SELECTOR, '[data-testid="share-role"]')).select_by_visible_text(
         "Editor"
     )
-    mine.find_element(By.CSS_SELECTOR, '[data-testid="share-submit"]').click()
+    _press(mine, '[data-testid="share-submit"]', "Share")
     WebDriverWait(mine, 20).until(lambda d: colleague.name in _text_of(d, "#member-list"))
     assert _text_of(mine, "#share-summary") == "1 person"
     _shot(mine, "03-share")
-    mine.find_element(By.CSS_SELECTOR, '[data-testid="share-close"]').click()
+    _press(mine, '[data-testid="share-close"]', "×")
 
     # 5. The colleague is told, and finds the dataset marked as shared.
     told = _open_notifications(theirs)
@@ -237,11 +267,9 @@ def test_the_tutorial_runs_as_written(two_people) -> None:
 
     # 7. ... and asks a question.
     _click_text(theirs, "//button[contains(@class, 'back-btn') and contains(., 'Overview')]")
-    _visible(theirs, '.overview-tab[data-tab="comments"]').click()
+    _press(theirs, '.overview-tab[data-tab="comments"]', "Comments")
     _visible(theirs, "#tab-comments textarea[name='content']").send_keys(QUESTION)
-    theirs.find_element(
-        By.CSS_SELECTOR, "#tab-comments .comment-add-form button[type='submit']"
-    ).click()
+    _press(theirs, "#tab-comments .comment-add-form button[type='submit']", "Post")
     WebDriverWait(theirs, 20).until(lambda d: QUESTION in _text_of(d, "#comments-list"))
     _shot(theirs, "07-comment")
 
@@ -251,7 +279,7 @@ def test_the_tutorial_runs_as_written(two_people) -> None:
     _click_text(
         mine, f"//a[contains(@class,'project-card-link')][.//h3[normalize-space()='{DATASET}']]"
     )
-    _visible(mine, '.overview-tab[data-tab="history"]').click()
+    _press(mine, '.overview-tab[data-tab="history"]', "History")
     _click_text(mine, "(//*[@data-testid='timeline-version'])[1]//button[normalize-space()='Diff']")
     diff = _visible(mine, ".version-diff-detail")
     # Only the title: the form drew the description, which holds a line break,
@@ -266,10 +294,10 @@ def test_the_tutorial_runs_as_written(two_people) -> None:
     _shot(mine, "08-history")
 
     # 9. Your answer; the colleague is told of it.
-    _visible(mine, '.overview-tab[data-tab="comments"]').click()
+    _press(mine, '.overview-tab[data-tab="comments"]', "Comments")
     _click_text(mine, "//*[@id='comments-list']//button[normalize-space()='Reply']")
     _visible(mine, ".reply-form:not(.hidden) textarea[name='content']").send_keys(ANSWER)
-    _click(mine, ".reply-form:not(.hidden) button[type='submit']")
+    _press(mine, ".reply-form:not(.hidden) button[type='submit']", "Reply")
     WebDriverWait(mine, 20).until(lambda d: ANSWER in _text_of(d, "#comments-list"))
     _shot(mine, "09-reply")
     assert f"{you.name} replied to your comment on the dataset {DATASET}." in _open_notifications(
@@ -277,15 +305,16 @@ def test_the_tutorial_runs_as_written(two_people) -> None:
     )
 
     # 10. Opened to the collaboration; the colleague keeps their own role.
-    _visible(mine, '[data-testid="share-button"]').click()
+    _press(mine, '[data-testid="share-button"]', "Share")
     _visible(mine, '[data-testid="grant-form"]')
-    Select(mine.find_element(By.CSS_SELECTOR, '[data-testid="grant-urn"]')).select_by_value(
-        COLLABORATION
-    )
+    # The option names the collaboration, then its organisation in brackets.
+    collaborations = Select(mine.find_element(By.CSS_SELECTOR, '[data-testid="grant-urn"]'))
+    metaseed = next(o for o in collaborations.options if o.text.split(" (")[0] == "metaseed")
+    collaborations.select_by_value(metaseed.get_attribute("value"))
     Select(mine.find_element(By.CSS_SELECTOR, '[data-testid="grant-role"]')).select_by_visible_text(
         "Viewer"
     )
-    mine.find_element(By.CSS_SELECTOR, '[data-testid="grant-submit"]').click()
+    _press(mine, '[data-testid="grant-submit"]', "Share")
     WebDriverWait(mine, 20).until(lambda d: "metaseed" in _text_of(d, "#grant-list"))
     assert _text_of(mine, "#share-summary") == "1 person · metaseed"
     member = mine.find_element(By.CSS_SELECTOR, f'[data-testid="role-{colleague.email}"]')

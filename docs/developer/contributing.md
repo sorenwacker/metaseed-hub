@@ -26,6 +26,8 @@ A tutorial's screenshots come from the browser walk that tests it (`tests/test_s
 
 A walk signs in as the two people it creates in that Keycloak with fresh passwords (`tests/tutorial_people.py`), which needs the Keycloak admin's credentials. CI's browser job has them, so it walks the tutorials too, without saving screenshots; without them a walk is skipped. `tests/test_tutorials_run.py` fails when a tutorial shows other screenshots than its walk takes, when one is missing, or when the page is not in the navigation. `uv run python scripts/tutorial_stack.py -- <command>` runs any other command against the same throwaway stack.
 
+A walk finds each control by the name its tutorial gives it. The tutorial sets the names of controls, tabs and fields in bold, and `tests/test_tutorials_run.py` fails when a bold name is spelled nowhere in the walk: a walk that found a button by its test id passed while the button read otherwise than the page says. `_named` in the walk finds a control by its selector and fails when it does not show the tutorial's name. A name the walk does not reach, such as a role the page mentions but does not give, is listed in the walk's `UNWALKED` with the reason, and the gate fails on an entry the page no longer names or the walk now spells. The same rule holds in metaseed.
+
 ## A test fails when the code is wrong
 
 A passing test is evidence only if the same test fails on broken code. Each way a test can pass regardless of what the code does has a gate:
