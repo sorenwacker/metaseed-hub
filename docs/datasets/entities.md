@@ -30,6 +30,8 @@ A form with values typed and not yet saved asks before it is left: **← Overvie
 
 A value the profile does not accept, such as text in a number field or an ORCID entered as a URL where the profile expects the bare identifier, is saved as typed rather than rejected or discarded. The form shows the problem as a warning after saving. Cells in inline tables, bulk edits and pasted blocks are saved as typed in the same way, without a warning; the problem is reported the next time you run [validation](#validating).
 
+A text value that holds a line break, such as a description of several paragraphs, is shown in a box of several lines, and a save keeps its line breaks: a version lists only the fields you changed.
+
 Some fields are constrained to ontology terms. These provide a search box; see [Ontology lookup](../reference/ontology-lookup.md).
 
 ## Related entities and inline tables
