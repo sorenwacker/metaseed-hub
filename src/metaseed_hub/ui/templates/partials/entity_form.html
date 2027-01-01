@@ -1,4 +1,5 @@
 {% import "partials/value_choices.html" as choices %}
+{% import "partials/text_value.html" as text %}
 <div class="entity-form">
     <div class="entity-form-nav">
         <button type="button" class="btn btn-sm btn-ghost back-btn"
@@ -168,15 +169,16 @@
                     <div class="ontology-term-info" data-term-info-for="{{ field.name }}" aria-live="polite"></div>
 
                     {% else %}
-                    <input class="form-input" type="text" id="{{ field.name }}" name="{{ field.name }}"
-                           value="{{ values.get(field.name, '') }}"
+                    {# metaseed's text value: a value holding a line break gets a
+                       box of several lines, which keeps it (metaseed #912). #}
+                    {% call text.text_value(values.get(field.name, '')) %}class="form-input" id="{{ field.name }}" name="{{ field.name }}"
                            {% if field.suggestions %}list="suggest-{{ field.name }}" autocomplete="off"{% endif %}
                            {% if field.constraints %}
                            {% if field.constraints.pattern %}pattern="{{ field.constraints.pattern | escape_pattern }}"{% endif %}
                            {% if field.constraints.min_length %}minlength="{{ field.constraints.min_length }}"{% endif %}
                            {% if field.constraints.max_length %}maxlength="{{ field.constraints.max_length }}"{% endif %}
                            {% endif %}
-                           required>
+                           required{% endcall %}
                     {% if field.suggestions %}{{ choices.suggestion_list('suggest-' ~ field.name, field.suggestions) }}{% endif %}
                     {% endif %}
 
@@ -268,14 +270,13 @@
                     <div class="ontology-term-info" data-term-info-for="{{ field.name }}" aria-live="polite"></div>
 
                     {% else %}
-                    <input class="form-input" type="text" id="{{ field.name }}" name="{{ field.name }}"
-                           value="{{ values.get(field.name, '') }}"
+                    {% call text.text_value(values.get(field.name, '')) %}class="form-input" id="{{ field.name }}" name="{{ field.name }}"
                            {% if field.suggestions %}list="suggest-{{ field.name }}" autocomplete="off"{% endif %}
                            {% if field.constraints %}
                            {% if field.constraints.pattern %}pattern="{{ field.constraints.pattern | escape_pattern }}"{% endif %}
                            {% if field.constraints.min_length %}minlength="{{ field.constraints.min_length }}"{% endif %}
                            {% if field.constraints.max_length %}maxlength="{{ field.constraints.max_length }}"{% endif %}
-                           {% endif %}>
+                           {% endif %}{% endcall %}
                     {% if field.suggestions %}{{ choices.suggestion_list('suggest-' ~ field.name, field.suggestions) }}{% endif %}
                     {% endif %}
 

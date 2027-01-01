@@ -1,53 +1,9 @@
 """Tests for form processing utilities."""
 
-import pytest
 from metaseed import EntitySchema, FieldInfo
 from starlette.datastructures import FormData
 
-from metaseed_hub.ui.forms import extract_entity_values, parse_form_field
-
-
-class TestParseFormField:
-    """Tests for parse_form_field function."""
-
-    def test_parse_empty_string_returns_none(self) -> None:
-        assert parse_form_field("", "string") is None
-
-    def test_parse_invalid_integer_raises_value_error(self) -> None:
-        # The table mutation routes rely on this contract: a non-numeric value
-        # raises ValueError so the caller can fall back to the raw string instead
-        # of 500-ing the request.
-        with pytest.raises(ValueError, match=r"invalid literal for int\(\)"):
-            parse_form_field("not-a-number", "integer")
-        with pytest.raises(ValueError, match="could not convert string to float"):
-            parse_form_field("not-a-number", "float")
-
-    def test_parse_integer(self) -> None:
-        assert parse_form_field("42", "integer") == 42
-
-    def test_parse_float(self) -> None:
-        assert parse_form_field("3.14", "float") == 3.14
-
-    def test_parse_boolean_true_values(self) -> None:
-        assert parse_form_field("true", "boolean") is True
-        assert parse_form_field("True", "boolean") is True
-        assert parse_form_field("1", "boolean") is True
-        assert parse_form_field("yes", "boolean") is True
-        assert parse_form_field("on", "boolean") is True
-
-    def test_parse_boolean_false_values(self) -> None:
-        assert parse_form_field("false", "boolean") is False
-        assert parse_form_field("no", "boolean") is False
-        assert parse_form_field("0", "boolean") is False
-
-    def test_parse_string_unchanged(self) -> None:
-        assert parse_form_field("hello world", "string") == "hello world"
-
-    def test_parse_date_as_string(self) -> None:
-        assert parse_form_field("2024-01-15", "date") == "2024-01-15"
-
-    def test_parse_uri_as_string(self) -> None:
-        assert parse_form_field("https://example.com", "uri") == "https://example.com"
+from metaseed_hub.ui.forms import extract_entity_values
 
 
 class TestExtractEntityValues:

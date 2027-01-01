@@ -254,6 +254,10 @@ def test_the_tutorial_runs_as_written(two_people) -> None:
     _visible(mine, '.overview-tab[data-tab="history"]').click()
     _click_text(mine, "(//*[@data-testid='timeline-version'])[1]//button[normalize-space()='Diff']")
     diff = _visible(mine, ".version-diff-detail")
+    # Only the title: the form drew the description, which holds a line break,
+    # in a one-line box, and the save stored it without (metaseed #912).
+    changed = [name.text for name in diff.find_elements(By.CLASS_NAME, "diff-field-name")]
+    assert changed == ["title:"], f"the save changed more than the title: {changed}"
     field = diff.find_element(
         By.XPATH, ".//div[@class='diff-field'][span[@class='diff-field-name']='title:']"
     )

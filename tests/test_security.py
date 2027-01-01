@@ -258,49 +258,6 @@ class TestXSSPrevention:
         assert "&lt;img src=x onerror=alert(1)&gt;" in html
 
 
-class TestFormProcessing:
-    """Tests for form processing utilities."""
-
-    def test_parse_form_field_string(self) -> None:
-        """Parses string field correctly."""
-        from metaseed_hub.ui.forms import parse_form_field
-
-        assert parse_form_field("hello", "string") == "hello"
-
-    def test_parse_form_field_integer(self) -> None:
-        """Parses integer field correctly."""
-        from metaseed_hub.ui.forms import parse_form_field
-
-        assert parse_form_field("42", "integer") == 42
-
-    def test_parse_form_field_float(self) -> None:
-        """Parses float field correctly."""
-        from metaseed_hub.ui.forms import parse_form_field
-
-        assert parse_form_field("3.14", "float") == 3.14
-
-    def test_parse_form_field_boolean_true(self) -> None:
-        """Parses boolean true correctly."""
-        from metaseed_hub.ui.forms import parse_form_field
-
-        assert parse_form_field("true", "boolean") is True
-        assert parse_form_field("1", "boolean") is True
-        assert parse_form_field("yes", "boolean") is True
-
-    def test_parse_form_field_boolean_false(self) -> None:
-        """Parses boolean false correctly."""
-        from metaseed_hub.ui.forms import parse_form_field
-
-        assert parse_form_field("false", "boolean") is False
-        assert parse_form_field("0", "boolean") is False
-
-    def test_parse_form_field_empty(self) -> None:
-        """Empty string returns None."""
-        from metaseed_hub.ui.forms import parse_form_field
-
-        assert parse_form_field("", "string") is None
-
-
 class TestOAuthScopes:
     """Tests for OAuth scope configuration."""
 

@@ -2,37 +2,11 @@
 
 from typing import TYPE_CHECKING, Any
 
+from metaseed.forms import form_value
 from starlette.datastructures import FormData
 
 if TYPE_CHECKING:
     from metaseed import EntitySchema
-
-
-def parse_form_field(value: str, field_type: str) -> Any:
-    """Convert form string value to appropriate Python type.
-
-    Args:
-        value: Raw string value from form.
-        field_type: Type name from schema (string, integer, float, boolean).
-
-    Returns:
-        Converted value of appropriate type.
-
-    Raises:
-        ValueError: If conversion fails.
-    """
-    if not value:
-        return None
-
-    if field_type == "integer":
-        return int(value)
-    elif field_type == "float":
-        return float(value)
-    elif field_type == "boolean":
-        return value.lower() in ("true", "1", "yes", "on")
-    else:
-        # string, date, datetime, uri, etc. stay as strings
-        return value
 
 
 def extract_entity_values(
@@ -74,13 +48,8 @@ def extract_entity_values(
             values[field_name] = None
             continue
 
-        field_type = schema.field(field_name).type
-
-        try:
-            values[field_name] = parse_form_field(raw_str, field_type)
-        except ValueError:
-            # Keep original string if conversion fails
-            values[field_name] = raw_str
+        info = schema.field(field_name)
+        values[field_name] = form_value(raw_str, info.type, info.items)
 
     # Remove None values
     return {k: v for k, v in values.items() if v is not None}
