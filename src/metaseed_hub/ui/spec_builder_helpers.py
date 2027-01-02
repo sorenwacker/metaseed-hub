@@ -46,7 +46,13 @@ if TYPE_CHECKING:
 
 
 def parse_spec_from_yaml(yaml_content: str) -> ProfileSpec:
-    """Parse a YAML string, the hub's format or a LinkML schema, into a ProfileSpec.
+    """Read a specification a person hands in, in the hub's format or as a LinkML schema.
+
+    Read by metaseed's ``SpecBuilder.from_yaml``, the one reader of a handed-in
+    specification, so a refused file names each problem by entity and field as
+    metaseed's Spec Builder and Repair page do. A document that holds the
+    specification under a ``spec`` key, as a Spec Builder state does, is read
+    from that key.
 
     Args:
         yaml_content: YAML string containing spec definition.
@@ -55,27 +61,18 @@ def parse_spec_from_yaml(yaml_content: str) -> ProfileSpec:
         ProfileSpec object parsed from the YAML.
 
     Raises:
-        ValueError: If YAML is invalid or cannot be parsed as ProfileSpec.
+        ValueError: If the YAML is malformed or is not a specification; the
+            message names each problem by entity and field.
     """
-    from metaseed.specs.linkml import profile_from_document
+    from metaseed.specs.builder import SpecBuilder
 
     try:
         data = yaml.safe_load(yaml_content)
-    except yaml.YAMLError as e:
-        raise ValueError(f"Invalid YAML syntax: {e}") from e
-
-    if not isinstance(data, dict):
-        raise ValueError("YAML must contain a mapping/dictionary at the root level")
-
-    # Handle case where spec is nested under 'spec' key (SpecBuilderState format)
-    if "spec" in data and isinstance(data["spec"], dict):
-        data = data["spec"]
-
-    # The hub's own YAML or a LinkML schema; metaseed decides which.
-    try:
-        return profile_from_document(data)
-    except Exception as e:
-        raise ValueError(f"Invalid spec structure: {e}") from e
+    except yaml.YAMLError:
+        data = None  # SpecBuilder.from_yaml words the syntax error
+    if isinstance(data, dict) and isinstance(data.get("spec"), dict):
+        yaml_content = yaml.safe_dump(data["spec"], sort_keys=False, allow_unicode=True)
+    return SpecBuilder.from_yaml(yaml_content).spec
 
 
 def spec_label(record: Any) -> str:
