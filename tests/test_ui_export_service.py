@@ -50,8 +50,13 @@ def test_export_creates_sheet_per_entity_type_with_rows() -> None:
     assert set(client.list_entity_types()) <= set(workbook.sheetnames)
     inv_sheet = workbook["Investigation"]
     header = [cell.value for cell in inv_sheet[1]]
-    # The root is held by nothing, so its sheet has no Belongs to column.
-    assert header == list(client.get_entity_schema("Investigation").all_field_names)
+    # The root is held by nothing, so its sheet has no Belongs to column. It
+    # holds records, so from metaseed 0.99 a Record key column follows its
+    # fields, which rows under a holder without an identifier name it by (#922).
+    assert [h for h in header if h != "Record key"] == list(
+        client.get_entity_schema("Investigation").all_field_names
+    )
+    assert "Belongs to" not in header
     row = dict(zip(header, [cell.value for cell in inv_sheet[2]], strict=True))
     assert row["unique_id"] == "inv-1"
     assert row["title"] == "Trial"
