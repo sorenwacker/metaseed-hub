@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **Locked to metaseed 0.99.0, bound `>=0.99.0,<1`.** The dataset workbook (**Export**, **Import File**, **Import**) takes 0.99.0's Excel round trip: a record's value objects, such as an ISA Person's roles and comments, sit in its own row as JSON and come back inside it, where the import used to make records of them that belonged to nothing; a **Record key** column names each record that can hold others, and **Belongs to** names a holder by it when the holder has no identifier or shares it, so the records under it come back under it instead of at the top of the dataset. A workbook exported by 0.103.2 or earlier from an ISA or REMBI dataset is refused with one message that asks for a new export, because the values it lost cannot be read back from it.
+
 ## [0.103.2] - 270102
 
 ### Changed
