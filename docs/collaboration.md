@@ -88,7 +88,7 @@ Items reachable through a grant appear in your dataset and specification lists l
 
 The **Comments** tab provides threaded discussion on a dataset.
 
-- Write a comment and click **Post**.
+- Write a comment and click **Post**. A comment holds text: posting an empty box, or one of spaces only, adds nothing and shows an error that says so.
 - **Reply** to a comment to start a thread. Replies nest up to two levels deep.
 - React to a comment with **Like** or **Dislike**.
 - Delete a comment you authored.
