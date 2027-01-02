@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.103.1] - 270102
+
+### Changed
+- **Locked to metaseed 0.97.1, bound `>=0.97.1,<1`.** The Explorer calls 0.97.1's `nameProfiles`, `profileName` and `nodeIsVisible`. The pages the hub draws with metaseed's scripts and routes take 0.97.1's fixes with it: the dataset graph's **Hierarchical** layout stacks the records a parent holds that hold nothing, five to a column, and disables the physics controls while the tree is shown (`graph.js`); an ontology field's search dialog looks for the word typed in the field (`lookup.js`); **Layout** after **Tree** in the Explorer spreads the entities out again (`erd-common.js`); the HTML comparison report colours each state as the canvas does; and the Spec Builder links its scripts and stylesheet by content hash.
+
 ### Fixed
 - **The Explorer tells two versions of one profile apart and hides only what is unchanged.** Comparing MIAPPE 1.1 with 1.2, the *Show/Hide* switches read *miappe* and *miappe*, and unticking *Common* hid every entity present in both profiles, changed ones included. The page now calls metaseed 0.97.1's `nameProfiles`/`profileName` and `nodeIsVisible` instead of its own copies: the switches read *Only in MIAPPE 1.1*, *Only in MIAPPE 1.2* and *Unchanged*, the legend says *Unchanged*, and modified and conflicting entities stay on the canvas. Gated by `tests/test_no_forked_code.py::test_the_explorer_names_and_filters_profiles_as_the_library_does`.
 
