@@ -34,7 +34,7 @@ The diagram overlays both profiles and highlights the differences:
 
 | Legend | Colour | Meaning |
 |--------|--------|---------|
-| **Common** | green | Present and unchanged in both profiles |
+| **Unchanged** | green | Present and unchanged in both profiles |
 | **Added** | blue | Present only in the compared profile |
 | **Removed** | red | Present only in the base profile |
 | **Modified** | amber | Present in both but with field-level differences |
@@ -44,8 +44,8 @@ Green means the two profiles agree. The canvas, the legend and the entity panel 
 
 ### Entity details
 
-Click an entity to open the **Entity Details** panel. It shows the entity's status, which profiles it is **Present In**, and the field-level differences (added, removed, or modified fields).
+Click an entity to open the **Entity Details** panel. It shows the entity's status, which profiles it is **Present In**, and the field-level differences (added, removed, or modified fields). Every profile is named by its display name and version, such as *MIAPPE 1.1*, in the panel, the switches, the rule cards and the heading, so two versions of one profile can be told apart.
 
 ### Filtering
 
-In compare mode, the **Show/Hide** controls let you toggle which entities are shown — common, base-only, or compare-only — so you can focus on the differences. **Show All** restores everything.
+In compare mode, the **Show/Hide** switches hide entities by state: **Only in** the base profile, **Only in** the compared profile, and **Unchanged**. Modified and conflicting entities always stay on the canvas, so unticking **Unchanged** leaves the differences. The switch once read *Common* and hid every entity present in both profiles, changed or not. **Show All** restores everything.
