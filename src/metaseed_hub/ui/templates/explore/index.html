@@ -71,7 +71,7 @@
                     </label>
                     <label class="filter-toggle">
                         <input type="checkbox" id="show-common" checked onchange="applyFilters()">
-                        <span class="filter-label">Common</span>
+                        <span class="filter-label">Unchanged</span>
                     </label>
                 </div>
             </div>
@@ -119,7 +119,7 @@
             <div id="erd-canvas"></div>
         </div>
         <div class="canvas-legend" id="compare-legend">
-            <span class="legend-item"><span class="legend-dot unchanged"></span> Common</span>
+            <span class="legend-item"><span class="legend-dot unchanged"></span> Unchanged</span>
             <span class="legend-item"><span class="legend-dot added"></span> Added</span>
             <span class="legend-item"><span class="legend-dot removed"></span> Removed</span>
             <span class="legend-item"><span class="legend-dot modified"></span> Modified</span>
@@ -285,6 +285,8 @@ async function runComparison() {
         originalGraphData = data.graph;
         hiddenEntities.clear();
         initERD(data.graph);
+        // Profiles are named by display name and version, by explore-panel.js.
+        nameProfiles(data.graph.profiles_meta || {});
         renderRules(data.graph.rules || {}, profiles[0], data.graph.rule_diffs || []);
         renderProfileMeta(data.graph.profiles_meta || {}, profiles[0]);
 
@@ -299,7 +301,7 @@ async function runComparison() {
             const info = document.getElementById('canvas-info');
             info.textContent = 'Exploring ';
             const strong = document.createElement('strong');
-            strong.textContent = profiles[0];
+            strong.textContent = profileName(profiles[0]);
             info.appendChild(strong);
             info.appendChild(document.createTextNode(` - ${data.statistics.total_entities} entities, ${data.statistics.total_fields} fields`));
         } else {
@@ -308,10 +310,8 @@ async function runComparison() {
             document.getElementById('explore-legend').style.display = 'none';
             document.getElementById('canvas-info').innerHTML =
                 `<strong>${data.statistics.total_entities}</strong> entities`;
-            const baseProfile = profiles[0].split('/')[0];
-            const compareProfile = profiles[1].split('/')[0];
-            document.getElementById('base-label').textContent = baseProfile;
-            document.getElementById('compare-label').textContent = compareProfile;
+            document.getElementById('base-label').textContent = `Only in ${profileName(profiles[0])}`;
+            document.getElementById('compare-label').textContent = `Only in ${profileName(profiles[1])}`;
             document.getElementById('show-base').checked = true;
             document.getElementById('show-compare').checked = true;
             document.getElementById('show-common').checked = true;
@@ -351,22 +351,15 @@ function applyFilters() {
     const showBase = document.getElementById('show-base').checked;
     const showCompare = document.getElementById('show-compare').checked;
     const showCommon = document.getElementById('show-common').checked;
-    const baseProfile = currentProfiles[0];
-    const compareProfile = currentProfiles[1];
-
-    const filteredNodes = originalGraphData.nodes.filter(node => {
-        const inBase = node.data.profiles[baseProfile];
-        const inCompare = node.data.profiles[compareProfile];
-        if (inBase && inCompare) return showCommon;
-        if (inBase && !inCompare) return showBase;
-        if (!inBase && inCompare) return showCompare;
-        return true;
-    });
+    // nodeIsVisible in explore-graph.js decides what each switch hides, from
+    // the state the server names, so a changed entity stays on the canvas.
+    const filters = { showCommon, showBase, showCompare };
+    const filteredNodes = originalGraphData.nodes.filter(node => nodeIsVisible(node, filters));
 
     const visibleNodeIds = new Set(filteredNodes.map(n => n.id));
     const filteredEdges = originalGraphData.edges.filter(edge => {
         if (!visibleNodeIds.has(edge.from) || !visibleNodeIds.has(edge.to)) return false;
-        return edgeIsVisible(edge, { showCommon, showBase, showCompare });
+        return edgeIsVisible(edge, filters);
     });
 
     initERD({ nodes: filteredNodes, edges: filteredEdges });
