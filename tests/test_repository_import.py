@@ -305,7 +305,7 @@ class TestTheJob:
         ]
         note = (await session.execute(select(Notification))).scalars().one()
         assert (note.kind, note.actor_id, note.resource_id) == ("import_finished", None, job_id)
-        assert (note.resource_title, note.detail) == ("2 metabolights records", "2 imported")
+        assert (note.resource_title, note.detail) == ("2 MetaboLights records", "2 imported")
 
     async def test_a_failure_the_importer_did_not_foresee_is_an_outcome(
         self, session, tenant
@@ -469,6 +469,8 @@ class TestThePage:
         assert panel.status_code == 200
         assert "hx-trigger" not in panel.text
         assert 'data-testid="import-progress" max="1" value="1"' in panel.text
+        # The profile by its display name, as New Dataset names it.
+        assert "&middot; MetaboLights, started" in panel.text
         assert f'href="/hub/datasets/{dataset.id}"' in panel.text
         told = json.loads(panel.headers["HX-Trigger-After-Swap"])["importJobProgress"]
         assert told["status"] == "done"

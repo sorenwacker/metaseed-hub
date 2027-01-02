@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from metaseed import adapters
 from metaseed.availability import service_did_not_answer
+from metaseed.web.standards import profile_display_name
 from sqlalchemy import select
 from starlette.concurrency import run_in_threadpool
 
@@ -320,7 +321,7 @@ async def run_job(
             session,
             user_id=job.user_id,
             job_id=job.id,
-            title=f"{len(job.identifiers)} {job.profile} record{plural}",
+            title=f"{len(job.identifiers)} {profile_display_name(job.profile)} record{plural}",
             summary=summary(job.outcomes),
         )
         await session.commit()
