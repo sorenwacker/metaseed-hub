@@ -21,7 +21,7 @@ from metaseed_hub.ui.dependencies import (
 from metaseed_hub.ui.helpers.dataset_diff import detailed_diff
 from metaseed_hub.ui.helpers.ids import is_uuid
 from metaseed_hub.ui.helpers.tree import count_entities_by_type
-from metaseed_hub.ui.render import render_template
+from metaseed_hub.ui.render import refusal, render_template
 from metaseed_hub.ui.security import csrf_error_response, validate_csrf_or_error
 from metaseed_hub.ui.services.timeline import editing_sessions
 
@@ -150,7 +150,7 @@ async def name_dataset_version(
     except Exception:
         return csrf_error_response()
     if not is_uuid(version_id):
-        return HTMLResponse("<div class='error'>Version not found</div>", status_code=404)
+        return refusal("Version not found", 404)
     await get_dataset_for_editor(dataset_id, session, user)
 
     version = (
@@ -161,7 +161,7 @@ async def name_dataset_version(
         )
     ).scalar_one_or_none()
     if not version:
-        return HTMLResponse("<div class='error'>Version not found</div>", status_code=404)
+        return refusal("Version not found", 404)
 
     name = name.strip()[:200]
     version.name = name or None
@@ -183,7 +183,7 @@ async def get_version_diff(
 ) -> Response:
     """Get detailed diff for a specific version."""
     if not is_uuid(version_id):
-        return HTMLResponse("<div class='error'>Version not found</div>", status_code=404)
+        return refusal("Version not found", 404)
     await get_dataset_for_user(dataset_id, session, user)
 
     # Get the version
@@ -195,7 +195,7 @@ async def get_version_diff(
     version = result.scalar_one_or_none()
 
     if not version:
-        return HTMLResponse("<div class='error'>Version not found</div>", status_code=404)
+        return refusal("Version not found", 404)
 
     # Get previous version
     prev_result = await session.execute(

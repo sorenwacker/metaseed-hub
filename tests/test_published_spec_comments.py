@@ -14,7 +14,6 @@ from uuid import uuid4
 
 import pytest
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.templating import Jinja2Templates
 from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import ProfileSpec
 from sqlalchemy import select
@@ -25,6 +24,7 @@ from metaseed_hub.models import Notification, Tenant, ThreadComment
 from metaseed_hub.ui.spec_builder.routes.comment_routes import register_comment_routes
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
 from metaseed_hub.ui.spec_builder.state import stored_state
+from tests.conftest import app_templates
 from tests.factories import make_spec, make_spec_draft, make_tenant, make_user
 
 pytestmark = pytest.mark.asyncio
@@ -34,7 +34,7 @@ CROPXR = "urn:mace:surf.nl:sram:group:tudelft:cropxr"
 
 def _comment_endpoints() -> dict[str, Any]:
     router = APIRouter()
-    register_comment_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+    register_comment_routes(router, app_templates())
     return {route.name: route.endpoint for route in router.routes}
 
 
@@ -135,7 +135,7 @@ async def test_someone_outside_the_audience_cannot_open_the_specification(
 ) -> None:
     _publisher, outsider, spec = await _people_and_spec(session, audience=CROPXR)
     router = APIRouter()
-    register_draft_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+    register_draft_routes(router, app_templates())
     view_spec = {route.name: route.endpoint for route in router.routes}["view_spec"]
 
     with pytest.raises(HTTPException) as refused:
@@ -177,7 +177,7 @@ async def test_a_reply_cannot_attach_to_a_draft_comment(session: AsyncSession) -
 
 async def test_the_specification_page_offers_its_comments(session: AsyncSession) -> None:
     _publisher, reader, spec = await _people_and_spec(session, audience=None)
-    templates = Jinja2Templates(directory="src/metaseed_hub/ui/templates")
+    templates = app_templates()
     # The footer's star counts, which the app registers and a lone router lacks.
     templates.env.globals["get_repo_stars"] = lambda *args: None
     templates.env.globals["get_metaseed_stars"] = lambda *args: None
@@ -195,3 +195,20 @@ async def test_the_specification_page_offers_its_comments(session: AsyncSession)
     body = response.body.decode()
     assert 'data-testid="tab-comments"' in body
     assert f'hx-post="/hub/spec-builder/spec/{spec.id}/comments"' in body
+
+
+async def test_a_comment_of_spaces_is_refused_and_nothing_is_added(session: AsyncSession) -> None:
+    _publisher, reader, spec = await _people_and_spec(session, audience=None)
+
+    response = await _comment_endpoints()["add_published_spec_comment"](
+        request=_request("POST"),
+        spec_id=spec.id,
+        session=session,
+        user_ctx=(reader.id, reader.tenant_id),
+        content="  \n ",
+        parent_id=None,
+    )
+
+    assert response.status_code == 400
+    assert "A comment needs text." in response.body.decode()
+    assert (await session.execute(select(ThreadComment))).scalars().all() == []
