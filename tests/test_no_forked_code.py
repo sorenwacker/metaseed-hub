@@ -322,6 +322,22 @@ def test_the_explorer_panel_is_the_librarys() -> None:
     assert 'id="rules-section"' in template and 'id="profile-section"' in template
 
 
+def test_the_explorer_names_and_filters_profiles_as_the_library_does() -> None:
+    """The hub's explorer labelled its switches with the profile name alone
+    (*miappe* beside *miappe* when two versions were compared) and hid every
+    entity present in both profiles behind *Common*, changed ones included.
+    metaseed 0.97.1 names a profile and decides what a switch hides in the
+    scripts it serves (nameProfiles and profileName in explore-panel.js,
+    nodeIsVisible in explore-graph.js); the hub calls them and decides neither."""
+    template = (
+        Path(__file__).resolve().parent.parent / "src/metaseed_hub/ui/templates/explore/index.html"
+    ).read_text()
+    for call in ("nameProfiles(", "profileName(profiles[0])", "nodeIsVisible(node"):
+        assert call in template, f"the explorer does not call {call}"
+    for own in ("inBase && inCompare", ".split('/')[0]", ">Common<", "> Common<"):
+        assert own not in template, f"the explorer still decides {own!r} itself"
+
+
 def test_every_template_is_rendered_or_included_somewhere() -> None:
     """A template nothing renders is dead code that still gets edited.
 
