@@ -88,7 +88,7 @@ Open a dataset and use the sidebar: **Export** downloads an Excel workbook and *
 
 ### Excel
 
-The Excel export produces one worksheet per entity type (for example *Investigation*, *Study*, *Assay*). Column headers match the entity field names, and nested entities are flattened into their own worksheets.
+The Excel export produces one worksheet per entity type whose records the dataset holds (for example *Investigation*, *Study*, *Assay*). Column headers match the entity field names. A record held inside another record gets a row on its own type's worksheet, where **Belongs to type** and **Belongs to** name the holding record: by its identifier, or by its **Record key** when it has no identifier or shares it with another record of its type. A value object, such as an ISA Person's roles, is not a record of its own: it stays in its holder's cell as JSON, and its type gets no worksheet. A workbook exported by hub 0.103.2 or earlier from an ISA or REMBI dataset holds a count in those cells instead, and the import refuses it with a message that asks for a new export.
 
 ### YAML
 
