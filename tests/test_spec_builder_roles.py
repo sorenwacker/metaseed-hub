@@ -15,7 +15,6 @@ from typing import Any
 
 import pytest
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.templating import Jinja2Templates
 from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import EntityDefSpec, ProfileSpec
 from sqlalchemy import select
@@ -39,6 +38,7 @@ from metaseed_hub.ui.spec_builder.access import (
 )
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
 from metaseed_hub.ui.spec_builder.state import stored_state
+from tests.conftest import app_templates
 from tests.factories import make_dataset, make_spec, make_spec_draft, make_tenant, make_user
 
 
@@ -58,7 +58,7 @@ def _request(method: str) -> Request:
 def _draft_endpoint(path_suffix: str, method: str) -> Any:
     """The registered endpoint function for a draft route."""
     router = APIRouter()
-    register_draft_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+    register_draft_routes(router, app_templates())
     for route in router.routes:
         if route.path.endswith(path_suffix) and method in route.methods:  # type: ignore[attr-defined]
             return route.endpoint  # type: ignore[attr-defined]

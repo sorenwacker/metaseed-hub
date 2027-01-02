@@ -31,7 +31,7 @@
                 {% if spec_record.created_by %}
                 <a href="mailto:{{ spec_record.created_by.email }}?subject=Specification%20{{ spec_record.name|urlencode }}%20v{{ spec_record.version|urlencode }}">{{ spec_record.created_by.display_name }}</a>
                 {% else %}Unknown{% endif %}
-                on {{ spec_record.created_at.strftime('%Y-%m-%d') }}
+                on {{ spec_record.created_at|day }}
                 {% endif %}
             </div>
             {% if owner %}

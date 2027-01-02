@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from metaseed_hub.models import Dataset, Tenant
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers import MAX_UPLOAD_BYTES, read_upload_capped
+from tests.conftest import app_templates
 
 
 class TestTenantSlug:
@@ -151,13 +152,10 @@ class TestResetIsPost:
     """S1: the draft reset must not be a state-changing GET."""
 
     def test_reset_route_is_post_only(self) -> None:
-        from fastapi.templating import Jinja2Templates
 
         from metaseed_hub.ui.spec_builder.routes import create_spec_builder_router
 
-        router = create_spec_builder_router(
-            Jinja2Templates(directory="src/metaseed_hub/ui/templates")
-        )
+        router = create_spec_builder_router(app_templates())
         reset = [r for r in router.routes if getattr(r, "path", "").endswith("/reset")]
         assert reset, "reset route not found"
         methods = set().union(*(r.methods for r in reset))

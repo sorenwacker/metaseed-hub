@@ -18,9 +18,9 @@ from typing import Any
 
 import pytest
 from fastapi import APIRouter
-from fastapi.templating import Jinja2Templates
 
 from metaseed_hub.ui.spec_builder.routes.comment_routes import register_comment_routes
+from tests.conftest import app_templates
 
 
 class _RefusesToQuery:
@@ -35,7 +35,7 @@ class _RefusesToQuery:
 
 def _endpoints() -> dict[str, Any]:
     router = APIRouter()
-    register_comment_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+    register_comment_routes(router, app_templates())
     return {route.name: route.endpoint for route in router.routes}
 
 

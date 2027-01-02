@@ -43,7 +43,7 @@
             {% if person.id|string == viewer_id and not decisions.get(collaboration.urn) %}
             <span class="member-role member-hidden" data-testid="not-shared">not shared with the others</span>
             {% else %}
-            <span class="member-role">{% if person.last_login_at %}signed in {{ person.last_login_at.strftime("%Y-%m-%d") }}{% else %}never signed in{% endif %}</span>
+            <span class="member-role">{% if person.last_login_at %}signed in {{ person.last_login_at|day }}{% else %}never signed in{% endif %}</span>
             {% endif %}
         </div>
         {% endfor %}

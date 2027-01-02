@@ -42,7 +42,7 @@
     <aside class="dataset-sidebar">
         <div class="sidebar-section">
             <h2 class="sidebar-dataset-name">{{ release.name }}</h2>
-            <p class="release-subtitle">Release {{ release.release_number }} &middot; {{ release.created_at.strftime('%y%m%d') }}</p>
+            <p class="release-subtitle">Release {{ release.release_number }} &middot; {{ release.created_at|day }}</p>
             <div class="release-badges">
                 <span class="profile-badge">{{ release.spec_name }} {{ release.spec_version }}</span>
                 <span class="audience-badge">{{ release.audience_urn|audience_label }}</span>
@@ -128,7 +128,7 @@
             {% if release.withdrawn_at %}
             <section class="release-withdrawn" data-testid="release-withdrawn">
                 <h3>Withdrawn</h3>
-                <p>This release was withdrawn on {{ release.withdrawn_at.strftime('%y%m%d') }}{% if release.withdrawn_by %} by {{ release.withdrawn_by.display_name or release.withdrawn_by.email }}{% endif %}. Its data is no longer available.</p>
+                <p>This release was withdrawn on {{ release.withdrawn_at|day }}{% if release.withdrawn_by %} by {{ release.withdrawn_by.display_name or release.withdrawn_by.email }}{% endif %}. Its data is no longer available.</p>
                 <p><strong>Reason:</strong> {{ release.withdrawal_reason }}</p>
             </section>
             {% endif %}
@@ -167,7 +167,7 @@
                     <dt class="release-record-break">Audience</dt><dd class="release-record-break"><span class="audience-badge">{{ release.audience_urn|audience_label }}</span></dd>
                     <dt>Author</dt><dd>{% if release.created_by %}<a href="mailto:{{ release.created_by.email }}">{{ release.created_by.display_name or release.created_by.email }}</a>{% else %}Unknown{% endif %}</dd>
                     <dt>Account owner</dt><dd>{% if account_owner %}<a href="mailto:{{ account_owner.email }}">{{ account_owner.display_name or account_owner.email }}</a>{% else %}Unknown{% endif %}</dd>
-                    <dt>Published</dt><dd>{{ release.created_at.strftime('%y%m%d %H:%M') }} UTC</dd>
+                    <dt>Published</dt><dd>{{ release.created_at|moment }}</dd>
                 </dl>
             </section>
 

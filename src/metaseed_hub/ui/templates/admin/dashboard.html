@@ -89,7 +89,7 @@
             </tbody>
         </table>
         {% if container_drift.recorded_at %}
-        <p class="text-muted">Running images recorded {{ container_drift.recorded_at.strftime("%Y-%m-%d %H:%M") }} UTC.</p>
+        <p class="text-muted">Running images recorded {{ container_drift.recorded_at|moment }}.</p>
         {% endif %}
         {% endif %}
     </section>
@@ -238,14 +238,14 @@
                 <tr>
                     <td>{{ u.email }}</td>
                     <td>{{ u.display_name }}</td>
-                    <td>{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '-' }}</td>
+                    <td>{{ u.created_at|day if u.created_at else '-' }}</td>
                     <td>{{ dataset_counts.get(u.id, 0) }}</td>
                     <td>{{ spec_counts.get(u.id, 0) }}</td>
                     <td>{{ shares_received.get(u.id, 0) }}</td>
                     {# Null for accounts that predate this column; say so rather
                        than showing a dash that reads as "no data available". #}
-                    <td>{{ u.last_login_at.strftime('%Y-%m-%d %H:%M') if u.last_login_at else 'Never' }}</td>
-                    <td>{{ u.last_mcp_call_at.strftime('%Y-%m-%d %H:%M') if u.last_mcp_call_at else 'Never' }}</td>
+                    <td>{{ u.last_login_at|moment if u.last_login_at else 'Never' }}</td>
+                    <td>{{ u.last_mcp_call_at|moment if u.last_mcp_call_at else 'Never' }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

@@ -12,14 +12,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
-from fastapi.templating import Jinja2Templates
+from tests.conftest import app_templates
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "src" / "metaseed_hub" / "ui" / "templates"
 ROW = "admin/_error_row.html"
 
 
 def _render(message: str) -> str:
-    env = Jinja2Templates(directory=str(TEMPLATES)).env
+    env = app_templates().env
     error = SimpleNamespace(
         occurred_at=datetime(2026, 9, 23, 10, 15, tzinfo=UTC),
         method="POST",

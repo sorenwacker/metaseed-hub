@@ -28,6 +28,7 @@ from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
 from metaseed_hub.ui.routes import admin as admin_module
 from metaseed_hub.ui.routes.dataset import crud as crud_module
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
+from tests.conftest import app_templates
 from tests.factories import make_dataset, make_spec_draft, make_tenant, make_user
 
 
@@ -198,14 +199,9 @@ async def test_admin_user_count_query_filters_deleted(session: AsyncSession) -> 
 
 def _delete_draft_endpoint() -> object:
     """Return the DELETE ``/{draft_id}`` endpoint from the draft router."""
-    from pathlib import Path
-
-    from fastapi.templating import Jinja2Templates
 
     router = APIRouter()
-    templates = Jinja2Templates(
-        directory=str(Path(__file__).parent.parent / "src/metaseed_hub/ui/templates")
-    )
+    templates = app_templates()
     register_draft_routes(router, templates)
     for route in router.routes:
         if "{draft_id}" in getattr(route, "path", "") and "DELETE" in getattr(

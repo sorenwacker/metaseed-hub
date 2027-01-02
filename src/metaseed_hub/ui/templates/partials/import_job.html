@@ -21,7 +21,7 @@
             {%- if job.status == "done" %}, finished
             {%- elif job.status == "interrupted" %}, interrupted by a hub restart
             {%- endif %}
-            &middot; {{ job.profile }}, started {{ job.created_at.strftime('%y%m%d %H:%M') }} UTC
+            &middot; {{ job.profile }}, started {{ job.created_at|moment }}
         </span>
     </div>
     <table class="data-table import-results-table" data-testid="import-results-table">

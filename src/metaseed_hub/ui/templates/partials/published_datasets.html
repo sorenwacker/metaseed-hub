@@ -13,7 +13,7 @@
                 <span>release {{ r.release_number }}</span>
                 <span class="profile-badge">{{ r.profile }} {{ r.version }}</span>
                 <span class="audience-badge">{{ r.audience_urn|audience_label }}</span>
-                <span class="form-help">{{ r.created_at.strftime('%y%m%d') }} · {{ r.creators|map(attribute='name')|join(', ') }} · {{ r.license }}</span>
+                <span class="form-help">{{ r.created_at|day }} · {{ r.creators|map(attribute='name')|join(', ') }} · {{ r.license }}</span>
                 <a href="/hub/releases/{{ r.id }}" class="btn btn-sm">View</a>
                 <form class="published-copy" hx-post="/hub/releases/{{ r.id }}/copy" hx-target="next .published-copy-result" hx-swap="innerHTML">
                     <input type="hidden" name="name" value="{{ r.name }} (release {{ r.release_number }})">
@@ -26,7 +26,7 @@
                 <summary>{{ group.earlier|length }} earlier {{ 'release' if group.earlier|length == 1 else 'releases' }}</summary>
                 <ul>
                     {% for e in group.earlier %}
-                    <li><a href="/hub/releases/{{ e.id }}">release {{ e.release_number }}</a> <span class="form-help">{{ e.created_at.strftime('%y%m%d') }}</span></li>
+                    <li><a href="/hub/releases/{{ e.id }}">release {{ e.release_number }}</a> <span class="form-help">{{ e.created_at|day }}</span></li>
                     {% endfor %}
                 </ul>
             </details>

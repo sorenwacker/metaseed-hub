@@ -18,6 +18,7 @@ from metaseed.specs.schema import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.ui.spec_builder.state import state_from_stored, stored_state
+from tests.conftest import app_templates
 from tests.factories import make_spec_draft
 from tests.signed_in import account, signed_in, stored_spec_data
 
@@ -159,12 +160,11 @@ def test_clone_is_not_reachable_by_get() -> None:
     minted drafts the user never asked for.
     """
     from fastapi import APIRouter
-    from fastapi.templating import Jinja2Templates
 
     from metaseed_hub.ui.spec_builder.routes.list_routes import register_list_routes
 
     router = APIRouter()
-    register_list_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+    register_list_routes(router, app_templates())
     clone_routes = [route for route in router.routes if "/clone/" in getattr(route, "path", "")]
     assert clone_routes, "the clone route exists"
     for route in clone_routes:

@@ -15,20 +15,20 @@ from unittest.mock import Mock
 
 import pytest
 from fastapi import APIRouter, HTTPException
-from fastapi.templating import Jinja2Templates
 from metaseed.specs.schema import ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from metaseed_hub.models import Spec
 from metaseed_hub.ui.helpers import get_or_create_csrf_token
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
+from tests.conftest import app_templates
 from tests.factories import make_spec, make_tenant, make_user
 
 
 def _endpoint():
     """The unpublish route's function, as registered."""
     router = APIRouter()
-    register_draft_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+    register_draft_routes(router, app_templates())
     route = next(r for r in router.routes if r.path.endswith("/unpublish"))
     return route.endpoint
 

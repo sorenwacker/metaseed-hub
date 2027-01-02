@@ -4,7 +4,7 @@
         <span class="comment-avatar">{{ (comment.user.display_name or comment.user.email)[0]|upper }}</span>
         <span class="comment-author">{{ comment.user.display_name or comment.user.email }}</span>
         <span class="comment-time" title="{{ comment.created_at }}">
-            {{ comment.created_at.strftime('%b %d, %H:%M') }}
+            {{ comment.created_at|moment }}
         </span>
         {% if comment.user_id == current_user_id %}
         <button class="btn-icon btn-danger-text comment-delete"

@@ -19,7 +19,6 @@ from typing import Any
 
 import pytest
 from fastapi import APIRouter, Request
-from fastapi.templating import Jinja2Templates
 from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs import content_hash, short_hash
 from metaseed.specs.schema import EntityDefSpec, FieldSpec, FieldType, ProfileSpec
@@ -29,9 +28,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from metaseed_hub.models import Spec, SpecDraft, SpecStatus
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
 from metaseed_hub.ui.spec_builder.state import stored_state
+from tests.conftest import app_templates
 from tests.factories import make_spec, make_spec_draft, make_tenant, make_user
 
-_TEMPLATES = Jinja2Templates(directory="src/metaseed_hub/ui/templates")
+_TEMPLATES = app_templates()
 # The page templates extend base.html, which calls these. The app registers them
 # in create_ui_app; a direct endpoint call has to supply them itself.
 _TEMPLATES.env.globals["get_repo_stars"] = lambda *_: None

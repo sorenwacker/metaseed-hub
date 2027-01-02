@@ -17,7 +17,7 @@
     <h1>{{ release.name }}, release {{ release.release_number }}</h1>
     {% if release.withdrawn_at %}
     <p class="release-withdrawn-notice" data-testid="public-record-withdrawn">
-        Withdrawn on {{ release.withdrawn_at.strftime('%y%m%d') }}: {{ release.withdrawal_reason }}
+        Withdrawn on {{ release.withdrawn_at|day }}: {{ release.withdrawal_reason }}
     </p>
     {% endif %}
 
@@ -37,7 +37,7 @@
         <dt>License</dt><dd><a href="{{ release.license|license_url }}" target="_blank" rel="noopener">{{ release.license }}</a></dd>
         <dt>Release</dt><dd>{{ release.release_number }}</dd>
         <dt>Content hash</dt><dd><code title="{{ release.content_hash }}">{{ short_hash }}</code></dd>
-        <dt>Published</dt><dd>{{ release.created_at.strftime('%y%m%d') }}</dd>
+        <dt>Published</dt><dd>{{ release.created_at|day }}</dd>
     </dl>
 
     {% if not release.withdrawn_at %}

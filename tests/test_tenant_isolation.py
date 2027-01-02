@@ -52,6 +52,7 @@ from metaseed_hub.ui.dependencies import require_dataset_owner, tenant_slug_for
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
 from metaseed_hub.ui.routes.dataset import comments as comments_module
 from metaseed_hub.ui.spec_builder.routes.comment_routes import register_comment_routes
+from tests.conftest import app_templates
 from tests.factories import make_dataset, make_spec_draft, make_tenant, make_user
 
 
@@ -171,11 +172,8 @@ async def test_react_to_comment_scoped_to_url_dataset(
 
 def _templates() -> Jinja2Templates:
     """A templates object whose rendering is stubbed out for unit isolation."""
-    from pathlib import Path
 
-    templates = Jinja2Templates(
-        directory=str(Path(__file__).parent.parent / "src/metaseed_hub/ui/templates")
-    )
+    templates = app_templates()
     templates.TemplateResponse = lambda *args, **kwargs: Response("ok")  # type: ignore[method-assign]
     return templates
 
