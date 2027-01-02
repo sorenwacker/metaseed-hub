@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+- **Locked to metaseed 0.98.0, bound `>=0.98.0,<1`.** The hub reads a handed-in specification through 0.98.0's `SpecBuilder.from_yaml` and names a profile through `profile_display_name`, which 0.98.0 declares on its integration surface. The draft editor, drawn with metaseed's editor frame and scripts, takes 0.98.0's fixes with it: a failed save, a refused entity delete or a failed copy of the YAML is an error notification instead of the browser's alert box.
+
 ### Fixed
 - **A specification file the hub refuses names each problem by entity and field.** **Import YAML** showed pydantic's error text, which locates a problem by list index (*entities.Agent.fields.1*) and links to pydantic's site, and the REST API's push said the same after *Not a profile document*. Both read the file through metaseed's `SpecBuilder.from_yaml`, the one reader of a handed-in specification, and say *Agent.roles: a pattern applies to each item of a list of strings, but this list holds no item type* (`tests/test_a_refused_import_names_its_fields.py`).
 - **An import names its profile by its display name.** The bell said *Finished importing 3 ena records* and the import panel *ena, started ...*; both now name the profile as **New Dataset** does (*3 ENA records*), through metaseed's `profile_display_name`. The Explorer's own copy of that lookup, which read the oldest version's display name, is gone.
