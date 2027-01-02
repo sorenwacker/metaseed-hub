@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.103.2] - 270102
+
 ### Changed
 - **Locked to metaseed 0.98.0, bound `>=0.98.0,<1`.** The hub reads a handed-in specification through 0.98.0's `SpecBuilder.from_yaml` and names a profile through `profile_display_name`, which 0.98.0 declares on its integration surface. The draft editor, drawn with metaseed's editor frame and scripts, takes 0.98.0's fixes with it: a failed save, a refused entity delete or a failed copy of the YAML is an error notification instead of the browser's alert box.
 
