@@ -17,6 +17,7 @@ from metaseed.specs.merge import DiffVisualizer, SpecComparator, comparison_repo
 from metaseed.specs.schema import ProfileSpec
 from metaseed.specs.versioning import version_sort_key
 from metaseed.web.downloads import attachment_headers
+from metaseed.web.standards import profile_display_name
 from sqlalchemy import and_, case, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.responses import Response
@@ -269,13 +270,8 @@ async def _build_explore_catalog(
     profile_versions: dict[str, list[str]] = {}
     profile_display_names: dict[str, str] = {}
     for profile in profiles:
-        versions = loader.list_versions(profile)
-        profile_versions[profile] = versions
-        try:
-            spec = loader.load_profile(versions[0], profile)
-            profile_display_names[profile] = spec.display_name or profile
-        except Exception:
-            profile_display_names[profile] = profile
+        profile_versions[profile] = loader.list_versions(profile)
+        profile_display_names[profile] = profile_display_name(profile)
 
     # User's tenant, drafts, and published specs
     tenant_slug = tenant_slug_for(user.keycloak_id)

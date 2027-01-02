@@ -19,6 +19,7 @@ from metaseed.logging import OneLineFormatter
 from metaseed.specs.versioning import PROFILE_VERSION_PATTERN
 from metaseed.ui_assets import STATIC_DIR as METASEED_STATIC_DIR
 from metaseed.ui_assets import TEMPLATES_DIR as METASEED_TEMPLATES_DIR
+from metaseed.web.standards import profile_display_name
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -120,6 +121,8 @@ def register_filters(templates: Jinja2Templates) -> None:
     # An SPDX identifier is linked to its spdx.org page; a terms URL to itself.
     templates.env.filters["license_url"] = spdx_license_uri
     templates.env.filters["initials"] = initials
+    # A profile is named as New Dataset names it (*ENA*), not by its codename.
+    templates.env.globals["profile_display_name"] = profile_display_name
 
 
 async def _granted_labels(session: AsyncSession, user_id: str) -> dict[str, str]:
