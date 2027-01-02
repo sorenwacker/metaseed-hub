@@ -27,7 +27,7 @@
             <td>{{ row.dataset.profile }}</td>
             <td>{{ row.dataset.version }}</td>
             <td class="dataset-table-number">{{ row.entities }}</td>
-            <td class="dataset-table-date">{{ row.dataset.updated_at.strftime('%Y-%m-%d') }}</td>
+            <td class="dataset-table-date">{{ row.dataset.updated_at|day }}</td>
             <td>{% if row.access == 'mine' %}Mine{% elif row.access == 'collaboration' %}<span class="grant-badge" title="Shared with your collaboration">{{ row.collaboration }}</span>{% else %}Shared with me{% endif %}</td>
         </tr>
         {% else %}
@@ -47,7 +47,7 @@
             {% endif %}
             <div class="project-meta">
                 <span class="profile-badge">{{ dataset.profile }} {{ dataset.version }}</span>
-                <span class="date">{{ dataset.updated_at.strftime('%Y-%m-%d') }}</span>
+                <span class="date">{{ dataset.updated_at|day }}</span>
                 {% set counts = entity_counts[dataset.id] %}
                 {% if row.entities %}
                 <span class="entity-count" data-testid="entity-count"

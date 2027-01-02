@@ -5,7 +5,7 @@
 <span class="seek-status seek-status-ok" data-testid="seek-status-ok">
     SEEK: working &mdash; {{ connection.url }}
     <span class="form-hint">
-        checked {{ connection.verified_at.strftime('%y%m%d %H:%M') }} UTC{% if connection.project_hint %};
+        checked {{ connection.verified_at|moment }}{% if connection.project_hint %};
         content goes to project {{ connection.project_hint }}{% endif %}
     </span>
 </span>

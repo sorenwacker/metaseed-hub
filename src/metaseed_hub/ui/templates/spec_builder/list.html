@@ -42,7 +42,7 @@
                     <div class="spec-version-facts">
                         <span class="spec-version">v{{ draft.version }}</span>
                         <span class="spec-meta" title="{{ draft.updated_at }}">
-                            Updated {{ draft.updated_at.strftime('%Y-%m-%d %H:%M') }}
+                            Updated {{ draft.updated_at|moment }}
                         </span>
                         {# Why a draft you do not own is in your list. #}
                         {% if granted_by and granted_by.get(draft.id) %}
@@ -118,7 +118,7 @@
                     <div class="spec-version-facts">
                         <span class="spec-version">v{{ spec.version }}</span>
                         <span class="spec-meta" title="{{ spec.created_at }}">
-                            {{ spec.created_at.strftime('%Y-%m-%d') }}
+                            {{ spec.created_at|day }}
                         </span>
                         {% if not group.one_audience %}
                         <span class="audience-badge" data-testid="audience-{{ group.name }}-{{ spec.version }}"

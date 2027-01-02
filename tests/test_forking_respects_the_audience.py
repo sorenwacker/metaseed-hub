@@ -13,7 +13,6 @@ from uuid import uuid4
 
 import pytest
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.templating import Jinja2Templates
 from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import ProfileSpec
 from sqlalchemy import select
@@ -24,6 +23,7 @@ from metaseed_hub.models import SpecDraft, SpecStatus
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
 from metaseed_hub.ui.spec_builder.state import stored_state
+from tests.conftest import app_templates
 from tests.factories import make_spec, make_tenant, make_user
 
 pytestmark = pytest.mark.asyncio
@@ -34,7 +34,7 @@ OTHER = "urn:mace:surf.nl:sram:group:tudelft:other:members"
 
 def _fork() -> Any:
     router = APIRouter()
-    register_draft_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+    register_draft_routes(router, app_templates())
     for route in router.routes:
         if route.path.endswith("/spec/{spec_id}/edit") and "POST" in route.methods:  # type: ignore[attr-defined]
             return route.endpoint  # type: ignore[attr-defined]

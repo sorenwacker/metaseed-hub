@@ -14,7 +14,6 @@ from typing import Any
 
 import pytest
 from fastapi import APIRouter, Request
-from fastapi.templating import Jinja2Templates
 from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import ProfileSpec
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -23,6 +22,7 @@ from metaseed_hub.models import ThreadComment
 from metaseed_hub.ui.spec_builder.routes import comment_routes
 from metaseed_hub.ui.spec_builder.routes.comment_routes import register_comment_routes
 from metaseed_hub.ui.spec_builder.state import stored_state
+from tests.conftest import app_templates
 from tests.factories import make_spec_draft, make_tenant, make_user
 
 pytestmark = pytest.mark.asyncio
@@ -30,7 +30,7 @@ pytestmark = pytest.mark.asyncio
 
 def _endpoints() -> dict[str, Any]:
     router = APIRouter()
-    register_comment_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+    register_comment_routes(router, app_templates())
     return {route.name: route.endpoint for route in router.routes}
 
 

@@ -11,6 +11,8 @@ from __future__ import annotations
 import datetime as dt
 from typing import TYPE_CHECKING, Any
 
+from metaseed_hub.dates import day
+
 if TYPE_CHECKING:
     from metaseed import MetaseedClient
 
@@ -79,8 +81,8 @@ def creators_of(origin: dict[str, Any] | None) -> list[dict[str, str]] | None:
 
 
 def retrieved_on(origin: dict[str, Any]) -> str:
-    """The retrieval date of a repository origin, as YYMMDD."""
+    """The retrieval date of a repository origin, as the pages write a day."""
     try:
-        return dt.datetime.fromisoformat(origin["retrieved_at"]).strftime("%y%m%d")
+        return day(dt.datetime.fromisoformat(origin["retrieved_at"]))
     except (KeyError, TypeError, ValueError):
         return ""

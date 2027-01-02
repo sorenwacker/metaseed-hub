@@ -11,7 +11,7 @@
         {%- elif event.kind == "audience_changed" %}Audience of release {{ d.release_number }} changed
         {%- elif event.kind == "unpublished" %}Unpublished release {{ d.release_number }}
         {%- endif %}</span>
-    <span class="version-time">{{ event.created_at.strftime('%b %d, %H:%M') }}</span>
+    <span class="version-time">{{ event.created_at|moment }}</span>
     {% if event.actor %}<span class="version-author">{{ event.actor.display_name or event.actor.email }}</span>{% endif %}
     <span>
         {%- if event.kind == "created" %}{{ origin_text(d.origin) }}
@@ -34,7 +34,7 @@
             {% endif %}
             <div class="version-header">
                 <span class="version-number">v{{ version.version_number }}</span>
-                <span class="version-time">{{ version.created_at.strftime('%b %d, %H:%M') }}</span>
+                <span class="version-time">{{ version.created_at|moment }}</span>
                 {% if version.created_by %}
                 <span class="version-author">{{ version.created_by.display_name or version.created_by.email }}</span>
                 {% endif %}
@@ -112,7 +112,7 @@
         <details class="timeline-session" data-testid="timeline-session" {% if loop.first %}open{% endif %}>
             <summary>
                 <span class="timeline-session-author">{% if s.last.created_by %}{{ s.last.created_by.display_name or s.last.created_by.email }}{% else %}Unknown{% endif %}</span>
-                <span class="timeline-session-time">{{ s.first.created_at.strftime('%b %d, %H:%M') }}{% if s.versions|length > 1 %}–{{ s.last.created_at.strftime('%H:%M') }}{% endif %}</span>
+                <span class="timeline-session-time">{% if s.versions|length > 1 %}{{ s.first.created_at|moment(until=s.last.created_at) }}{% else %}{{ s.first.created_at|moment }}{% endif %}</span>
                 <span class="timeline-session-count">{{ s.versions|length }} {{ 'save' if s.versions|length == 1 else 'saves' }}</span>
                 {% for v in s.named %}<span class="timeline-session-named">{{ v.name }}</span>{% endfor %}
             </summary>

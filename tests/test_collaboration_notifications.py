@@ -12,7 +12,6 @@ from uuid import uuid4
 
 import pytest
 from fastapi import APIRouter, FastAPI, Request
-from fastapi.templating import Jinja2Templates
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +25,7 @@ from metaseed_hub.notifications import open_list
 from metaseed_hub.sharing import Role, add_grant, record_creator, resource_for
 from metaseed_hub.ui.dependencies import ensure_tenant_and_user
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
+from tests.conftest import app_templates
 from tests.factories import make_dataset, make_tenant, make_user
 
 pytestmark = pytest.mark.asyncio
@@ -136,7 +136,7 @@ async def test_publishing_to_a_collaboration_from_the_builder(session: AsyncSess
     await record_creator(session, resource_for("draft"), draft, author.id)
     await session.commit()
     router = APIRouter()
-    register_draft_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+    register_draft_routes(router, app_templates())
     publish = {route.name: route.endpoint for route in router.routes}["publish_draft"]
 
     await publish(

@@ -7,6 +7,7 @@ All notable changes to this project will be documented in this file.
 ### Fixed
 - **A comment of spaces is refused.** The comment box's *required* accepts spaces, and the route stored what was left after trimming them, so **Post** added an entry with an author, a time and no text. Dataset comments and the threads on drafts, specifications and releases now answer *A comment needs text.* and add nothing; both take the text from one function, `comment_threads.comment_text`.
 - **A refused comment, reply, reaction or version request is shown, and the list stays.** These routes answered an htmx request with a bare error element, which metaseed's script swaps in where the answer would have gone, so the whole comment list or version history was replaced by one line. They answer with an error notification through `render.refusal`, which metaseed's script moves to the notification area. `tests/test_refusals_are_notifications.py` fails on a 4xx answer written as a bare error element.
+- **Every date is written in ISO 8601, in UTC.** The pages wrote dates three ways: *2027-01-02*, *270102 13:48 UTC* and *Jan 02, 13:48*, the last without a year, on comments and the version history. Two template filters, `day` and `moment`, write them all; `tests/test_dates_have_one_format.py` fails on a template that formats a date itself.
 
 ## [0.103.1] - 270102
 

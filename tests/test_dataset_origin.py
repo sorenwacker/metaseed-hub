@@ -206,7 +206,7 @@ class TestTheOverviewShowsIt:
         assert ">PRJEB1234</a>" in origin
         assert f'href="{INSDC_POLICY}"' in origin
         assert "Example Sequencing Centre" in origin
-        assert "261128" in origin
+        assert "2026-11-28" in origin
 
     async def test_a_file_import_names_the_file(self, session, app_db) -> None:
         tenant, token = await _caller(session)

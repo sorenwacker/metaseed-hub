@@ -15,7 +15,6 @@ from unittest.mock import AsyncMock, Mock, patch
 import httpx
 import pytest
 from fastapi import APIRouter, Request
-from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,7 +32,7 @@ from metaseed_hub.sharing import (
 )
 from metaseed_hub.ui.dependencies import tenant_slug_for
 from metaseed_hub.ui.helpers import CSRF_TOKEN_COOKIE, get_or_create_csrf_token
-from tests.conftest import _test_database_url
+from tests.conftest import _test_database_url, app_templates
 from tests.factories import make_dataset, make_spec, make_tenant, make_user
 
 KINDS = ["dataset", "draft", "spec"]
@@ -287,7 +286,7 @@ class TestComments:
         (tenant, owner), (_, second), _ = people
         thing = await _make(session, "draft", tenant, owner)
         router = APIRouter()
-        register_comment_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+        register_comment_routes(router, app_templates())
         add_spec_comment = {r.name: r.endpoint for r in router.routes}["add_spec_comment"]
 
         await add_spec_comment(

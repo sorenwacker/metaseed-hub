@@ -8,9 +8,9 @@ so the strict CSP (script-src/connect-src 'self') allows it.
 
 from __future__ import annotations
 
-from fastapi.templating import Jinja2Templates
+from tests.conftest import app_templates
 
-TEMPLATES = Jinja2Templates(directory="src/metaseed_hub/ui/templates")
+TEMPLATES = app_templates()
 # Tolerant of arguments and registered for both getters: these tests build a
 # bare environment, so every template global the real app registers has to be
 # stubbed here or the page fails to render for an unrelated reason.

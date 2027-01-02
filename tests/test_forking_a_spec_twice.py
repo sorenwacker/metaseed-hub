@@ -13,7 +13,6 @@ from typing import Any
 
 import pytest
 from fastapi import APIRouter, Request
-from fastapi.templating import Jinja2Templates
 from metaseed.session.spec_builder import SpecBuilderState
 from metaseed.specs.schema import ProfileSpec
 from sqlalchemy import select
@@ -22,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from metaseed_hub.models import SpecDraft
 from metaseed_hub.ui.spec_builder.routes.draft_routes import register_draft_routes
 from metaseed_hub.ui.spec_builder.state import stored_state
+from tests.conftest import app_templates
 from tests.factories import make_spec, make_tenant, make_user
 
 pytestmark = pytest.mark.asyncio
@@ -29,7 +29,7 @@ pytestmark = pytest.mark.asyncio
 
 def _fork() -> Any:
     router = APIRouter()
-    register_draft_routes(router, Jinja2Templates(directory="src/metaseed_hub/ui/templates"))
+    register_draft_routes(router, app_templates())
     for route in router.routes:
         if route.path.endswith("/spec/{spec_id}/edit") and "POST" in route.methods:  # type: ignore[attr-defined]
             return route.endpoint  # type: ignore[attr-defined]
