@@ -21,6 +21,7 @@ from sqlalchemy.orm import selectinload
 from starlette.responses import Response
 
 from metaseed_hub.models import ReactionType, ThreadComment, ThreadCommentReaction
+from metaseed_hub.ui.render import refusal
 
 #: Tells whoever should hear of a new comment: (session, actor_id, parent_author_id).
 Notifier = Callable[[AsyncSession, str, str | None], Awaitable[None]]
@@ -113,8 +114,29 @@ async def thread_html(
     )
 
 
+def comment_text(content: str) -> str | None:
+    """The text a comment is stored with, or None when it holds nothing.
+
+    A textarea's ``required`` accepts a comment of spaces, which stripped to an
+    empty comment with an author and no text. Dataset comments and the threads
+    are two implementations over two tables; both take the text from here.
+
+    Args:
+        content: The comment as posted.
+
+    Returns:
+        The text without surrounding whitespace, or None when none is left.
+    """
+    return content.strip() or None
+
+
+def no_text() -> HTMLResponse:
+    """The refusal of a comment that holds nothing but whitespace."""
+    return refusal("A comment needs text.", 400)
+
+
 def _parent_not_found() -> HTMLResponse:
-    return HTMLResponse("<div class='error'>Parent comment not found</div>", status_code=404)
+    return refusal("Parent comment not found", 404)
 
 
 async def add_comment(
@@ -126,6 +148,9 @@ async def add_comment(
     parent_id: str | None,
 ) -> Response:
     """Post a comment, or a reply to one in the same thread, and tell who should hear."""
+    text = comment_text(content)
+    if text is None:
+        return no_text()
     # Only accept parent_id if it names a comment in THIS thread, so a
     # client-supplied parent cannot link a reply across subjects, or from a
     # release into a private draft.
@@ -133,9 +158,7 @@ async def add_comment(
     parent_author_id: str | None = None
     if parent_id:
         if not is_comment_id(parent_id):
-            return HTMLResponse(
-                "<div class='error'>Parent comment not found</div>", status_code=404
-            )
+            return refusal("Parent comment not found", 404)
         parent = (
             await session.execute(select(ThreadComment).where(thread.owns(parent_id)))
         ).scalar_one_or_none()
@@ -143,13 +166,11 @@ async def add_comment(
             # Deleted between load and submit, or never in this thread: a
             # 404 as the dataset route answers, not a new root comment
             # posted in its place with a 200.
-            return HTMLResponse(
-                "<div class='error'>Parent comment not found</div>", status_code=404
-            )
+            return refusal("Parent comment not found", 404)
         resolved_parent_id = parent.id
         parent_author_id = parent.user_id
 
-    comment = ThreadComment(user_id=user_id, parent_id=resolved_parent_id, content=content.strip())
+    comment = ThreadComment(user_id=user_id, parent_id=resolved_parent_id, content=text)
     setattr(comment, thread.column.key, thread.subject_id)
     session.add(comment)
     await thread.notify(session, user_id, parent_author_id)
@@ -163,7 +184,7 @@ async def delete_comment(
 ) -> Response:
     """Delete a comment through its own thread, and only by its author."""
     if not is_comment_id(comment_id):
-        return HTMLResponse("<div class='error'>Comment not found</div>", status_code=404)
+        return refusal("Comment not found", 404)
 
     comment = (
         await session.execute(select(ThreadComment).where(thread.owns(comment_id)))
@@ -189,10 +210,10 @@ async def react_to_comment(
     try:
         reaction_type = ReactionType(reaction)
     except ValueError:
-        return HTMLResponse("<div class='error'>Invalid reaction</div>", status_code=400)
+        return refusal("Invalid reaction", 400)
 
     if not is_comment_id(comment_id):
-        return HTMLResponse("<div class='error'>Comment not found</div>", status_code=404)
+        return refusal("Comment not found", 404)
 
     # Confirm the comment belongs to this thread before reacting. Without
     # this someone in one thread could toggle a reaction on another's
@@ -200,7 +221,7 @@ async def react_to_comment(
     if (
         await session.execute(select(ThreadComment).where(thread.owns(comment_id)))
     ).scalar_one_or_none() is None:
-        return HTMLResponse("<div class='error'>Comment not found</div>", status_code=404)
+        return refusal("Comment not found", 404)
 
     existing = (
         await session.execute(

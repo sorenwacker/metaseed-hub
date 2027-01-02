@@ -3,11 +3,12 @@
 import asyncio
 import time
 from functools import lru_cache
+from html import escape
 from typing import Any
 
 import httpx
 from fastapi import Request
-from fastapi.responses import Response
+from fastapi.responses import HTMLResponse, Response
 from fastapi.templating import Jinja2Templates
 
 from metaseed_hub.config import MOUNT_PREFIX, get_settings
@@ -232,3 +233,23 @@ def get_metaseed_stars() -> int | None:
     break every page that renders the footer under test.
     """
     return get_repo_stars(METASEED_REPO)
+
+
+def refusal(message: str, status_code: int) -> HTMLResponse:
+    """A refused htmx request, answered as an error notification.
+
+    metaseed's notifications.js moves a notification in a 4xx answer to the
+    notification container, so the content the request targeted, such as a
+    comment list, stays in place; any other 4xx answer replaces that content.
+
+    Args:
+        message: What was refused and why, as the person should read it.
+        status_code: The 4xx status of the refusal.
+
+    Returns:
+        The notification, with ``status_code``.
+    """
+    return HTMLResponse(
+        f'<div class="notification notification-error">{escape(message)}</div>',
+        status_code=status_code,
+    )

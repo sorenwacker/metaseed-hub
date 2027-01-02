@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse
 
 from metaseed_hub.config import get_settings
 from metaseed_hub.ui.helpers import validate_csrf_token
+from metaseed_hub.ui.render import refusal
 
 _UNSAFE_METHODS = frozenset({"POST", "PUT", "PATCH", "DELETE"})
 
@@ -78,7 +79,4 @@ def csrf_error_response() -> HTMLResponse:
     Returns:
         HTMLResponse with 403 status and error message.
     """
-    return HTMLResponse(
-        "<div class='error'>CSRF validation failed</div>",
-        status_code=403,
-    )
+    return refusal("CSRF validation failed", 403)

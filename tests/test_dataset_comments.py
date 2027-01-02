@@ -169,3 +169,34 @@ async def test_valid_reaction_is_recorded(session: AsyncSession) -> None:
         select(CommentReaction).where(CommentReaction.comment_id == comment.id)
     )
     assert [r.user_id for r in reactions.scalars().all()] == [db_user.id]
+
+
+#: A refusal the comment list's script moves to the notification container,
+#: so the list stays (docs/developer/architecture.md).
+_NOTIFICATION = 'class="notification notification-error"'
+
+
+async def test_a_comment_of_spaces_is_refused_and_nothing_is_added(session: AsyncSession) -> None:
+    """The textarea's required accepts spaces, and the route stored the empty rest."""
+    dataset, _, token = await _caller(session)
+
+    response = await comments_module.add_dataset_comment(
+        _csrf_request(), dataset.id, session, token, content="   "
+    )
+
+    assert response.status_code == 400
+    assert _NOTIFICATION in response.body.decode()
+    assert "A comment needs text." in response.body.decode()
+    assert await _comments_in(session, dataset.id) == []
+
+
+async def test_a_refused_reply_leaves_the_list_in_place(session: AsyncSession) -> None:
+    """A bare error element replaced the whole comment list with one line."""
+    dataset, _, token = await _caller(session)
+
+    response = await comments_module.add_dataset_comment(
+        _csrf_request(), dataset.id, session, token, content="reply", parent_id=str(uuid4())
+    )
+
+    assert response.status_code == 404
+    assert _NOTIFICATION in response.body.decode()

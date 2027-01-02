@@ -17,13 +17,14 @@ from metaseed_hub.models import (
 )
 from metaseed_hub.notifications import comment_posted
 from metaseed_hub.sharing import resource_for
+from metaseed_hub.ui.comment_threads import comment_text, no_text
 from metaseed_hub.ui.dependencies import (
     CurrentUser,
     DbSession,
     get_dataset_for_user,
 )
 from metaseed_hub.ui.helpers.ids import is_uuid
-from metaseed_hub.ui.render import render_template
+from metaseed_hub.ui.render import refusal, render_template
 from metaseed_hub.ui.security import csrf_error_response, validate_csrf_or_error
 
 from ._router import router
@@ -124,12 +125,16 @@ async def add_dataset_comment(
 
     await get_dataset_for_user(dataset_id, session, user)
 
+    text = comment_text(content)
+    if text is None:
+        return no_text()
+
     # Get user from database by keycloak sub
     user_result = await session.execute(select(User).where(User.keycloak_id == user.sub))
     db_user = user_result.scalar_one_or_none()
 
     if not db_user:
-        return HTMLResponse("<div class='error'>User not found</div>", status_code=400)
+        return refusal("User not found", 400)
 
     # A reply must attach to a comment that exists and belongs to this dataset.
     # Without the scope check a caller could attach a reply under another
@@ -141,23 +146,19 @@ async def add_dataset_comment(
         try:
             uuid.UUID(parent_id)
         except ValueError:
-            return HTMLResponse(
-                "<div class='error'>Parent comment not found</div>", status_code=404
-            )
+            return refusal("Parent comment not found", 404)
         parent_result = await session.execute(
             select(Comment).where(Comment.id == parent_id, Comment.dataset_id == dataset_id)
         )
         parent = parent_result.scalar_one_or_none()
         if parent is None:
-            return HTMLResponse(
-                "<div class='error'>Parent comment not found</div>", status_code=404
-            )
+            return refusal("Parent comment not found", 404)
 
     comment = Comment(
         dataset_id=dataset_id,
         user_id=db_user.id,
         parent_id=parent_id if parent_id else None,
-        content=content.strip(),
+        content=text,
     )
     session.add(comment)
     await comment_posted(
@@ -186,7 +187,7 @@ async def delete_dataset_comment(
     except Exception:
         return csrf_error_response()
     if not is_uuid(comment_id):
-        return HTMLResponse("<div class='error'>Comment not found</div>", status_code=404)
+        return refusal("Comment not found", 404)
 
     await get_dataset_for_user(dataset_id, session, user)
 
@@ -195,7 +196,7 @@ async def delete_dataset_comment(
     db_user = user_result.scalar_one_or_none()
 
     if not db_user:
-        return HTMLResponse("<div class='error'>User not found</div>", status_code=400)
+        return refusal("User not found", 400)
 
     # Find comment and verify ownership. Scope by dataset_id so a comment can
     # only be deleted through the dataset it actually belongs to; the URL grant
@@ -227,7 +228,7 @@ async def react_to_comment(
     except Exception:
         return csrf_error_response()
     if not is_uuid(comment_id):
-        return HTMLResponse("<div class='error'>Comment not found</div>", status_code=404)
+        return refusal("Comment not found", 404)
 
     await get_dataset_for_user(dataset_id, session, user)
 
@@ -236,7 +237,7 @@ async def react_to_comment(
     db_user = user_result.scalar_one_or_none()
 
     if not db_user:
-        return HTMLResponse("<div class='error'>User not found</div>", status_code=400)
+        return refusal("User not found", 400)
 
     # Confirm the comment belongs to the URL dataset before reacting. Without
     # this, a user with access to one dataset could toggle reactions on another
@@ -245,7 +246,7 @@ async def react_to_comment(
         select(Comment).where(Comment.id == comment_id, Comment.dataset_id == dataset_id)
     )
     if comment_result.scalar_one_or_none() is None:
-        return HTMLResponse("<div class='error'>Comment not found</div>", status_code=404)
+        return refusal("Comment not found", 404)
 
     # Check for existing reaction
     existing_result = await session.execute(
@@ -259,7 +260,7 @@ async def react_to_comment(
     try:
         reaction_type = ReactionType(reaction)
     except ValueError:
-        return HTMLResponse("<div class='error'>Invalid reaction</div>", status_code=400)
+        return refusal("Invalid reaction", 400)
 
     if existing:
         if existing.reaction == reaction_type:
